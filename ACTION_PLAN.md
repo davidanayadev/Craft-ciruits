@@ -489,10 +489,10 @@ Decisión nov 2026 (PMV.md §6.3, BALANCE.md §6.1-§6.3). Depende de la Tarea 2
 - [ ] Los recuerdos instalados aportan sus modificadores a `StatsComponent`; sin Core equipado (roto o perdido) se desactivan sin perderse
 - [ ] Instalar y cambiar recuerdos en el banco de la base (pestaña nueva del `BenchScreen`), nunca en la zona
 - [ ] Guardado (Tarea 2.3): ids de los recuerdos aprendidos e instalados, no "el recuerdo del nivel N", para que el sorteo de v1.1 (SPECS.md §6.3) no rompa las partidas. Los huecos abiertos se recalculan desde la XP
-- [ ] XP por craftear una pieza (`EventBus.item_crafted`), reparar una pieza (`piece_repaired`) y vaciar un sitio de cajas (evento nuevo); valores de BALANCE.md §6.2
+- [ ] XP por craftear una pieza (`EventBus.item_crafted`), reparar una pieza (`piece_repaired`) y coger loot (evento nuevo: una vez por pila del botín de una caja o del drop de un enemigo; sustituye a "vaciar un sitio de cajas", decisión 27 nov 2026); valores de BALANCE.md §6.2
 - [ ] Revisar la curva de los niveles 6-10 y los valores de XP con `balance-auditor` y en una prueba en el juego (objetivo: nivel 10 entre el día 30 y el 45, BALANCE.md §8.2)
 - [ ] Textos de los recuerdos con i18n (ES + EN)
-- [ ] Test: el nivel 1 enseña Célula eficiente y el nivel 2 abre el hueco; un recuerdo sin instalar no cambia los stats; instalado sí; Core roto desactiva sin perder; guardar y cargar conserva aprendidos e instalados; craftear, reparar y vaciar un sitio dan XP
+- [ ] Test: el nivel 1 enseña Célula eficiente y el nivel 2 abre el hueco; un recuerdo sin instalar no cambia los stats; instalado sí; Core roto desactiva sin perder; guardar y cargar conserva aprendidos e instalados; craftear, reparar y coger una pila de loot dan XP, y dejarla y volver a cogerla no
 
 **Entregable**: cada nivel enseña un recuerdo o abre un hueco, y los recuerdos instalados cambian los stats del robot.
 

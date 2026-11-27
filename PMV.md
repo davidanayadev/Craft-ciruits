@@ -42,7 +42,7 @@ Supervivencia 3D isométrica estilo *Last Day on Earth* donde controlas un robot
 | — Generador eólico | Uno por base (decisión nov 2026, spec 012). Aumenta capacidad de batería (+20 máx). **Genera baterías portátiles con el tiempo** (1 batería cada 4h, máx 3 almacenadas). En v1.1 se añadirán bancos avanzados que requieren baterías portátiles (horno, ensamblador, reciclador). Ver SPECS.md §3. |
 | — Estación de carga | **Crafteable** (receta barata, BALANCE.md §5.3), todas las que quieras, solo dentro de la base. La base empieza sin ninguna. Al interactuar: batería al 100% (instantáneo) + guardado. Al entrar en la base hay autoguardado, pero no recarga (decisión nov 2026: tensión desde el minuto 0). |
 | — Cofres | 5 slots inventario personaje. Hasta 5 cofres, 4 slots cada uno. |
-| **XP / Progresión** | El personaje gana XP al matar enemigos, craftear y reparar piezas y vaciar sitios de cajas. 10 niveles de chasis: el inventario crece poco (de 5 a 8 slots), y cada nivel enseña un recuerdo (mejora pasiva) o abre un hueco del Core para instalarlo (ver §6). |
+| **XP / Progresión** | El personaje gana XP al matar enemigos, craftear y reparar piezas y coger loot (cada pila del botín de una caja o del drop de un enemigo). 10 niveles de chasis: el inventario crece poco (de 5 a 8 slots), y cada nivel enseña un recuerdo (mejora pasiva) o abre un hueco del Core para instalarlo (ver §6). |
 | **Piezas intercambiables** | **3 piezas básicas** (brazos, piernas, core). Cada una con ventaja/desventaja clara. |
 | **Persistencia** | Guardado local en dispositivo (JSON/encriptado), separado en **Perfil** (global) y **Mundo** (por partida; en el PMV solo hay uno). Ver §4.5. |
 | **Controles táctiles** | Joystick virtual flotante (aparece donde tocas en la mitad izquierda de la pantalla), Botón atacar grande (derecha), Minimapa (arriba derecha), HUD batería + estado piezas (arriba izquierda), Botón consumibles (junto a atacar), Botón interactuar (bancos/objetos), Botón almacenamiento (abajo). |
@@ -287,7 +287,7 @@ Regla de slots: +1 en los niveles 5, 6 y 7.
 
 ### 6.2 Fuentes de XP (núcleos de datos)
 
-Matar enemigos, craftear una pieza, reparar una pieza y vaciar un sitio de cajas. Valores en BALANCE.md §6.2.
+Matar enemigos, craftear una pieza, reparar una pieza y coger loot: una XP por cada pila del botín de una caja o del drop de un enemigo, la primera vez que se coge (lo que dejas tú y vuelves a coger, y tus propios objetos caídos, no dan XP). Valores en BALANCE.md §6.2.
 
 La XP se otorga directamente; los "núcleos de datos" no son un item (ver BALANCE.md §2).
 
@@ -439,9 +439,9 @@ Ninguna bloquea el PMV (la subida de nivel quedó resuelta con ACTION_PLAN Tarea
 - [x] **Dinámica de los recuerdos**: ✅ **fija** en el PMV (más fácil de probar y equilibrar); en v1.1 pasa a aleatoria con semilla o condicional al estilo de juego (SPECS.md §6.3).
 - [x] **Core**: ✅ el básico admite los 3 huecos; si se rompe, los recuerdos se desactivan pero no se pierden.
 - [x] **Recuerdos con contrapartida**: ✅ dos de los siete, para que los huecos marquen un estilo de juego: Puño reforzado (+50% daño, +20% batería por golpe) y Servos ágiles (+10% velocidad, +10% consumo al moverse). Los otros cinco no cambian. Valores iniciales, a revisar con `balance-auditor` y en una prueba en el juego (BALANCE.md §6.3).
-- [x] **Fuentes de XP nuevas**: ✅ craftear una pieza, reparar una pieza y vaciar un sitio de cajas, además de matar. Objetivo: nivel 10 entre el día 30 y el 45 (BALANCE.md §8.2).
+- [x] **Fuentes de XP nuevas**: ✅ craftear una pieza, reparar una pieza y vaciar un sitio de cajas, además de matar. Objetivo: nivel 10 entre el día 30 y el 45 (BALANCE.md §8.2). **Cambiado (27 nov 2026, spec 017)**: vaciar un sitio de cajas se sustituye por **coger loot**: una XP por cada pila del botín original de una caja o del drop de un enemigo, la primera vez que se coge. Lo que deja el jugador, sus propios objetos caídos y una pila que ya dio XP no dan nada. Descartado: por unidad y por caja.
 - [x] **Orden de trabajo**: ✅ spec 014 (amplía la tabla de niveles hasta el 10, ranuras de 5 a 8 y máximo de pila de los materiales) → spec 015 (piezas y estadísticas) → spec 017 (recuerdos y huecos del Core, ACTION_PLAN Tarea 3.4). La 016 sigue siendo el robot hostil (Tarea 3.3).
-- [ ] **Valores de XP de las fuentes nuevas y curva 6-10**: por definir en BALANCE.md §6.2; revisar con `balance-auditor` y en una prueba en el juego antes de cerrarlos.
+- [ ] **Valores de XP de las fuentes nuevas y curva 6-10**: ✅ valores iniciales decididos (27 nov 2026, spec 017): craftear una pieza 5, reparar una pieza 3, 1 por pila de loot (BALANCE.md §6.2). Queda revisarlos con `balance-auditor` y en una prueba en el juego, junto con la curva 6-10 y las filas de BALANCE.md §8.2, antes de cerrar la spec 017.
 
 **Estación de carga crafteable** (todas decididas en nov 2026)
 - [x] **Morir dentro de la base**: ✅ mismas reglas que en zona (los items caen donde mueres, aquí fáciles de recuperar) y reapareces al 100% (§2.4).

@@ -276,5 +276,6 @@ implementing anything that depends on one of them. None blocks the MVP. The ones
 
 - **Runtime navmesh on mobile.** Whether zones can be generated procedurally in v1.1, and whether
   player-built walls (v1.1, SPECS.md §32) can update enemy navigation, depends on the Tarea 0.5 spike.
-- **XP values for crafting, repairing and emptying a box site, and the level 6–10 curve.** Pending in
-  BALANCE.md §6.2; review with `balance-auditor` and an in-game test before closing them.
+- **XP values for crafting, repairing and looting, and the level 6–10 curve.** Initial values are in BALANCE.md
+  §6.2 (spec 017: looting gives XP once per stack of a box roll or an enemy drop, replacing "emptying a box site");
+  review them with `balance-auditor` and an in-game test before closing spec 017.

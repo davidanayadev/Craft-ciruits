@@ -303,11 +303,15 @@ Valores iniciales; ajustar en el móvil. Si el área edificable se queda corta, 
 | Matar zombie lento | 2 |
 | Matar zombie rápido | 3 |
 | Matar robot hostil básico | 10 |
-| Craftear una pieza en el banco | Por definir |
-| Reparar una pieza en el banco | Por definir |
-| Vaciar un sitio de cajas (todas sus cajas vacías en la visita) | Por definir |
+| Craftear una pieza en el banco | 5 |
+| Reparar una pieza en el banco (equipada o en el inventario) | 3 |
+| Coger loot: cada pila del botín de una caja o del drop de un enemigo | 1 por pila |
 
-> Fuentes nuevas decididas en nov 2026 para que el nivel 10 no dependa solo de matar. Valores por definir con la curva de §6.1.
+> Fuentes nuevas decididas en nov 2026 para que el nivel 10 no dependa solo de matar. **Valores iniciales** (decisión 27 nov 2026, spec 017; estimación): con 2 sesiones al día como la de §8.1 salen ≈30 XP/día de muertes, ≈23 de loot, ≈6 de reparar y ≈2-3 de craftear, unos 60 XP/día: el nivel 10 (2000) hacia el día 33, dentro del objetivo de §8.2. Se revisan con `balance-auditor` y en una prueba en el juego, junto con la curva 6-10 de §6.1.
+>
+> **Loot** (decisión 27 nov 2026, spec 017; sustituye a "vaciar un sitio de cajas"): la XP se da una vez por pila del botín original de una caja (§2.1) o del drop de un enemigo muerto por un jugador (§3.1, §3.2: materiales y pieza), la primera vez que una unidad pasa al inventario, también si solo se coge parte. No dan XP lo que el jugador deja en un contenedor (caja, cofre u objeto caído), sus propios objetos caídos (muerte o tirados) ni una pila que ya la dio, aunque se deje y se vuelva a coger. Construir estructuras no da XP. Descartado: XP por unidad (obligaba a cambiar los umbrales) y por caja (no premia coger más).
+>
+> **Reparar en bucle** (riesgo aceptado, spec 017): recibir un golpe y reparar por 2 hierro + 1 cable (§4.3.2) da 3 XP. Si la prueba del juego lo ve como granja, la XP de reparar se da solo en el tramo "muy dañada".
 
 ### 6.3 Recuerdos y huecos del Core
 
@@ -323,7 +327,13 @@ Mejoras pasivas fijas por nivel en el PMV (PMV.md §6.3). Cada recuerdo son uno 
 | **Zancada eficiente** | 8 | -30% consumo al andar y correr | Sobre el consumo de las piernas (§4.2) |
 | **Chasis reforzado** | 9 | -1 durabilidad perdida por golpe | 5 → 4 (§4.1) |
 
-> Recuerdos que tocan la misma estadística se combinan con el orden de `StatsCalculator` (`SET` → `ADD` → `MULTIPLY`, specs/architecture.md §9.4): Puño reforzado con Golpe económico (batería por golpe) y Servos ágiles con Zancada eficiente (consumo al moverse). El resultado exacto lo fija el plan de la spec 017.
+> Recuerdos que tocan la misma estadística se combinan con el orden de `StatsCalculator` (`SET` → `ADD` → `MULTIPLY`, specs/architecture.md §9.4), y los porcentajes **se multiplican** (decisión 27 nov 2026, spec 017): Puño reforzado (×1.2) con Golpe económico (×0.5) da **×0.6** de batería por golpe (1 → 0.6); Servos ágiles (×1.1) con Zancada eficiente (×0.7) da **×0.77** de consumo al moverse (Piernas básicas: andar 0.05 → 0.0385/s, correr 0.15 → 0.1155/s). Multiplicar nunca llega a 0 y no depende del orden de instalación; sumar porcentajes daría ×0.7 y ×0.8.
+>
+> **Batería ampliada** (decisión 27 nov 2026, spec 017): al instalarla, la carga actual no cambia, como con el generador (§5.2). Si deja de contar (Core roto o quitado, o se desinstala), la carga por encima de la nueva máxima se recorta.
+>
+> **Daño entero**: Puño reforzado con un brazo da 7.5, que se aplica como 8 (el daño es entero, spec 015). Los golpes para matar no cambian: zombie lento 3, rápido 2 (§3.1).
+>
+> **Instalar y cambiar** recuerdos es gratis (sin materiales ni batería), solo en el banco y solo en un hueco activo (hay Core equipado y el nivel lo ha abierto). Decisión 27 nov 2026, spec 017.
 
 > Las habilidades activas de v1.1 vienen de las piezas, no del nivel: ver SPECS.md §6.
 
@@ -389,6 +399,8 @@ Entrar y salir en bucle no debe salir gratis: cada visita tiene que costar bater
 | Reparar piezas | -2 hierro, -1 cable por pieza |
 
 ### 8.2 Progresión esperada
+
+> **Pendiente de revisar** (spec 017, pregunta 2): las filas de los días 1-30 son anteriores a la curva de 10 niveles y al equipo inicial de la spec 015 (Core y Piernas básicas). Solo matando, el nivel 3 (150) llega hacia el día 5. Se revisan en la revisión de balance de la spec 017, con el nivel 10 entre el día 30 y el 45 como objetivo.
 
 | Día | Estado del jugador |
 |---|---|
