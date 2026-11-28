@@ -1,4 +1,4 @@
-[gd_scene load_steps=24 format=3]
+[gd_scene load_steps=26 format=3]
 
 [ext_resource type="Script" path="res://scenes/entities/robot.gd" id="1_robot"]
 [ext_resource type="Script" path="res://scripts/components/player_input.gd" id="2_input"]
@@ -18,6 +18,8 @@
 [ext_resource type="Script" path="res://scripts/data/piece_data.gd" id="20_piece_data"]
 [ext_resource type="Resource" path="res://resources/config/combat.tres" id="12_combat"]
 [ext_resource type="Script" path="res://scripts/components/experience_component.gd" id="13_experience"]
+[ext_resource type="Script" path="res://scripts/components/engram_component.gd" id="21_engrams"]
+[ext_resource type="Resource" path="res://resources/progression/xp_rewards.tres" id="22_xp_rewards"]
 
 [sub_resource type="CapsuleShape3D" id="capsule_shape"]
 
@@ -50,6 +52,7 @@ _data = {
 script = ExtResource("1_robot")
 control_config = ExtResource("4_controls")
 chassis_levels = ExtResource("9_chassis")
+xp_rewards = ExtResource("22_xp_rewards")
 
 [node name="BodyShape" type="CollisionShape3D" parent="."]
 unique_name_in_owner = true
@@ -78,6 +81,14 @@ unique_name_in_owner = true
 script = ExtResource("16_stats")
 base_stats = ExtResource("17_base_stats")
 
+[node name="Experience" type="Node" parent="." groups=["persistent"]]
+unique_name_in_owner = true
+script = ExtResource("13_experience")
+
+[node name="Engrams" type="Node" parent="." groups=["persistent"]]
+unique_name_in_owner = true
+script = ExtResource("21_engrams")
+
 [node name="BatteryComponent" type="Node" parent="." groups=["persistent"]]
 unique_name_in_owner = true
 script = ExtResource("5_battery")
@@ -88,13 +99,10 @@ unique_name_in_owner = true
 script = ExtResource("7_interactor")
 config = ExtResource("4_controls")
 
-[node name="Experience" type="Node" parent="." groups=["persistent"]]
-unique_name_in_owner = true
-script = ExtResource("13_experience")
-
 [node name="InventoryComponent" type="Node" parent="." groups=["persistent"]]
 unique_name_in_owner = true
 script = ExtResource("8_inventory")
+claims_loot = true
 
 [node name="MeleeAttack" type="Node3D" parent="."]
 unique_name_in_owner = true

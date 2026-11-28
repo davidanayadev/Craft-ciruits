@@ -11,3 +11,5 @@ enum SlotType { ARMS, LEGS, CORE }
 @export var slot_type: SlotType = SlotType.ARMS
 ## Its row of BALANCE §4.2 (plan 015 D3).
 @export var modifiers: Array[StatModifier] = []
+## Memory slots it supports (BALANCE §4.2, §6.3, spec 017); 0 for arms and legs.
+@export var engram_slots: int = 0

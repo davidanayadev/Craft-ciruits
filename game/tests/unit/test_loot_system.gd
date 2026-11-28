@@ -359,3 +359,19 @@ func test_r_016_14_materials_in_range_every_roll() -> void:
 			seen["%s x%d" % [stack.item.id, stack.quantity]] = true
 	assert_eq(wrong, 0, "always every material, each within its range (a minimum above 0)")
 	assert_eq(seen.size(), combinations, "every quantity of every range comes up")
+
+
+# --- Spec 017: looted stacks are unclaimed ----------------------------------------
+
+
+func test_r_017_36_rolls_are_unclaimed() -> void:
+	var table: LootTableData = _new_table([_new_entry(_new_item(&"scrap"), 1, 3), _new_entry(_new_item(&"iron"), 1, 2)])
+	var stacks: Array[ItemStack] = LootSystem.roll(table, _new_rng())
+	assert_gt(stacks.size(), 0, "something rolled")
+	for stack: ItemStack in stacks:
+		assert_true(stack.unclaimed_loot, "%s is unclaimed loot" % stack.item.id)
+	var drop: PieceDropData = _new_piece_drop(100, _three_pieces(), 50)
+	var piece: ItemStack = LootSystem.roll_piece(drop, _new_rng())
+	assert_not_null(piece, "a piece dropped at 100%")
+	if piece != null:
+		assert_true(piece.unclaimed_loot, "the dropped piece is unclaimed loot")

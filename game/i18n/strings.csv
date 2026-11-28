@@ -107,3 +107,37 @@ MSG_PIECE_BROKEN,Piece broken: %s,Pieza rota: %s
 ERR_NOT_A_PIECE,That is not a piece,Eso no es una pieza
 ERR_NO_FREE_SLOT,No free inventory slot,No hay hueco libre en el inventario
 ERR_SLOT_EMPTY,Nothing equipped there,No hay nada equipado ahí
+ENGRAM_EFFICIENT_CELL,Efficient cell,Célula eficiente
+ENGRAM_AGILE_SERVOS,Agile servos,Servos ágiles
+ENGRAM_REINFORCED_FIST,Reinforced fist,Puño reforzado
+ENGRAM_ECONOMIC_STRIKE,Economic strike,Golpe económico
+ENGRAM_EXTENDED_BATTERY,Extended battery,Batería ampliada
+ENGRAM_EFFICIENT_STRIDE,Efficient stride,Zancada eficiente
+ENGRAM_REINFORCED_CHASSIS,Reinforced chassis,Chasis reforzado
+STAT_NAME_WALK_SPEED,Walking speed,Velocidad andando
+STAT_NAME_RUN_SPEED,Running speed,Velocidad corriendo
+STAT_NAME_WALK_DRAIN,Walking drain,Consumo al andar
+STAT_NAME_RUN_DRAIN,Running drain,Consumo al correr
+STAT_NAME_PASSIVE_DRAIN,Passive drain,Consumo pasivo
+STAT_NAME_MAX_BATTERY,Maximum battery,Batería máxima
+STAT_NAME_ATTACK_DAMAGE,Damage,Daño
+STAT_NAME_ATTACKS_PER_SECOND,Attacks per second,Golpes por segundo
+STAT_NAME_BATTERY_PER_SWING,Battery per hit,Batería por golpe
+STAT_NAME_DURABILITY_PER_HIT,Wear per hit received,Desgaste por golpe recibido
+ERR_ENGRAM_NOT_LEARNED,You have not learned this memory yet,Aún no has aprendido este recuerdo
+ERR_ENGRAM_ALREADY_INSTALLED,This memory is already installed,Este recuerdo ya está instalado
+ERR_ENGRAM_SLOT_NOT_ACTIVE,That slot is not active,Ese hueco no está activo
+ERR_ENGRAM_SLOT_EMPTY,That slot is empty,Ese hueco está vacío
+ENGRAMS_TITLE,Memories,Recuerdos
+ENGRAM_EFFECT_MULTIPLY,%s %s%%,%s %s%%
+ENGRAM_EFFECT_ADD,%s %s,%s %s
+ENGRAM_SLOT,Slot %d,Hueco %d
+ENGRAM_SLOT_FREE,Free,Libre
+ENGRAM_SLOT_CLOSED,Opens at level %d,Se abre en el nivel %d
+ENGRAM_SLOT_NO_CORE,Inactive without a Core,Inactivo sin Core
+ENGRAM_SLOT_INACTIVE,Inactive,Inactivo
+ENGRAM_INSTALL,Install,Instalar
+ENGRAM_REPLACE,Replace,Cambiar
+ENGRAM_UNINSTALL,Remove,Quitar
+ENGRAM_INSTALLED_IN,Installed in slot %d,Instalado en el hueco %d
+ENGRAM_LOCKED,Learned at level %d,Se aprende en el nivel %d

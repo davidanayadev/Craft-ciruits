@@ -6,8 +6,8 @@
 > Specs: [004](../../specs/004-green-zone/spec.md), [005](../../specs/005-inventory/spec.md),
 > [006](../../specs/006-zombies/spec.md), [007](../../specs/007-melee-combat/spec.md),
 > [008](../../specs/008-death-recovery/spec.md), [009](../../specs/009-base-placement-charging/spec.md), [010](../../specs/010-save-profile-world/spec.md),
-> [011](../../specs/011-crafting-repair/spec.md), [012](../../specs/012-wind-generator-chests/spec.md) ·
-> Última actualización: spec 012
+> [011](../../specs/011-crafting-repair/spec.md), [012](../../specs/012-wind-generator-chests/spec.md), [017](../../specs/017-memories-core-slots/spec.md) ·
+> Última actualización: spec 017 (`engrams`, `engram_slot_set`, `loot_claimed`)
 
 ## Piezas
 
@@ -97,6 +97,7 @@ enemigo), [death.md](death.md) (ruleset, `player_died`, `player_respawned`, relo
 
 ## Trampas y límites
 
+- Spec 017: `DataCatalog.engrams` (`has_engram`, `get_engram`, `DataRegistry.get_engram`) y dos hechos nuevos del `EventBus`: `engram_slot_set(slot, engram_id, player_uid)` y `loot_claimed(item_id, player_uid)` ([engrams.md](engrams.md), [xp_sources.md](xp_sources.md)).
 - El catálogo ya lista `zones`, `recipes`, `structures` y `rulesets`. Las zonas se indexan por `zone_id`, no por un
   `id` de texto, a diferencia del resto de tipos.
 - `GameManager` está vacío (`get_world_id()` es `""`) hasta que `SaveManager` empieza un Mundo; solo `SaveManager` llama a

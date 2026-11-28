@@ -10,6 +10,10 @@ var quantity: int
 var durability: int = -1
 ## Identity of a unique item (architecture §10.3); empty for plain stacks.
 var uid: String = ""
+## A stack of a box roll or an enemy drop whose loot XP was not given yet
+## (spec 017, plan D16). LootSystem sets it; InventoryRules, InventoryComponent
+## and the save loaders keep, move or clear it, never multiplying it.
+var unclaimed_loot: bool = false
 
 
 func _init(p_item: ItemData, p_quantity: int) -> void:
@@ -17,9 +21,10 @@ func _init(p_item: ItemData, p_quantity: int) -> void:
 	quantity = p_quantity
 
 
-## Same item, quantity, durability and uid; never shares state with the original.
+## Same item, quantity, durability, uid and loot mark; never shares state with the original.
 func copy() -> ItemStack:
 	var other: ItemStack = ItemStack.new(item, quantity)
 	other.durability = durability
 	other.uid = uid
+	other.unclaimed_loot = unclaimed_loot
 	return other

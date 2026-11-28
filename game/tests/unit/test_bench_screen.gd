@@ -17,7 +17,8 @@ const BASE_GRID_PATH := "res://resources/config/base_grid.tres"
 const RECIPE_ID := &"charging_station"
 const PIECE_RECIPE_IDS: Array[StringName] = [&"basic_arms", &"basic_legs", &"basic_core"]
 const SUPPORTED_LOCALES: PackedStringArray = ["en", "es"]
-const TAB_TITLE_KEYS: Array[StringName] = [&"BUILD_TITLE", &"CRAFT_TITLE", &"REPAIR_TITLE"]
+## R-017-13 adds the Memories tab after Repair.
+const TAB_TITLE_KEYS: Array[StringName] = [&"BUILD_TITLE", &"CRAFT_TITLE", &"REPAIR_TITLE", &"ENGRAMS_TITLE"]
 const KEYS: Array[StringName] = [
 	&"BENCH_TITLE",
 	&"BUILD_TITLE",
@@ -106,12 +107,13 @@ func _button(entry: Node = _entry()) -> Button:
 	return entry.get_node("ActionButton") as Button
 
 
+## Recursive: a stacked row (the memories) keeps its labels in a "Text" column.
 func _notice(entry: Node = _entry()) -> Label:
-	return entry.get_node("Notice") as Label
+	return _label(entry, "Notice")
 
 
 func _label(entry: Node, label_name: String) -> Label:
-	return entry.get_node(label_name) as Label
+	return entry.find_child(label_name, true, false) as Label
 
 
 func _nothing_to_repair() -> Label:
@@ -151,10 +153,10 @@ func _has_text(locale: String, key: StringName) -> bool:
 
 # --- Tabs (R-011-21) ----------------------------------------------------------
 
-func test_r_011_21_three_tabs_open_on_build() -> void:
+func test_r_011_21_tabs_open_on_build() -> void:
 	_setup()
 	var tabs: TabContainer = _screen.get_node("%Tabs") as TabContainer
-	assert_eq(tabs.get_tab_count(), 3, "three tabs")
+	assert_eq(tabs.get_tab_count(), TAB_TITLE_KEYS.size(), "Build, Craft, Repair and Memories (R-017-13)")
 	assert_eq(_screen.get_current_tab(), BenchScreen.Tab.BUILD, "it opens on Build")
 	assert_eq(tabs.current_tab, BenchScreen.Tab.BUILD, "the Build tab is shown")
 	for i: int in TAB_TITLE_KEYS.size():
@@ -580,3 +582,165 @@ func test_r_015_29_refreshes_on_wear() -> void:
 func test_r_015_29_equipped_key_translated() -> void:
 	for locale: String in SUPPORTED_LOCALES:
 		assert_true(_has_text(locale, &"BENCH_EQUIPPED"), "'%s' has BENCH_EQUIPPED" % locale)
+
+
+# --- Memories (spec 017) --------------------------------------------------------
+
+const ENGRAM_KEYS: Array[StringName] = [
+	&"ENGRAMS_TITLE", &"ENGRAM_EFFECT_MULTIPLY", &"ENGRAM_EFFECT_ADD", &"ENGRAM_SLOT", &"ENGRAM_SLOT_FREE",
+	&"ENGRAM_SLOT_CLOSED", &"ENGRAM_SLOT_NO_CORE", &"ENGRAM_SLOT_INACTIVE", &"ENGRAM_INSTALL",
+	&"ENGRAM_REPLACE", &"ENGRAM_UNINSTALL", &"ENGRAM_INSTALLED_IN", &"ENGRAM_LOCKED",
+	&"ERR_ENGRAM_NOT_LEARNED", &"ERR_ENGRAM_ALREADY_INSTALLED", &"ERR_ENGRAM_SLOT_NOT_ACTIVE",
+	&"ERR_ENGRAM_SLOT_EMPTY",
+]
+
+
+func _engram_section() -> BenchEngramSection:
+	return _section("EngramSection") as BenchEngramSection
+
+
+func _reach(level: int) -> void:
+	_robot.experience.add_xp(_robot.chassis_levels.get_xp_required(level) - _robot.experience.get_total())
+
+
+func _engram_entry(engram_id: StringName) -> BenchEntry:
+	return _screen.get_node("%EngramList").get_node_or_null(String(engram_id)) as BenchEntry
+
+
+func _slot_button(slot: int) -> Button:
+	return _screen.get_node("%EngramSlots").get_node_or_null("Slot%d" % slot) as Button
+
+
+func test_r_017_13_engrams_tab_after_repair() -> void:
+	_setup()
+	var tabs: TabContainer = _screen.get_node("%Tabs") as TabContainer
+	assert_eq(BenchScreen.Tab.ENGRAMS, BenchScreen.Tab.REPAIR + 1, "Memories comes after Repair")
+	assert_same(tabs.get_child(BenchScreen.Tab.ENGRAMS), _section("EngramSection"), "Memories tab")
+	assert_eq(tabs.get_tab_title(BenchScreen.Tab.ENGRAMS), tr(&"ENGRAMS_TITLE"), "titled by its key")
+
+
+func test_r_017_14_slot_states() -> void:
+	_setup()
+	var section: BenchEngramSection = _engram_section()
+	assert_eq(section.slot_state_text(0), tr(&"ENGRAM_SLOT_CLOSED") % 2, "level 1: slot 1 opens at level 2")
+	_reach(2)
+	assert_eq(section.slot_state_text(0), tr(&"ENGRAM_SLOT_FREE"), "level 2: slot 1 active and free")
+	assert_eq(section.slot_state_text(1), tr(&"ENGRAM_SLOT_CLOSED") % 6, "slot 2 opens at level 6")
+	assert_eq(section.slot_state_text(2), tr(&"ENGRAM_SLOT_CLOSED") % 10, "slot 3 opens at level 10")
+	assert_true(_bench.install_engram(_robot, 0, &"efficient_cell").ok, "installed")
+	var cell_name: String = tr(&"ENGRAM_EFFICIENT_CELL")
+	assert_eq(section.slot_state_text(0), cell_name, "active with its memory")
+	assert_string_contains(_slot_button(0).text, cell_name, "the slot button shows it")
+	assert_true(_robot.unequip(PieceData.SlotType.CORE).ok, "Core off")
+	assert_eq(section.slot_state_text(0), "%s · %s" % [cell_name, tr(&"ENGRAM_SLOT_NO_CORE")], "inactive, kept")
+	assert_true(_robot.uninstall_engram(0).ok, "freed")
+	assert_eq(section.slot_state_text(0), tr(&"ENGRAM_SLOT_NO_CORE"), "free but inactive for lack of a Core")
+
+
+func test_r_017_14_learned_and_locked_rows() -> void:
+	_setup()
+	_reach(3)
+	var rows: int = _screen.get_node("%EngramList").get_child_count()
+	assert_eq(rows, 7, "one row per memory")
+	var cell: BenchEntry = _engram_entry(&"efficient_cell")
+	var cell_engram: EngramData = DataRegistry.get_engram(&"efficient_cell")
+	assert_eq(_label(cell, "Name").text, "ENGRAM_EFFICIENT_CELL", "the name is a key")
+	assert_eq(_label(cell, "Detail").text, _engram_section().effect_text(cell_engram), "learned: its effect")
+	var locked: BenchEntry = _engram_entry(&"reinforced_fist")
+	assert_eq(_label(locked, "Detail").text, tr(&"ENGRAM_LOCKED") % 4, "not learned: the level that teaches it")
+	assert_true(_button(locked).disabled, "it cannot be installed")
+	assert_eq(_notice(locked).text, "ERR_ENGRAM_NOT_LEARNED", "with the reason")
+	assert_false(_button(cell).disabled, "a learned memory can go into the active free slot")
+
+
+func test_r_017_14_installed_marked() -> void:
+	_setup()
+	_reach(3)
+	_button(_engram_entry(&"efficient_cell")).pressed.emit()
+	assert_eq(_robot.engrams.get_installed()[0].id, &"efficient_cell", "the row's button installs it at the bench")
+	var cell: BenchEntry = _engram_entry(&"efficient_cell")
+	assert_string_contains(_label(cell, "Detail").text, tr(&"ENGRAM_INSTALLED_IN") % 1, "marked as installed")
+	assert_eq(_notice(cell).text, "ERR_ENGRAM_ALREADY_INSTALLED", "it cannot go in twice")
+	var servos: BenchEntry = _engram_entry(&"agile_servos")
+	assert_eq(_button(servos).text, "ENGRAM_REPLACE", "the chosen slot is taken: replace")
+	_button(servos).pressed.emit()
+	assert_eq(_robot.engrams.get_installed()[0].id, &"agile_servos", "replaced")
+	(_screen.get_node("%EngramUninstall") as Button).pressed.emit()
+	assert_null(_robot.engrams.get_installed()[0], "removed")
+	assert_true((_screen.get_node("%EngramUninstall") as Button).disabled, "nothing left to remove")
+
+
+func test_r_017_14_select_slot() -> void:
+	_setup()
+	_reach(6)
+	var section: BenchEngramSection = _engram_section()
+	assert_eq(section.get_selected_slot(), 0, "the first active slot by default")
+	_slot_button(1).pressed.emit()
+	assert_eq(section.get_selected_slot(), 1, "a tap on a slot chooses it")
+	assert_true(_slot_button(1).button_pressed, "shown as chosen")
+	_button(_engram_entry(&"agile_servos")).pressed.emit()
+	assert_eq(_robot.engrams.get_installed()[1].id, &"agile_servos", "installed in the chosen slot")
+	_slot_button(2).pressed.emit()
+	assert_eq(_notice(_engram_entry(&"efficient_cell")).text, "ERR_ENGRAM_SLOT_NOT_ACTIVE", "slot 3 is closed")
+
+
+func test_r_017_08_effect_lines_from_modifiers() -> void:
+	_setup()
+	var section: BenchEngramSection = _engram_section()
+	var passive: String = tr(&"STAT_NAME_PASSIVE_DRAIN")
+	assert_eq(
+		section.effect_text(DataRegistry.get_engram(&"efficient_cell")),
+		tr(&"ENGRAM_EFFECT_MULTIPLY") % [passive, "-20"], "-20% passive drain"
+	)
+	assert_eq(
+		section.effect_text(DataRegistry.get_engram(&"extended_battery")),
+		tr(&"ENGRAM_EFFECT_ADD") % [tr(&"STAT_NAME_MAX_BATTERY"), "+15"], "+15 maximum battery"
+	)
+	assert_eq(
+		section.effect_text(DataRegistry.get_engram(&"reinforced_fist")),
+		"%s, %s" % [
+			tr(&"ENGRAM_EFFECT_MULTIPLY") % [tr(&"STAT_NAME_ATTACK_DAMAGE"), "+50"],
+			tr(&"ENGRAM_EFFECT_MULTIPLY") % [tr(&"STAT_NAME_BATTERY_PER_SWING"), "+20"],
+		], "one line per modifier"
+	)
+	assert_eq(
+		section.effect_text(DataRegistry.get_engram(&"reinforced_chassis")),
+		tr(&"ENGRAM_EFFECT_ADD") % [tr(&"STAT_NAME_DURABILITY_PER_HIT"), "-1"], "-1 wear per hit"
+	)
+
+
+func test_r_017_08_engram_texts_translated_es_en() -> void:
+	for locale: String in SUPPORTED_LOCALES:
+		for key: StringName in ENGRAM_KEYS:
+			assert_true(_has_text(locale, key), "%s has a '%s' text" % [key, locale])
+
+
+func test_r_017_14_follows_engrams_while_open() -> void:
+	_setup()
+	_screen.show_tab(BenchScreen.Tab.ENGRAMS)
+	assert_true(_button(_engram_entry(&"efficient_cell")).disabled, "level 1: no active slot")
+	_reach(2)
+	assert_false(_button(_engram_entry(&"efficient_cell")).disabled, "the level-up opened a slot while open")
+	_screen.on_closed()
+	assert_false(_robot.engrams.engrams_changed.is_connected(_screen._on_engrams_changed), "disconnected on close")
+
+
+## The worst case: level 10, every slot shown, the longest memory installed in
+## a slot left inactive without a Core, in both languages.
+func test_r_017_14_memories_fit_the_screen() -> void:
+	var width: int = ProjectSettings.get_setting("display/window/size/viewport_width")
+	var height: int = ProjectSettings.get_setting("display/window/size/viewport_height")
+	var locale: String = TranslationServer.get_locale()
+	_setup()
+	_reach(10)
+	assert_true(_robot.install_engram(0, &"agile_servos").ok, "the longest effect installed")
+	assert_true(_robot.unequip(PieceData.SlotType.CORE).ok, "Core off: the longest slot state")
+	_screen.show_tab(BenchScreen.Tab.ENGRAMS)
+	for each: String in SUPPORTED_LOCALES:
+		TranslationServer.set_locale(each)
+		_engram_section().refresh()
+		await wait_process_frames(2)
+		var size: Vector2 = _panel().get_combined_minimum_size()
+		assert_lte(size.x, float(width), "'%s': the panel fits the screen width" % each)
+		assert_lte(size.y, float(height), "'%s': and its height" % each)
+	TranslationServer.set_locale(locale)

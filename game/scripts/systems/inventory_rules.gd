@@ -3,6 +3,10 @@ extends RefCounted
 ## Pure stacking rules (spec 005, architecture §9.3). Slots are an
 ## Array[ItemStack] where null is an empty slot; the caller owns it and these
 ## functions change it in place. Items are told apart by id.
+## The unclaimed-loot mark (spec 017, plan D16) never multiplies: split leaves
+## it on the part that leaves, and a marked stack that enters puts it on one
+## destination only, the first slot that receives units. Two marked stacks a
+## player merges inside a container give one XP (accepted risk, plan 017 §7).
 
 ## The target holds the same item with no room left (spec 012, R-012-29).
 const ERR_SLOT_FULL := &"ERR_SLOT_FULL"
@@ -38,7 +42,8 @@ static func add(slots: Array[ItemStack], item: ItemData, quantity: int) -> int:
 
 ## Like add() for one stack: the new slots it fills copy its durability and
 ## uid (spec 011, R-011-09); the stack itself is never kept. A piece never
-## merges because its stack_max is 1 (R-011-08). Returns what did not fit.
+## merges because its stack_max is 1 (R-011-08). Its loot mark goes to the
+## first slot that receives units only (plan 017 D16). Returns what did not fit.
 static func add_stack(slots: Array[ItemStack], stack: ItemStack) -> int:
 	if stack == null or stack.item == null:
 		push_error("InventoryRules: add_stack() got no stack or no item.")
@@ -50,8 +55,11 @@ static func add_stack(slots: Array[ItemStack], stack: ItemStack) -> int:
 			% [stack.quantity, item.id, item.stack_max]
 		)
 		return stack.quantity
-	var remaining: int = _fill_partial_stacks(slots, item, stack.quantity)
-	return _fill_empty_slots(slots, stack, remaining)
+	var remaining: int = _fill_partial_stacks(slots, item, stack.quantity, stack.unclaimed_loot)
+	var template: ItemStack = stack.copy()
+	if remaining < stack.quantity:
+		template.unclaimed_loot = false
+	return _fill_empty_slots(slots, template, remaining)
 
 
 ## True for a stack whose item is not a PieceData: materials keep the rules
@@ -148,17 +156,20 @@ static func can_split(slots: Array[ItemStack], slot_index: int, quantity: int) -
 
 
 ## Takes quantity out of slot_index and returns it as a new stack with the
-## slot's durability and uid; the slot keeps the rest, or becomes null when
-## nothing is left. A request can_split() rejects → null and no change.
+## slot's durability, uid and loot mark; the slot keeps the rest, without the
+## mark (plan 017 D16), or becomes null when nothing is left. A request
+## can_split() rejects → null and no change.
 static func split(slots: Array[ItemStack], slot_index: int, quantity: int) -> ItemStack:
 	if not can_split(slots, slot_index, quantity):
 		return null
 	var stack: ItemStack = slots[slot_index]
 	stack.quantity -= quantity
-	if stack.quantity == 0:
-		slots[slot_index] = null
 	var taken: ItemStack = stack.copy()
 	taken.quantity = quantity
+	if stack.quantity == 0:
+		slots[slot_index] = null
+	else:
+		stack.unclaimed_loot = false
 	return taken
 
 
@@ -227,19 +238,27 @@ static func _is_valid_move(
 	return can_split(from, from_index, quantity)
 
 
-## Adds as much of the origin as target has room for; the rest stays.
+## Adds as much of the origin as target has room for; the rest stays. The
+## origin's mark is read before its split, which clears it from the rest, and
+## goes to target (plan 017 D16 c).
 static func _merge_into(
 	from: Array[ItemStack], from_index: int, target: ItemStack, quantity: int
 ) -> ActionResult:
 	var moved: int = mini(quantity, target.item.stack_max - target.quantity)
 	if moved <= 0:
 		return ActionResult.failure(ERR_SLOT_FULL)
+	var marked: bool = from[from_index].unclaimed_loot
 	split(from, from_index, moved)
 	target.quantity += moved
+	if marked:
+		target.unclaimed_loot = true
 	return ActionResult.success()
 
 
-static func _fill_partial_stacks(slots: Array[ItemStack], item: ItemData, quantity: int) -> int:
+## marked: the first stack that receives units gets the loot mark (plan 017 D16).
+static func _fill_partial_stacks(
+	slots: Array[ItemStack], item: ItemData, quantity: int, marked: bool
+) -> int:
 	var remaining: int = quantity
 	for stack: ItemStack in slots:
 		if remaining == 0:
@@ -248,11 +267,14 @@ static func _fill_partial_stacks(slots: Array[ItemStack], item: ItemData, quanti
 			continue
 		var moved: int = mini(remaining, item.stack_max - stack.quantity)
 		stack.quantity += moved
+		if marked and remaining == quantity:
+			stack.unclaimed_loot = true
 		remaining -= moved
 	return remaining
 
 
-## Each new slot is a copy of template with its own quantity.
+## Each new slot is a copy of template with its own quantity; only the first
+## one keeps its loot mark (plan 017 D16).
 static func _fill_empty_slots(slots: Array[ItemStack], template: ItemStack, quantity: int) -> int:
 	var remaining: int = quantity
 	for i: int in slots.size():
@@ -263,6 +285,7 @@ static func _fill_empty_slots(slots: Array[ItemStack], template: ItemStack, quan
 		var moved: int = mini(remaining, template.item.stack_max)
 		var filled: ItemStack = template.copy()
 		filled.quantity = moved
+		filled.unclaimed_loot = template.unclaimed_loot and remaining == quantity
 		slots[i] = filled
 		remaining -= moved
 	return remaining

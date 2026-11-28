@@ -589,3 +589,79 @@ func test_r_013_12_count_used_slots() -> void:
 	assert_eq(InventoryRules.count_used_slots(empty), 0, "no slots, none used")
 	assert_eq(InventoryRules.count_used_slots(_slots(scrap, [0, 0, 0])), 0, "every slot empty")
 	assert_eq(InventoryRules.count_used_slots(_slots(scrap, [3, 0, 10, 1])), 3, "slots holding a stack")
+
+
+# --- Spec 017: the unclaimed-loot mark (plan D16) --------------------------------
+
+
+func _marked(item: ItemData, quantity: int) -> ItemStack:
+	var stack: ItemStack = ItemStack.new(item, quantity)
+	stack.unclaimed_loot = true
+	return stack
+
+
+func _marks(slots: Array[ItemStack]) -> Array[bool]:
+	var marks: Array[bool] = []
+	for stack: ItemStack in slots:
+		marks.append(stack != null and stack.unclaimed_loot)
+	return marks
+
+
+func test_r_017_36_split_moves_the_mark() -> void:
+	var scrap: ItemData = _item(&"scrap", 20)
+	var slots: Array[ItemStack] = [_marked(scrap, 5)]
+	var taken: ItemStack = InventoryRules.split(slots, 0, 2)
+	assert_true(taken.unclaimed_loot, "the part that leaves carries the mark")
+	assert_false(slots[0].unclaimed_loot, "the rest loses it")
+	var whole: Array[ItemStack] = [_marked(scrap, 5)]
+	assert_true(InventoryRules.split(whole, 0, 5).unclaimed_loot, "the whole stack keeps it")
+
+
+func test_r_017_36_merge_keeps_mark() -> void:
+	var scrap: ItemData = _item(&"scrap", 20)
+	var from: Array[ItemStack] = [_marked(scrap, 5)]
+	var to: Array[ItemStack] = [ItemStack.new(scrap, 3)]
+	assert_true(InventoryRules.move_to_slot(from, 0, to, 0, 5).ok, "merged")
+	assert_true(to[0].unclaimed_loot, "the merged stack carries the mark")
+	assert_null(from[0], "the origin is empty")
+
+
+func test_r_017_36_partial_merge_keeps_mark() -> void:
+	var scrap: ItemData = _item(&"scrap", 20)
+	var from: Array[ItemStack] = [_marked(scrap, 10)]
+	var to: Array[ItemStack] = [ItemStack.new(scrap, 15)]
+	assert_true(InventoryRules.move_to_slot(from, 0, to, 0, 10).ok, "5 fit")
+	assert_eq(_quantities(to), [20] as Array[int], "full")
+	assert_true(to[0].unclaimed_loot, "the target got the mark")
+	assert_eq(_quantities(from), [5] as Array[int], "5 stay")
+	assert_false(from[0].unclaimed_loot, "the rest is no longer marked: one stack, one mark")
+
+
+func test_r_017_36_partial_and_empty_get_one_mark() -> void:
+	var scrap: ItemData = _item(&"scrap", 20)
+	var slots: Array[ItemStack] = [ItemStack.new(scrap, 18), null, null]
+	assert_eq(InventoryRules.add_stack(slots, _marked(scrap, 10)), 0, "everything fits")
+	assert_eq(_quantities(slots), [20, 8, 0] as Array[int], "the partial first, then an empty slot")
+	assert_eq(_marks(slots), [true, false, false] as Array[bool], "only the first slot that received units")
+	var empty: Array[ItemStack] = [null, null]
+	InventoryRules.add_stack(empty, _marked(scrap, 30))
+	assert_eq(_marks(empty), [true, false] as Array[bool], "two new slots, one mark")
+
+
+func test_r_017_36_two_partials_get_one_mark() -> void:
+	var scrap: ItemData = _item(&"scrap", 20)
+	var slots: Array[ItemStack] = [ItemStack.new(scrap, 18), ItemStack.new(scrap, 18)]
+	InventoryRules.add_stack(slots, _marked(scrap, 4))
+	assert_eq(_marks(slots), [true, false] as Array[bool], "one mark for two partial stacks")
+	var unmarked: Array[ItemStack] = [_marked(scrap, 2), null]
+	InventoryRules.add_stack(unmarked, ItemStack.new(scrap, 3))
+	assert_eq(_marks(unmarked), [true, false] as Array[bool], "an already marked target stays marked")
+
+
+func test_r_017_36_transfer_carries_one_mark() -> void:
+	var scrap: ItemData = _item(&"scrap", 20)
+	var from: Array[ItemStack] = [_marked(scrap, 10)]
+	var to: Array[ItemStack] = [ItemStack.new(scrap, 18), null]
+	assert_true(InventoryRules.transfer(from, 0, to, 6).ok, "transferred")
+	assert_eq(_marks(to), [true, false] as Array[bool], "one mark in the target")
+	assert_false(from[0].unclaimed_loot, "the rest of the origin is not marked")

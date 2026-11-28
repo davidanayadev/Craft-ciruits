@@ -1,9 +1,10 @@
 # Nivel de chasis
 
 > La XP total del robot determina su nivel de chasis (hasta el último de la tabla) y cada nivel fija cuántas ranuras
-> tiene su inventario. El nivel se calcula, no se guarda.
+> tiene su inventario y su recompensa: un recuerdo o un hueco del Core ([engrams.md](engrams.md)). El nivel se calcula,
+> no se guarda.
 > Specs: [014](../../specs/014-chassis-level/spec.md) (sobre [007](../../specs/007-melee-combat/spec.md) y
-> [005](../../specs/005-inventory/spec.md)) · Última actualización: spec 014
+> [005](../../specs/005-inventory/spec.md)), [017](../../specs/017-memories-core-slots/spec.md) · Última actualización: spec 017
 
 ## Piezas
 
@@ -11,6 +12,7 @@
 |---|---|---|---|
 | `ChassisLevelSystem` | Sistema puro (`RefCounted`, estático) | `game/scripts/systems/chassis_level_system.gd` | `level_for_xp(total, tabla)` y `xp_to_next_level(total, tabla)`; la tabla entra por parámetro |
 | `ChassisLevelData` | Recurso | `game/scripts/data/chassis_level_data.gd` | `xp_required` e `inventory_slots` por nivel; `get_xp_required`, `get_inventory_slots`, `get_level_count`, `validate()` |
+| `ChassisLevelData` (spec 017) | Recurso | ídem | Añade `level_engrams` y `opens_core_slot` (una recompensa por nivel), sus consultas y `validate_rewards(catalog)`, aparte de `validate()` |
 | `chassis_levels.tres` | `.tres` | `game/resources/progression/chassis_levels.tres` | La tabla real |
 | `ExperienceComponent` | Componente | `game/scripts/components/experience_component.gd` | Dueño de la XP **y** del nivel: `set_level_table`, `get_level`, señales `level_changed` y `level_up` |
 | `Robot` | Escena (cableado) | `game/scenes/entities/robot.gd`, `robot.tscn` | Pasa la tabla al componente y amplía el inventario en cada `level_changed` |
@@ -31,12 +33,16 @@
 5. **Orden de carga (invariante).** `SaveManager._apply_world` aplica las partes en el orden del árbol del grupo
    `persistent`. En `robot.tscn` el nodo `Experience` va **antes** que `InventoryComponent`: así, cuando el inventario
    lee sus ranuras guardadas ya tiene las del nivel cargado y no pierde las pilas de las ranuras de más
-   ([save.md](save.md)). Reordenar los hijos del robot rompe esto.
+   ([save.md](save.md)). Reordenar los hijos del robot rompe esto. Desde la spec 017 el orden es `Equipment`,
+   `Experience`, `Engrams`, `BatteryComponent`, `InventoryComponent`, `Location`: `Experience` sube por encima de la
+   batería para que esta lea su carga con la máxima que ya incluye los recuerdos
+   ([plan 017 D13](../../specs/017-memories-core-slots/plan.md)).
 6. **Depuración.** `DebugHud.bind` sigue `level_changed`; "Level up" llama a `level_up_player()`, que hace
    `add_xp(ChassisLevelSystem.xp_to_next_level(total, tabla))` (0 en el último nivel, `add_xp(0)` no hace nada).
 
 ```
-add_xp -> xp_changed -> level_changed -> Robot._on_level_changed -> inventory.set_slot_count -> level_up
+add_xp -> xp_changed -> level_changed -> Robot._on_level_changed -> inventory.set_slot_count + engrams.learn_up_to
+       -> level_up -> Robot._on_level_up -> engrams.announce_learned
 carga  -> xp_changed -> level_changed                                (sin level_up)
 ```
 
@@ -73,8 +79,10 @@ y ranuras **no decrecientes** (pueden repetirse).
 
 ## Trampas y límites
 
-- No hay notificación, sonido ni número de nivel en el HUD de juego (ACTION_PLAN 4.1, 4.3), ni recuerdos ni efecto del
-  nivel salvo las ranuras (spec 017).
+- No hay notificación, sonido ni número de nivel en el HUD de juego (ACTION_PLAN 4.1, 4.3).
+- `validate()` no comprueba las recompensas; las comprueba `validate_rewards(catalog)` y `EngramComponent` la llama al
+  recibir la tabla. Las tablas a mano de los tests de la spec 014 no tienen recompensas.
+- La XP llega también de craftear, reparar y coger loot ([xp_sources.md](xp_sources.md)).
 - Sin tabla o con una no válida, la XP se acumula y el nivel se queda en 1 con `push_error`.
 - Si una XP guardada baja de verdad, el nivel recalculado al cargar será menor y se perderían las pilas de las ranuras
   de más; ningún ruleset del PMV lo provoca ([plan 014 §7](../../specs/014-chassis-level/plan.md)).
@@ -85,7 +93,8 @@ y ranuras **no decrecientes** (pueden repetirse).
 ## Cómo extenderlo
 
 - Más niveles o cambiar umbrales y ranuras: solo `chassis_levels.tres` (con BALANCE §6.1 primero).
-- Reaccionar a una subida (notificación, sonido, recuerdos): conectar `robot.experience.level_up`; para estado
+- Cambiar la recompensa de un nivel: `level_engrams` y `opens_core_slot` del `.tres` (BALANCE §6.1 primero).
+- Reaccionar a una subida (notificación, sonido; los recuerdos ya lo hacen en `Robot`): conectar `robot.experience.level_up`; para estado
   derivado, `level_changed`.
 
 ## Tests

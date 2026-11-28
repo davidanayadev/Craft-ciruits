@@ -765,3 +765,17 @@ func test_r_015_53_broken_shows_no_piece_state() -> void:
 	assert_eq(_slot_button("Legs").text, "EQUIPMENT_NO_LEGS", "the no-piece state")
 	assert_false(_slot_bar("Legs").visible, "no bar")
 	assert_true(_equip_button().disabled, "the broken slot is no longer offered")
+
+
+# --- Spec 017: memories in the listed stats -----------------------------------
+
+
+func test_r_017_26_panel_shows_engram_effect() -> void:
+	_setup_robot()
+	_robot.experience.add_xp(_robot.chassis_levels.get_xp_required(2))
+	var before: String = _stat_line(&"STAT_PASSIVE_DRAIN").text
+	assert_true(_robot.install_engram(0, &"efficient_cell").ok, "efficient cell installed")
+	await wait_process_frames(1)
+	var expected: String = tr(&"STAT_PASSIVE_DRAIN") % _robot.stats.get_stat(StatIds.PASSIVE_DRAIN)
+	assert_eq(_stat_line(&"STAT_PASSIVE_DRAIN").text, expected, "the line follows the memory")
+	assert_ne(_stat_line(&"STAT_PASSIVE_DRAIN").text, before, "and changed (0.10 → 0.08)")

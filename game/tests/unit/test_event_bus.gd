@@ -161,3 +161,30 @@ func test_r_011_28_bench_event_signatures() -> void:
 func test_r_012_44_event_signatures() -> void:
 	_assert_two_arg_signal("batteries_collected", ["structure_uid", "player_uid"], [TYPE_STRING, TYPE_STRING])
 	_assert_two_arg_signal("chest_closed", ["structure_uid", "player_uid"], [TYPE_STRING, TYPE_STRING])
+
+
+## Spec 017: engram_slot_set(slot, engram_id, player_uid), architecture §7; the
+## bench emits it and the save listens (R-017-20).
+func test_r_017_20_engram_slot_set_signature() -> void:
+	var info: Dictionary = _signal_info_of("engram_slot_set")
+	assert_false(info.is_empty(), "EventBus declares engram_slot_set")
+	if info.is_empty():
+		return
+	var args: Array = info["args"]
+	var names: Array[String] = []
+	var types: Array[int] = []
+	for arg: Dictionary in args:
+		var arg_name: String = arg["name"]
+		var arg_type: int = arg["type"]
+		names.append(arg_name)
+		types.append(arg_type)
+	var expected_names: Array[String] = ["slot", "engram_id", "player_uid"]
+	var expected_types: Array[int] = [TYPE_INT, TYPE_STRING_NAME, TYPE_STRING]
+	assert_eq(names, expected_names, "argument names")
+	assert_eq(types, expected_types, "argument types")
+
+
+## Spec 017: loot_claimed(item_id, player_uid), architecture §7; Robot emits it
+## and the progression listens (R-017-36).
+func test_r_017_36_loot_claimed_signature() -> void:
+	_assert_two_arg_signal("loot_claimed", ["item_id", "player_uid"], [TYPE_STRING_NAME, TYPE_STRING])

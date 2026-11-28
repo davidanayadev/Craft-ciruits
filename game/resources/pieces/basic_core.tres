@@ -22,4 +22,5 @@ stack_max = 1
 icon = ExtResource("2")
 durability_max = 100
 slot_type = 2
+engram_slots = 3
 modifiers = Array[ExtResource("3")]([SubResource("set_max_battery"), SubResource("set_passive_drain")])

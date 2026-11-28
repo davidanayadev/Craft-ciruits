@@ -13,11 +13,21 @@ extends Node
 ## durability and uid (R-011-09), and a piece only enters with a valid uid and
 ## durability (InventoryRules.is_valid_stack, plan 011 D1). It also crafts and
 ## repairs, the decision being CraftingSystem's (architecture §3).
+##
+## Loot (spec 017, plan D17): a player's inventory claims_loot. A looted stack
+## (ItemStack.unclaimed_loot) loses its mark the first time a unit of it enters
+## that inventory through move_to_slot, transfer_to or take_from, and the
+## inventory emits loot_claimed once for it. A claiming inventory never stores
+## a marked stack (_with_catalog_item, _stack_from_save): a path that forgets to
+## claim loses XP, it never gives more.
 
 ## Once per operation that changed slots or slot count; never without a change.
 signal inventory_changed
 ## Something offered to this inventory did not fit (part or all). Not emitted for rejected requests.
 signal overflowed(leftovers: Array[ItemStack])
+## Fact: a looted stack gave its first unit to this inventory (R-017-36); once
+## per origin stack, after inventory_changed. Only when claims_loot.
+signal loot_claimed(item_id: StringName)
 
 const ERR_INVALID_REQUEST := ActionResult.ERR_INVALID_REQUEST
 const ERR_NOT_ENOUGH_ITEMS := &"ERR_NOT_ENOUGH_ITEMS"
@@ -25,6 +35,11 @@ const MSG_INVENTORY_FULL := &"MSG_INVENTORY_FULL"
 ## Save contract (spec 010, architecture §10.2).
 const SAVE_KEY := &"inventory"
 const _SLOTS_KEY := "slots"
+const _UNCLAIMED_LOOT_KEY := "unclaimed_loot"
+
+## True only for a player's inventory (robot.tscn): it never holds unclaimed
+## loot and claims it as it enters (spec 017, plan D17).
+@export var claims_loot: bool = false
 
 ## Validates ids; DataRegistry's catalog when left null at _ready().
 var catalog: DataCatalog
@@ -164,7 +179,8 @@ func remove_many(amounts: Dictionary[StringName, int]) -> ActionResult:
 
 ## amounts[i] leaves slot i; size must equal the slot count and each amount must be
 ## within 0..that slot's quantity, otherwise push_error, ERR_INVALID_REQUEST and no
-## change. One signal.
+## change. One signal. A slot that loses units keeps the rest without its loot
+## mark, as InventoryRules.split (plan 017 D16 a).
 func remove_from_slots(amounts: Array[int]) -> ActionResult:
 	if not _are_valid_amounts(amounts):
 		push_error(
@@ -178,6 +194,7 @@ func remove_from_slots(amounts: Array[int]) -> ActionResult:
 			continue
 		changed = true
 		_slots[i].quantity -= amounts[i]
+		_slots[i].unclaimed_loot = false
 		if _slots[i].quantity == 0:
 			_slots[i] = null
 	if changed:
@@ -202,8 +219,10 @@ func take_from(source: InventoryComponent, slot_indices: Array[int]) -> Inventor
 	var amounts: Array[int] = []
 	amounts.resize(source.get_slot_count())
 	amounts.fill(0)
-	var leftovers: Array[ItemStack] = _take_what_fits(source.get_slots(), slot_indices, amounts)
+	var offered: Array[ItemStack] = source.get_slots()
+	var leftovers: Array[ItemStack] = _take_what_fits(offered, slot_indices, amounts)
 	_settle_take(source, amounts)
+	_emit_claimed(_claimed_by_take(offered, amounts))
 	return _report_leftovers(leftovers)
 
 
@@ -248,9 +267,10 @@ func move_to_slot(
 		return ActionResult.failure(ERR_INVALID_REQUEST)
 	var mine: Array[ItemStack] = _copies_of(_slots)
 	var theirs: Array[ItemStack] = mine if target == self else _copies_of(target._slots)
+	var target_claimed: Array[StringName] = _claim_leaving(target, mine, from_index)
 	var result: ActionResult = InventoryRules.move_to_slot(mine, from_index, theirs, to_index, quantity)
 	if result.ok:
-		_commit_with(target, mine, theirs)
+		_commit_claiming(target, mine, theirs, target_claimed)
 	return result
 
 
@@ -264,9 +284,10 @@ func transfer_to(target: InventoryComponent, from_index: int, quantity: int) -> 
 		return ActionResult.failure(ERR_INVALID_REQUEST)
 	var mine: Array[ItemStack] = _copies_of(_slots)
 	var theirs: Array[ItemStack] = _copies_of(target._slots)
+	var target_claimed: Array[StringName] = _claim_leaving(target, mine, from_index)
 	var result: ActionResult = InventoryRules.transfer(mine, from_index, theirs, quantity)
 	if result.ok:
-		_commit_with(target, mine, theirs)
+		_commit_claiming(target, mine, theirs, target_claimed)
 	return result
 
 
@@ -355,13 +376,31 @@ func get_save_key() -> StringName:
 func to_save_data() -> Dictionary:
 	var slots: Array = []
 	for stack: ItemStack in _slots:
-		slots.append(null if stack == null else {
-			"item_id": String(stack.item.id),
-			"quantity": stack.quantity,
-			"durability": stack.durability,
-			"uid": stack.uid,
-		})
+		slots.append(null if stack == null else stack_to_save(stack))
 	return {_SLOTS_KEY: slots}
+
+
+## The saved fields of one stack; "unclaimed_loot" only on a marked one (plan 017 D18).
+static func stack_to_save(stack: ItemStack) -> Dictionary:
+	var fields: Dictionary = {
+		"item_id": String(stack.item.id),
+		"quantity": stack.quantity,
+		"durability": stack.durability,
+		"uid": stack.uid,
+	}
+	if stack.unclaimed_loot:
+		fields[_UNCLAIMED_LOOT_KEY] = true
+	return fields
+
+
+## The saved loot mark of a stack: missing → false, as in a World saved before
+## spec 017 (R-017-39); a value that is not a bool → push_error and false.
+static func unclaimed_loot_from_save(fields: Dictionary) -> bool:
+	var value: Variant = fields.get(_UNCLAIMED_LOOT_KEY, false)
+	if not value is bool:
+		push_error("InventoryComponent: saved unclaimed_loot %s is not a bool; it is ignored." % [value])
+		return false
+	return value
 
 
 ## How many slots saved data lists; -1 when it has no slot list. A container
@@ -466,6 +505,65 @@ func _is_valid_counterpart(
 	return true
 
 
+## When target claims loot, the origin stack loses its mark before the move,
+## also the rest that stays: a part that enters claims the whole stack
+## (R-017-36). Returns the id it claimed, if any.
+func _claim_leaving(target: InventoryComponent, mine: Array[ItemStack], from_index: int) -> Array[StringName]:
+	var claimed: Array[StringName] = []
+	if target == self or not target.claims_loot:
+		return claimed
+	var leaving: ItemStack = mine[from_index] if from_index >= 0 and from_index < mine.size() else null
+	if leaving != null and leaving.unclaimed_loot:
+		leaving.unclaimed_loot = false
+		claimed.append(leaving.item.id)
+	return claimed
+
+
+## _commit_with, after claiming the marked stacks that reached a claiming side
+## whole (a swap that brings a container's stack back here); then loot_claimed
+## on each claiming side, after the inventory_changed signals.
+func _commit_claiming(
+	target: InventoryComponent, mine: Array[ItemStack], theirs: Array[ItemStack],
+	target_claimed: Array[StringName]
+) -> void:
+	var claimed: Array[StringName] = []
+	if claims_loot:
+		claimed = _claim_marked(mine)
+	if target != self and target.claims_loot:
+		target_claimed.append_array(_claim_marked(theirs))
+	_commit_with(target, mine, theirs)
+	_emit_claimed(claimed)
+	if target != self:
+		target._emit_claimed(target_claimed)
+
+
+## Clears the mark of every marked stack in slots; returns their ids.
+static func _claim_marked(slots: Array[ItemStack]) -> Array[StringName]:
+	var claimed: Array[StringName] = []
+	for stack: ItemStack in slots:
+		if stack != null and stack.unclaimed_loot:
+			stack.unclaimed_loot = false
+			claimed.append(stack.item.id)
+	return claimed
+
+
+## The ids of the offered marked stacks that gave some unit to this claiming
+## inventory; empty when it does not claim.
+func _claimed_by_take(offered: Array[ItemStack], amounts: Array[int]) -> Array[StringName]:
+	var claimed: Array[StringName] = []
+	if not claims_loot:
+		return claimed
+	for index: int in amounts.size():
+		if amounts[index] > 0 and offered[index] != null and offered[index].unclaimed_loot:
+			claimed.append(offered[index].item.id)
+	return claimed
+
+
+func _emit_claimed(claimed: Array[StringName]) -> void:
+	for item_id: StringName in claimed:
+		loot_claimed.emit(item_id)
+
+
 ## Writes the slots a move computed, each with its own catalog's items, then
 ## signals this inventory and, when it is another one, target.
 func _commit_with(target: InventoryComponent, mine: Array[ItemStack], theirs: Array[ItemStack]) -> void:
@@ -502,6 +600,7 @@ func _stack_from_save(entry: Variant, index: int) -> ItemStack:
 		stack = ItemStack.new(catalog.get_item(item_id), quantity)
 		stack.durability = SaveFields.to_int(durability, -1)
 		stack.uid = stack_uid
+		stack.unclaimed_loot = unclaimed_loot_from_save(fields) and not claims_loot
 	if stack == null or not InventoryRules.is_valid_stack(stack):
 		push_error("InventoryComponent '%s': saved slot %d %s is lost." % [name, index, entry])
 		return null
@@ -509,11 +608,15 @@ func _stack_from_save(entry: Variant, index: int) -> ItemStack:
 
 
 ## A copy of stack with quantity and this catalog's item, so a foreign
-## ItemData with a known id is stored as the catalog's one (R-005-11).
+## ItemData with a known id is stored as the catalog's one (R-005-11). Every
+## write of this inventory goes through it, so a claiming one drops the loot
+## mark here: it never stores a marked stack (plan 017 D17).
 func _with_catalog_item(stack: ItemStack, quantity: int) -> ItemStack:
 	var copy: ItemStack = stack.copy()
 	copy.item = catalog.get_item(stack.item.id)
 	copy.quantity = quantity
+	if claims_loot:
+		copy.unclaimed_loot = false
 	return copy
 
 

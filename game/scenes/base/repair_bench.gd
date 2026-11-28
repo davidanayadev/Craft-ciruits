@@ -6,6 +6,8 @@ extends StaticBody3D
 ## Crafting and repairing (spec 011) are a player's requests at the bench: the
 ## player's inventory pays and changes, and the bench announces the fact. It
 ## holds no state (constitution P4); in co-op the host will decide here.
+## Installing and uninstalling memories (spec 017) happen only here (R-017-13):
+## free of cost (R-017-19), each change announced with EventBus.engram_slot_set.
 
 signal used(user: Node3D)
 
@@ -49,4 +51,29 @@ func repair(player: Robot, piece_uid: String) -> ActionResult:
 		result = player.inventory.repair(piece_uid, costs)
 	if result.ok:
 		EventBus.piece_repaired.emit(piece_uid, player.player_uid)
+	return result
+
+
+## The player's request to install engram_id into Core slot slot (R-017-15,
+## R-017-16); when it succeeds, EventBus.engram_slot_set. No player →
+## push_error, ERR_INVALID_REQUEST.
+func install_engram(player: Robot, slot: int, engram_id: StringName) -> ActionResult:
+	if player == null:
+		push_error("RepairBench '%s': install_engram() needs a player." % name)
+		return ActionResult.failure(ActionResult.ERR_INVALID_REQUEST)
+	var result: ActionResult = player.install_engram(slot, engram_id)
+	if result.ok:
+		EventBus.engram_slot_set.emit(slot, engram_id, player.player_uid)
+	return result
+
+
+## The player's request to free Core slot slot (R-017-17); when it succeeds,
+## EventBus.engram_slot_set with an empty id. No player → push_error, ERR_INVALID_REQUEST.
+func uninstall_engram(player: Robot, slot: int) -> ActionResult:
+	if player == null:
+		push_error("RepairBench '%s': uninstall_engram() needs a player." % name)
+		return ActionResult.failure(ActionResult.ERR_INVALID_REQUEST)
+	var result: ActionResult = player.uninstall_engram(slot)
+	if result.ok:
+		EventBus.engram_slot_set.emit(slot, &"", player.player_uid)
 	return result

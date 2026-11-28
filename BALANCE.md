@@ -290,7 +290,7 @@ Valores iniciales; ajustar en el móvil. Si el área edificable se queda corta, 
 
 > XP **acumulada** (umbral total, no XP adicional por nivel; decisión nov 2026). Estos valores van a un `.tres` de `ChassisLevelData` y los aplica ACTION_PLAN.md Tarea 2.7 (umbrales y slots) y la Tarea 3.4 (recuerdos y huecos).
 >
-> **Niveles 6-10** (decisión nov 2026): umbrales **provisionales**. Objetivo: nivel 10 entre el día 30 y el 45 (§8.2). Se revisan con `balance-auditor` y en una prueba en el juego, junto con las fuentes nuevas de §6.2, antes de cerrarlos.
+> **Niveles 6-10** (decisión nov 2026): objetivo, nivel 10 entre el día 30 y el 45 (§8.2). **Revisados** (28 nov 2026, spec 017) con `balance-auditor` y una prueba en el juego, junto con las fuentes nuevas de §6.2: se quedan como están. Se vuelven a mirar en el playtesting de la Tarea 5.2.
 >
 > **Slots** (decisión nov 2026, sustituye a 5/7/10/15/20): **+1 en los niveles 5, 6 y 7**, de 5 a 8. Cada subida da un solo slot, para que subir ayude sin que quepa todo: el inventario tiene que obligar a elegir qué loot vuelve a la base y cuántas piezas de repuesto se llevan. Con 20 slots el inventario igualaba a todos los cofres de la base juntos (5 × 4, §5.4).
 >
@@ -303,15 +303,19 @@ Valores iniciales; ajustar en el móvil. Si el área edificable se queda corta, 
 | Matar zombie lento | 2 |
 | Matar zombie rápido | 3 |
 | Matar robot hostil básico | 10 |
-| Craftear una pieza en el banco | Por definir |
-| Reparar una pieza en el banco | Por definir |
-| Vaciar un sitio de cajas (todas sus cajas vacías en la visita) | Por definir |
+| Craftear una pieza en el banco | 5 |
+| Reparar una pieza en el banco (equipada o en el inventario) | 3 |
+| Coger loot: cada pila del botín de una caja o del drop de un enemigo | 1 por pila |
 
-> Fuentes nuevas decididas en nov 2026 para que el nivel 10 no dependa solo de matar. Valores por definir con la curva de §6.1.
+> Fuentes nuevas decididas en nov 2026 para que el nivel 10 no dependa solo de matar. **Valores iniciales** (decisión 27 nov 2026, spec 017; estimación): con 2 sesiones al día como la de §8.1 salen ≈30 XP/día de muertes, ≈23 de loot, ≈6 de reparar y ≈2-3 de craftear, unos 60 XP/día: el nivel 10 (2000) hacia el día 33, dentro del objetivo de §8.2. **Revisados** (28 nov 2026, spec 017) con `balance-auditor` y una prueba en el juego, junto con la curva 6-10 de §6.1: se quedan como están.
+>
+> **Loot** (decisión 27 nov 2026, spec 017; sustituye a "vaciar un sitio de cajas"): la XP se da una vez por pila del botín original de una caja (§2.1) o del drop de un enemigo muerto por un jugador (§3.1, §3.2: materiales y pieza), la primera vez que una unidad pasa al inventario, también si solo se coge parte. No dan XP lo que el jugador deja en un contenedor (caja, cofre u objeto caído), sus propios objetos caídos (muerte o tirados) ni una pila que ya la dio, aunque se deje y se vuelva a coger. Construir estructuras no da XP. Descartado: XP por unidad (obligaba a cambiar los umbrales) y por caja (no premia coger más).
+>
+> **Reparar en bucle** (riesgo aceptado, spec 017): recibir un golpe y reparar por 2 hierro + 1 cable (§4.3.2) da 3 XP. La prueba en el juego (28 nov 2026) no lo vio como granja: se mantiene. Si el playtesting de la Tarea 5.2 lo ve así, la XP de reparar se da solo en el tramo "muy dañada".
 
 ### 6.3 Recuerdos y huecos del Core
 
-Mejoras pasivas fijas por nivel en el PMV (PMV.md §6.3). Cada recuerdo son uno o dos modificadores de estadísticas; solo funciona instalado en un hueco. El Core básico admite **3 huecos** (abiertos en los niveles 2, 6 y 10). Dos recuerdos tienen contrapartida, como las piezas, para que los huecos marquen un estilo de juego y no se elijan siempre los mismos (decisión nov 2026). Valores iniciales: se revisan con `balance-auditor` y en una prueba en el juego.
+Mejoras pasivas fijas por nivel en el PMV (PMV.md §6.3). Cada recuerdo son uno o dos modificadores de estadísticas; solo funciona instalado en un hueco. El Core básico admite **3 huecos** (abiertos en los niveles 2, 6 y 10). Dos recuerdos tienen contrapartida, como las piezas, para que los huecos marquen un estilo de juego y no se elijan siempre los mismos (decisión nov 2026). Valores revisados (28 nov 2026, spec 017) con `balance-auditor` y una prueba en el juego: se quedan como están.
 
 | Recuerdo | Nivel | Efecto | Notas |
 |---|---|---|---|
@@ -323,7 +327,13 @@ Mejoras pasivas fijas por nivel en el PMV (PMV.md §6.3). Cada recuerdo son uno 
 | **Zancada eficiente** | 8 | -30% consumo al andar y correr | Sobre el consumo de las piernas (§4.2) |
 | **Chasis reforzado** | 9 | -1 durabilidad perdida por golpe | 5 → 4 (§4.1) |
 
-> Recuerdos que tocan la misma estadística se combinan con el orden de `StatsCalculator` (`SET` → `ADD` → `MULTIPLY`, specs/architecture.md §9.4): Puño reforzado con Golpe económico (batería por golpe) y Servos ágiles con Zancada eficiente (consumo al moverse). El resultado exacto lo fija el plan de la spec 017.
+> Recuerdos que tocan la misma estadística se combinan con el orden de `StatsCalculator` (`SET` → `ADD` → `MULTIPLY`, specs/architecture.md §9.4), y los porcentajes **se multiplican** (decisión 27 nov 2026, spec 017): Puño reforzado (×1.2) con Golpe económico (×0.5) da **×0.6** de batería por golpe (1 → 0.6); Servos ágiles (×1.1) con Zancada eficiente (×0.7) da **×0.77** de consumo al moverse (Piernas básicas: andar 0.05 → 0.0385/s, correr 0.15 → 0.1155/s). Multiplicar nunca llega a 0 y no depende del orden de instalación; sumar porcentajes daría ×0.7 y ×0.8.
+>
+> **Batería ampliada** (decisión 27 nov 2026, spec 017): al instalarla, la carga actual no cambia, como con el generador (§5.2). Si deja de contar (Core roto o quitado, o se desinstala), la carga por encima de la nueva máxima se recorta.
+>
+> **Daño entero**: Puño reforzado con un brazo da 7.5, que se aplica como 8 (el daño es entero, spec 015). Los golpes para matar no cambian: zombie lento 3, rápido 2 (§3.1).
+>
+> **Instalar y cambiar** recuerdos es gratis (sin materiales ni batería), solo en el banco y solo en un hueco activo (hay Core equipado y el nivel lo ha abierto). Decisión 27 nov 2026, spec 017.
 
 > Las habilidades activas de v1.1 vienen de las piezas, no del nivel: ver SPECS.md §6.
 
@@ -390,13 +400,15 @@ Entrar y salir en bucle no debe salir gratis: cada visita tiene que costar bater
 
 ### 8.2 Progresión esperada
 
+> **Revisado** (28 nov 2026, spec 017, pregunta 2): los niveles de cada fila salen de la estimación de §6.2 (unos 60 XP/día con 2 sesiones como la de §8.1) y de la tabla de §6.1; el equipo inicial es el de la spec 015 (Core y Piernas básicas). Son una estimación: se comprueban en el playtesting de la Tarea 5.2.
+
 | Día | Estado del jugador |
 |---|---|
-| **Día 1** | Sin piezas (pelea con un brazo, §4.2), 5 slots, zona verde. Aprende mecánicas. Guía básica. Craftea su primera Estación de carga. |
-| **Día 2-3** | Consigue brazos básicos y piernas básicas. Empieza a explorar con más confianza. |
-| **Día 4-7** | Tiene piezas básicas. Aprende a reparar. Generador eólico genera baterías. |
-| **Día 7-14** | Nivel de chasis 2-3. Tiene combinación de piezas. Optimiza rutas de farmeo. |
-| **Día 14-30** | Nivel 4-5. Tiene piezas reparadas. Explora zona verde con estrategia. |
+| **Día 1** | Core y Piernas básicas, sin brazos (pelea con un brazo, §4.2), 5 slots, zona verde. Aprende mecánicas. Guía básica. Craftea su primera Estación de carga. Nivel 2: abre el 1er hueco del Core e instala Célula eficiente. |
+| **Día 2-3** | Craftea brazos básicos. Empieza a explorar con más confianza. Nivel 2-3. |
+| **Día 4-7** | Tiene piezas básicas. Aprende a reparar. Generador eólico genera baterías. Nivel 3-4. |
+| **Día 7-14** | Nivel de chasis 4-6 (6 slots en el 5; 2º hueco del Core en el 6). Elige qué recuerdos instalar. Optimiza rutas de farmeo. |
+| **Día 14-30** | Nivel 6-9 (8 slots en el 7). Tiene piezas reparadas. Explora zona verde con estrategia. |
 | **Día 30-45** | Nivel 10 (objetivo, decisión nov 2026): 3 huecos del Core, los 7 recuerdos aprendidos y 8 slots. Espera v1.1 (zona roja). |
 
 ---

@@ -540,3 +540,26 @@ func test_r_012_44_loot_box_does_not_save_on_close() -> void:
 	assert_signal_not_emitted(EventBus, "chest_closed", "a box is not a chest")
 	assert_eq(_new_writes(), 0, "no write")
 	assert_eq(_saved.size(), 0, "no game_saved")
+
+
+# --- R-017-20 (spec 017) ------------------------------------------------------
+
+
+func test_r_017_20_engram_slot_set_saves() -> void:
+	var base: BaseZone = _loader.get_current_zone() as BaseZone
+	assert_not_null(base, "the game starts in the base")
+	if base == null:
+		return
+	_robot.experience.add_xp(_robot.chassis_levels.get_xp_required(2))
+	await _settle()
+	_forget_saves()
+	assert_true(base.get_bench().install_engram(_robot, 0, &"efficient_cell").ok, "installed")
+	await _settle()
+	_assert_one_save(SaveManager.REASON_ENGRAM_SLOT_SET)
+	var part: Dictionary = _saved_player_part("engrams")
+	var installed: Array = part.get("installed", [])
+	assert_eq(installed, ["efficient_cell", null, null], "the installed memory is saved")
+	_forget_saves()
+	assert_true(base.get_bench().uninstall_engram(_robot, 0).ok, "uninstalled")
+	await _settle()
+	_assert_one_save(SaveManager.REASON_ENGRAM_SLOT_SET)

@@ -1,7 +1,7 @@
 # Botín
 
 > Las cajas de botín de una zona se tiran una vez desde una tabla con semilla y guardan el resultado en su propio inventario.
-> Specs: [004](../../specs/004-green-zone/spec.md), [005](../../specs/005-inventory/spec.md), [008](../../specs/008-death-recovery/spec.md) · [010](../../specs/010-save-profile-world/spec.md) · [012](../../specs/012-wind-generator-chests/spec.md) · [013](../../specs/013-loot-box-sites-container-ui/spec.md) · [016](../../specs/016-hostile-robot/spec.md) · Última actualización: spec 016 (drop de pieza del robot hostil)
+> Specs: [004](../../specs/004-green-zone/spec.md), [005](../../specs/005-inventory/spec.md), [008](../../specs/008-death-recovery/spec.md) · [010](../../specs/010-save-profile-world/spec.md) · [012](../../specs/012-wind-generator-chests/spec.md) · [013](../../specs/013-loot-box-sites-container-ui/spec.md) · [016](../../specs/016-hostile-robot/spec.md) · [017](../../specs/017-memories-core-slots/spec.md) · Última actualización: spec 017 (pilas marcadas como loot sin reclamar); antes, spec 016
 
 ## Piezas
 
@@ -101,6 +101,7 @@ Los ítems y las tablas se registran en el catálogo ([data_catalog.md](data_cat
 
 ## Trampas y límites
 
+- `LootSystem.roll` y `roll_piece` marcan cada pila como `unclaimed_loot` (spec 017): al cogerla por primera vez da XP ([xp_sources.md](xp_sources.md)). Un Mundo anterior carga sus cajas abiertas sin marca.
 - Reordenar `entries` o cambiar el orden de llamadas al RNG cambia el botín de mundos guardados.
 - Una caja abierta emite `opened` en cada interacción y no se deshabilita. Lo que se deja dentro no se guarda al cerrar la pantalla: va con el siguiente guardado normal (R-012-44).
 - El estado de una caja abierta (`LootBox.get_save_state`, `restore_opened`) lo guarda `ZoneMemory` solo durante la visita en curso; al repoblar se pierde. Restaurar no tira ni emite `loot_generated` ni `opened`, y da a la caja la capacidad de un cofre (una lista guardada más larga pierde lo de más con `push_error`) ([world_zones.md](world_zones.md), [save.md](save.md)).

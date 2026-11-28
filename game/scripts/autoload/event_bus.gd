@@ -53,3 +53,11 @@ signal batteries_collected(structure_uid: String, player_uid: String)
 ## StructureUseFlow (spec 012); the save listens (R-012-44).
 @warning_ignore("unused_signal")
 signal chest_closed(structure_uid: String, player_uid: String)
+## A player installed (engram_id) or freed (&"") a Core slot at the bench.
+## Emitted by RepairBench, once per change (spec 017); the save listens (R-017-20).
+@warning_ignore("unused_signal")
+signal engram_slot_set(slot: int, engram_id: StringName, player_uid: String)
+## A looted stack reached a player's inventory for the first time. Emitted by
+## Robot, once per stack (spec 017); the progression listens (R-017-36).
+@warning_ignore("unused_signal")
+signal loot_claimed(item_id: StringName, player_uid: String)

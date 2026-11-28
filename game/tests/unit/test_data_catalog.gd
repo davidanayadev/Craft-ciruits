@@ -697,3 +697,33 @@ func test_r_016_04_piece_drops_valid() -> void:
 		assert_eq(problems.size(), 0, "%s: %s" % [file, problems])
 		for piece: PieceData in drop.pieces:
 			assert_true(DataRegistry.get_catalog().has_item(piece.id), "%s: %s in the catalog" % [file, piece.id])
+
+
+# --- Memories (spec 017) ------------------------------------------------------
+
+
+func _new_engram_catalog(ids: Array[StringName]) -> DataCatalog:
+	var catalog: DataCatalog = DataCatalog.new()
+	for id: StringName in ids:
+		var engram: EngramData = EngramData.new()
+		engram.id = id
+		catalog.engrams.append(engram)
+	return catalog
+
+
+func test_r_017_01_get_engram_by_id() -> void:
+	var catalog: DataCatalog = _new_engram_catalog([&"alpha", &"beta"])
+	assert_eq(catalog.build_index().size(), 0, "a valid catalog has no problems")
+	assert_true(catalog.has_engram(&"beta"), "beta is in the catalog")
+	assert_false(catalog.has_engram(&"gamma"), "gamma is not in the catalog")
+	assert_same(catalog.get_engram(&"beta"), catalog.engrams[1], "get_engram returns the listed one")
+	assert_false(catalog.has_item(&"beta"), "a memory is not an item")
+	var registry_engram: EngramData = DataRegistry.get_engram(&"efficient_cell")
+	assert_not_null(registry_engram, "DataRegistry returns a memory of the game catalog")
+
+
+func test_r_017_01_unknown_engram_reports_error() -> void:
+	var catalog: DataCatalog = _new_engram_catalog([&"alpha"])
+	catalog.build_index()
+	assert_null(catalog.get_engram(&"gamma"), "an unknown id returns null")
+	assert_push_error("gamma")

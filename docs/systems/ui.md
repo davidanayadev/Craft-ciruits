@@ -5,8 +5,8 @@
 > dueña del estado.
 > Specs: [002](../../specs/002-iso-scene-player-movement/spec.md), [003](../../specs/003-battery/spec.md),
 > [005](../../specs/005-inventory/spec.md), [007](../../specs/007-melee-combat/spec.md),
-> [008](../../specs/008-death-recovery/spec.md), [009](../../specs/009-base-placement-charging/spec.md), [010](../../specs/010-save-profile-world/spec.md), [011](../../specs/011-crafting-repair/spec.md), [012](../../specs/012-wind-generator-chests/spec.md), [013](../../specs/013-loot-box-sites-container-ui/spec.md), [015](../../specs/015-pieces-slots-degradation/spec.md) ·
-> Última actualización: spec 015 (`UIManager.close`, `Kind.DROPPED`, panel de equipo, aviso "Pieza rota", barra naranja)
+> [008](../../specs/008-death-recovery/spec.md), [009](../../specs/009-base-placement-charging/spec.md), [010](../../specs/010-save-profile-world/spec.md), [011](../../specs/011-crafting-repair/spec.md), [012](../../specs/012-wind-generator-chests/spec.md), [013](../../specs/013-loot-box-sites-container-ui/spec.md), [015](../../specs/015-pieces-slots-degradation/spec.md), [017](../../specs/017-memories-core-slots/spec.md) ·
+> Última actualización: spec 017 (pestaña Recuerdos del banco); antes, spec 015 (`UIManager.close`, `Kind.DROPPED`, panel de equipo, aviso "Pieza rota", barra naranja)
 
 ## Piezas
 
@@ -177,6 +177,7 @@ maquetación o tiempo de UI, no de [BALANCE.md](../../BALANCE.md). Los valores d
 
 ## Trampas y límites
 
+- Spec 017: `BenchScreen` tiene la pestaña Recuerdos (`BenchEngramSection`, `Tab.ENGRAMS`), que se repinta con `engrams_changed`, `equipment_changed` y `level_changed` ([engrams.md](engrams.md)).
 - `NoticeScreen` no se puede cerrar (`handle_back` devuelve `true`); bloquea el juego hasta que el jugador actualice
   ([plan 010 §1.1 D11](../../specs/010-save-profile-world/plan.md)).
 - `open()` de un id ya abierto es un error (devuelve `null`), no una segunda pantalla. Las llamadas que ignoran el retorno siguen valiendo.

@@ -514,3 +514,19 @@ func test_r_015_54_lethal_hit_wears_arms_not_core() -> void:
 	for stack: ItemStack in items[0].get_contents().get_slots():
 		if stack != null and stack.uid == arms.uid:
 			assert_eq(stack.durability, arms.durability - _wear(), "the lethal hit wore the arms")
+
+
+# --- Spec 017: memories at death -------------------------------------------------
+
+
+func test_r_017_33_death_keeps_engrams_active() -> void:
+	_robot.experience.add_xp(_robot.chassis_levels.get_xp_required(3))
+	assert_true(_robot.install_engram(0, &"efficient_cell").ok, "installed")
+	var learned: Array[EngramData] = _robot.engrams.get_learned()
+	var drain: float = _robot.stats.get_stat(StatIds.PASSIVE_DRAIN)
+	_fill_inventory()
+	_kill_by_consume()
+	assert_eq(_robot.engrams.get_learned(), learned, "the learned memories do not change")
+	assert_eq(_robot.engrams.get_installed()[0].id, &"efficient_cell", "still installed")
+	assert_eq(_robot.get_active_engram_slots(), 1, "the Normal ruleset keeps the Core: still active")
+	assert_almost_eq(_robot.stats.get_stat(StatIds.PASSIVE_DRAIN), drain, 0.0001, "the memory still counts")

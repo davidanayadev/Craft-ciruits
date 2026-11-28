@@ -42,3 +42,10 @@ func test_r_010_23_copy_shares_nothing() -> void:
 	assert_eq(stack.quantity, 4, "original quantity untouched")
 	assert_eq(stack.durability, 40, "original durability untouched")
 	assert_eq(stack.uid, "abc123", "original uid untouched")
+
+
+func test_r_017_36_unclaimed_loot_defaults_false_and_is_copied() -> void:
+	var stack: ItemStack = ItemStack.new(_item(), 4)
+	assert_false(stack.unclaimed_loot, "a stack is not loot by default")
+	stack.unclaimed_loot = true
+	assert_true(stack.copy().unclaimed_loot, "copy() keeps the mark (spec 017, plan D16)")

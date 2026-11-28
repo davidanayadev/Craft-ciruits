@@ -294,3 +294,18 @@ func test_r_011_10_to_data_has_durability_and_uid() -> void:
 	assert_eq(piece_durability, 40, "the piece's durability")
 	assert_eq(piece_uid, piece.uid, "the piece's uid")
 	_assert_json_types(data, "data")
+
+
+
+func test_r_017_38_mark_in_data() -> void:
+	var item: DroppedItem = _new_item()
+	var loot: ItemStack = ItemStack.new(DataRegistry.get_item(&"scrap"), 3)
+	loot.unclaimed_loot = true
+	var offered: Array[ItemStack] = [loot, ItemStack.new(DataRegistry.get_item(&"iron"), 1)]
+	assert_true(item.get_contents().add_stacks(offered).ok, "both stacks enter")
+	var stacks: Array = item.to_data()["stacks"]
+	var marked: Dictionary = stacks[0]
+	var plain: Dictionary = stacks[1]
+	var saved_mark: bool = marked.get("unclaimed_loot", false)
+	assert_true(saved_mark, "the looted stack is saved as such")
+	assert_false(plain.has("unclaimed_loot"), "a plain stack has no field")

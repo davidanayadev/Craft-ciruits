@@ -1273,3 +1273,164 @@ func test_r_015_42_empty_slots_load_empty() -> void:
 	for slot: int in PieceData.SlotType.size():
 		assert_null(robot.equipment.get_piece(slot as PieceData.SlotType), "slot %d loads empty" % slot)
 	assert_push_error_count(0)
+
+
+# --- Spec 017: memories and loot marks ---------------------------------------------
+
+
+## The current World at level, with an engrams part when given one.
+func _document_with_engrams(level: int, engrams: Dictionary = {}) -> Dictionary:
+	var document: Dictionary = _document_at_level(level)
+	if not engrams.is_empty():
+		_set_player_part(document, String(EngramComponent.SAVE_KEY), engrams)
+	return document
+
+
+func _engram_ids(engrams: Array[EngramData]) -> Array[StringName]:
+	var ids: Array[StringName] = []
+	for engram: EngramData in engrams:
+		ids.append(&"" if engram == null else engram.id)
+	return ids
+
+
+## Removes every "unclaimed_loot" field, as a World saved before spec 017.
+func _strip_marks(value: Variant) -> void:
+	if value is Dictionary:
+		var fields: Dictionary = value
+		fields.erase("unclaimed_loot")
+		for key: Variant in fields:
+			_strip_marks(fields[key])
+	elif value is Array:
+		for entry: Variant in value as Array:
+			_strip_marks(entry)
+
+
+func test_r_017_29_installed_active_after_load() -> void:
+	_write_world(_document_with_engrams(2, {"learned": ["efficient_cell"], "installed": ["efficient_cell", null, null]}))
+	var main: Node = await _open_main()
+	var robot: Robot = _robot_of(main)
+	assert_eq(_engram_ids(robot.engrams.get_installed()), [&"efficient_cell", &"", &""], "installed as saved")
+	assert_almost_eq(robot.battery.drain_per_second(LocomotionSystem.Gait.IDLE), 0.08, 0.0001, "and active")
+	assert_push_error_count(0)
+
+
+func test_r_017_28_round_trip_through_the_store() -> void:
+	_write_world(_document_at_level(3))
+	var a: Node = await _open_main()
+	assert_true(_robot_of(a).install_engram(0, &"agile_servos").ok, "installed")
+	assert_true(SaveManager.save_game(SaveManager.REASON_CLOSE).ok, "saved")
+	var part: Dictionary = _player_parts(_read_world()).get(String(EngramComponent.SAVE_KEY), {})
+	var keys: Array = part.keys()
+	keys.sort()
+	assert_eq(keys, ["installed", "learned"], "ids only, nothing derived")
+	await _close_main(a)
+	var b: Node = await _open_main()
+	var robot: Robot = _robot_of(b)
+	assert_eq(_engram_ids(robot.engrams.get_learned()), [&"efficient_cell", &"agile_servos"], "learned")
+	assert_eq(_engram_ids(robot.engrams.get_installed()), [&"agile_servos", &"", &""], "installed")
+
+
+func test_r_017_30_charge_above_base_max_kept() -> void:
+	var document: Dictionary = _document_with_engrams(
+		7, {"learned": ["extended_battery"], "installed": ["extended_battery", null, null]}
+	)
+	_set_player_part(document, "battery", {"current": 110.0})
+	_write_world(document)
+	var main: Node = await _open_main()
+	var robot: Robot = _robot_of(main)
+	assert_almost_eq(robot.battery.get_maximum(), 115.0, 0.0001, "the memory raised the maximum")
+	assert_almost_eq(_arrival_battery, 110.0, BATTERY_TOLERANCE, "the saved charge is kept")
+	assert_push_error_count(0)
+
+
+func test_r_017_31_world_without_engrams_part() -> void:
+	var document: Dictionary = _document_at_level(5)
+	_player_parts(document).erase(String(EngramComponent.SAVE_KEY))
+	var version: int = SaveFields.to_int(document[SaveDocuments.KEY_SCHEMA_VERSION], 0)
+	_write_world(document)
+	var main: Node = await _open_main()
+	var robot: Robot = _robot_of(main)
+	assert_eq(
+		_engram_ids(robot.engrams.get_learned()),
+		[&"efficient_cell", &"agile_servos", &"reinforced_fist", &"economic_strike"],
+		"the memories of level 5"
+	)
+	assert_eq(_engram_ids(robot.engrams.get_installed()), [&"", &"", &""], "none installed")
+	assert_eq(version, SaveMigrations.WORLD_VERSION, "no new schema version")
+	assert_push_error_count(0)
+
+
+func test_r_017_10_load_then_level_up_announces_only_new() -> void:
+	_write_world(_document_at_level(3))
+	var main: Node = await _open_main()
+	var robot: Robot = _robot_of(main)
+	watch_signals(robot.engrams)
+	robot.experience.add_xp(_chassis().get_xp_required(4) - robot.experience.get_total())
+	assert_signal_emit_count(robot.engrams, "engram_learned", 1, "only the memory of level 4")
+	assert_signal_emitted_with_parameters(robot.engrams, "engram_learned", [DataRegistry.get_engram(&"reinforced_fist")])
+
+
+func test_r_017_38_box_and_dropped_item_keep_mark() -> void:
+	var a: Node = await _open_main()
+	await _travel_to(a, GREEN_ZONE_ID)
+	var box: LootBox = _open_box(a, 0)
+	var marks: int = 0
+	for stack: ItemStack in box.get_contents().get_slots():
+		if stack != null and stack.unclaimed_loot:
+			marks += 1
+	assert_gt(marks, 0, "the box rolled unclaimed loot")
+	var loot: ItemStack = ItemStack.new(DataRegistry.get_item(&"iron"), 2)
+	loot.unclaimed_loot = true
+	var dropped: Array[ItemStack] = [loot]
+	_spawner_of(a).drop_stacks(dropped, _robot_of(a).global_position)
+	assert_true(SaveManager.save_game(SaveManager.REASON_CLOSE).ok, "saved")
+	await _close_main(a)
+	var b: Node = await _open_main()
+	var robot: Robot = _robot_of(b)
+	var xp: int = robot.experience.get_total()
+	_take_everything(b, _farm_of(b).get_boxes()[0])
+	assert_eq(robot.experience.get_total(), xp + marks, "the reopened box still gives its loot XP")
+	var items: Array[DroppedItem] = _spawner_of(b).get_items()
+	assert_eq(items.size(), 1, "the dropped item is back")
+	if items.size() == 1:
+		var slots: Array[int] = [0]
+		robot.inventory.take_from(items[0].get_contents(), slots)
+		assert_eq(robot.experience.get_total(), xp + marks + 1, "and so does the dropped item")
+
+
+func test_r_017_39_old_world_open_boxes_give_nothing() -> void:
+	var a: Node = await _open_main()
+	await _travel_to(a, GREEN_ZONE_ID)
+	_open_box(a, 0)
+	assert_true(SaveManager.save_game(SaveManager.REASON_CLOSE).ok, "saved")
+	await _close_main(a)
+	var document: Dictionary = _read_world()
+	_strip_marks(document)
+	_write_world(document)
+	var b: Node = await _open_main()
+	var robot: Robot = _robot_of(b)
+	var xp: int = robot.experience.get_total()
+	var box: LootBox = _farm_of(b).get_boxes()[0]
+	assert_true(box.is_opened(), "the box was saved open")
+	assert_false(box.get_contents().is_empty(), "with its contents")
+	_take_everything(b, box)
+	assert_eq(robot.experience.get_total(), xp, "what a World before spec 017 left in a box gives no XP")
+	assert_push_error_count(0)
+
+
+func test_r_017_39_old_world_closed_boxes_roll_marked() -> void:
+	var a: Node = await _open_main()
+	await _travel_to(a, GREEN_ZONE_ID)
+	assert_true(SaveManager.save_game(SaveManager.REASON_CLOSE).ok, "saved")
+	await _close_main(a)
+	var document: Dictionary = _read_world()
+	_strip_marks(document)
+	_write_world(document)
+	var b: Node = await _open_main()
+	var robot: Robot = _robot_of(b)
+	var xp: int = robot.experience.get_total()
+	var box: LootBox = _open_box(b, 0)
+	var stacks: int = InventoryRules.count_used_slots(box.get_contents().get_slots())
+	_take_everything(b, box)
+	assert_gt(stacks, 0, "the closed box rolled something")
+	assert_gt(robot.experience.get_total(), xp, "a box still closed rolls looted stacks as usual")
