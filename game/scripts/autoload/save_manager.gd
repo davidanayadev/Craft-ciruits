@@ -27,6 +27,7 @@ const REASON_ITEM_CRAFTED := &"item_crafted"
 const REASON_PIECE_REPAIRED := &"piece_repaired"
 const REASON_BATTERIES_COLLECTED := &"batteries_collected"
 const REASON_CHEST_CLOSED := &"chest_closed"
+const REASON_ENGRAM_SLOT_SET := &"engram_slot_set"
 const REASON_CLOSE := &"close"
 const REASON_BACKGROUND := &"background"
 const ERR_SAVE_FAILED := ISaveStore.ERR_SAVE_FAILED
@@ -82,6 +83,7 @@ func _ready() -> void:
 	EventBus.piece_repaired.connect(_on_save_fact.bind(REASON_PIECE_REPAIRED).unbind(2))
 	EventBus.batteries_collected.connect(_on_save_fact.bind(REASON_BATTERIES_COLLECTED).unbind(2))
 	EventBus.chest_closed.connect(_on_save_fact.bind(REASON_CHEST_CLOSED).unbind(2))
+	EventBus.engram_slot_set.connect(_on_save_fact.bind(REASON_ENGRAM_SLOT_SET).unbind(3))
 
 
 func _notification(what: int) -> void:

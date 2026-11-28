@@ -961,3 +961,66 @@ func test_r_015_55_bad_slot_count_one_per_stack() -> void:
 		if item != null:
 			assert_eq(item.get_contents().get_slot_count(), stack_list.size(), "%s: one slot per stack" % label)
 			assert_eq(_stacks_in(item), stack_list.size(), "%s: no stack lost" % label)
+
+
+# --- Spec 017: loot marks in dropped items --------------------------------------
+
+
+func _loot(item_id: StringName, quantity: int) -> ItemStack:
+	var stack: ItemStack = _stack(item_id, quantity)
+	stack.unclaimed_loot = true
+	return stack
+
+
+func _marks_of(item: DroppedItem) -> int:
+	var marks: int = 0
+	for stack: ItemStack in item.get_contents().get_slots():
+		if stack != null and stack.unclaimed_loot:
+			marks += 1
+	return marks
+
+
+func test_r_017_38_mark_survives_restore() -> void:
+	var spawner: DroppedItemSpawner = _fresh_spawner()
+	spawner.bind_zone(FARM_ZONE, _root())
+	var stacks: Array[ItemStack] = [_loot(&"scrap", 3), _loot(&"iron", 1)]
+	spawner.drop_stacks(stacks, Vector3.ZERO)
+	var parsed: Variant = JSON.parse_string(JSON.stringify(spawner.to_save_data()))
+	var data: Dictionary = parsed
+	var restored: DroppedItemSpawner = _fresh_spawner()
+	restored.from_save_data(data)
+	restored.bind_zone(FARM_ZONE, _root())
+	var items: Array[DroppedItem] = restored.get_items()
+	assert_eq(items.size(), 1, "the enemy drop is back")
+	if items.size() == 1:
+		assert_eq(_marks_of(items[0]), 2, "both stacks are still unclaimed loot")
+
+
+func test_r_017_37_restore_keeps_one_mark() -> void:
+	var entry: Dictionary = _entry("mixed", FARM_ZONE, START_TIME)
+	entry["stacks"] = [
+		{"item_id": "scrap", "quantity": 5},
+		{"item_id": "scrap", "quantity": 18, "unclaimed_loot": true},
+	]
+	var item: DroppedItem = _restored_from(entry)
+	if item != null:
+		assert_eq(item.get_contents().count(&"scrap"), 23, "everything is back")
+		assert_eq(_marks_of(item), 1, "the looted stack split over two slots keeps one mark")
+
+
+func test_r_017_39_old_entry_has_no_mark() -> void:
+	var item: DroppedItem = _restored_from(_entry("old", FARM_ZONE, START_TIME))
+	if item != null:
+		assert_eq(_marks_of(item), 0, "a dropped item saved before spec 017 gives no XP")
+
+
+func test_r_017_37_own_drops_are_not_loot() -> void:
+	var player: InventoryComponent = _new_inventory(5)
+	player.claims_loot = true
+	player.add(&"scrap", 6)
+	var dead: DroppedItem = _spawner.drop_inventory(player, Vector3.ZERO)
+	assert_eq(_marks_of(dead), 0, "the death drop holds no loot")
+	player.add(&"iron", 2)
+	assert_true(_spawner.drop_from_slot(player, 0, 1, Vector3.ZERO).ok, "thrown")
+	var thrown: DroppedItem = _spawner.get_items().back()
+	assert_eq(_marks_of(thrown), 0, "a thrown stack holds no loot")

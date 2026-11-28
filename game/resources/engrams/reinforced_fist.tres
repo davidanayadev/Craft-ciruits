@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="EngramData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/engram_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/stat_modifier.gd" id="2"]
+
+[sub_resource type="Resource" id="modifier_0"]
+script = ExtResource("2")
+stat = &"attack_damage"
+op = 2
+value = 1.5
+
+[sub_resource type="Resource" id="modifier_1"]
+script = ExtResource("2")
+stat = &"battery_per_swing"
+op = 2
+value = 1.2
+
+[resource]
+script = ExtResource("1")
+id = &"reinforced_fist"
+name_key = &"ENGRAM_REINFORCED_FIST"
+modifiers = Array[ExtResource("2")]([SubResource("modifier_0"), SubResource("modifier_1")])

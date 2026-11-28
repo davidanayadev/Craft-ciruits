@@ -68,7 +68,7 @@ func add_xp(amount: int) -> void:
 func reward_kill(
 	enemy_id: StringName, killer_uid: String, owner_uid: String, catalog: DataCatalog
 ) -> void:
-	if killer_uid.is_empty() or killer_uid != owner_uid:
+	if not _is_owner(killer_uid, owner_uid):
 		return
 	if catalog == null or not catalog.has_enemy(enemy_id):
 		push_error(
@@ -77,6 +77,39 @@ func reward_kill(
 		)
 		return
 	add_xp(catalog.get_enemy(enemy_id).xp_reward)
+
+
+## Adds the crafting XP when the crafter is this component's owner and the
+## recipe makes a piece (R-017-34); a structure or another item gives none. A
+## recipe that is not in the catalog, or no rewards → push_error, no change.
+func reward_craft(
+	recipe_id: StringName, crafter_uid: String, owner_uid: String, catalog: DataCatalog,
+	rewards: XpRewardData
+) -> void:
+	if not _is_owner(crafter_uid, owner_uid) or not _has_rewards(rewards):
+		return
+	if catalog == null or not catalog.has_recipe(recipe_id):
+		push_error(
+			"ExperienceComponent '%s': no XP for crafting '%s', it is not in the catalog."
+			% [name, recipe_id]
+		)
+		return
+	if catalog.get_recipe(recipe_id).result_item is PieceData:
+		add_xp(rewards.craft_piece)
+
+
+## Adds the repair XP when the repairer is this component's owner (R-017-35).
+## No rewards → push_error, no change.
+func reward_repair(repairer_uid: String, owner_uid: String, rewards: XpRewardData) -> void:
+	if _is_owner(repairer_uid, owner_uid) and _has_rewards(rewards):
+		add_xp(rewards.repair_piece)
+
+
+## Adds the XP of one looted stack when the looter is this component's owner
+## (R-017-36). No rewards → push_error, no change.
+func reward_loot(looter_uid: String, owner_uid: String, rewards: XpRewardData) -> void:
+	if _is_owner(looter_uid, owner_uid) and _has_rewards(rewards):
+		add_xp(rewards.loot_stack)
 
 
 ## Total back to 0, for a ruleset that does not keep the XP on death (spec
@@ -118,6 +151,18 @@ func from_save_data(data: Dictionary) -> void:
 	_total = total
 	xp_changed.emit(_total)
 	level_changed.emit(_level)
+
+
+## An empty uid is nobody: it never matches this player (R-017-40).
+static func _is_owner(actor_uid: String, owner_uid: String) -> bool:
+	return not actor_uid.is_empty() and actor_uid == owner_uid
+
+
+func _has_rewards(rewards: XpRewardData) -> bool:
+	if rewards == null:
+		push_error("ExperienceComponent '%s': no XP rewards data; no change." % name)
+		return false
+	return true
 
 
 ## Without a table, or with an invalid one, ChassisLevelSystem reports it and

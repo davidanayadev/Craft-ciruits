@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="EngramData" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/engram_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/stat_modifier.gd" id="2"]
+
+[sub_resource type="Resource" id="modifier_0"]
+script = ExtResource("2")
+stat = &"walk_speed"
+op = 2
+value = 1.1
+
+[sub_resource type="Resource" id="modifier_1"]
+script = ExtResource("2")
+stat = &"run_speed"
+op = 2
+value = 1.1
+
+[sub_resource type="Resource" id="modifier_2"]
+script = ExtResource("2")
+stat = &"walk_drain"
+op = 2
+value = 1.1
+
+[sub_resource type="Resource" id="modifier_3"]
+script = ExtResource("2")
+stat = &"run_drain"
+op = 2
+value = 1.1
+
+[resource]
+script = ExtResource("1")
+id = &"agile_servos"
+name_key = &"ENGRAM_AGILE_SERVOS"
+modifiers = Array[ExtResource("2")]([SubResource("modifier_0"), SubResource("modifier_1"), SubResource("modifier_2"), SubResource("modifier_3")])

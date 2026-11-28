@@ -24,7 +24,8 @@ static func validate(table: LootTableData) -> PackedStringArray:
 
 
 ## One rng.randi_range(min, max) per entry, in table order (uniform, both ends
-## included); quantities of 0 are left out. That order is a contract with
+## included); quantities of 0 are left out. Every stack is unclaimed loot
+## (spec 017, R-017-36). That order is a contract with
 ## saved worlds: the same seed must keep giving the same loot.
 ## Invalid table → push_error naming the table and no loot.
 static func roll(table: LootTableData, rng: RandomNumberGenerator) -> Array[ItemStack]:
@@ -39,7 +40,9 @@ static func roll(table: LootTableData, rng: RandomNumberGenerator) -> Array[Item
 	for entry: LootEntryData in table.entries:
 		var quantity: int = rng.randi_range(entry.min_quantity, entry.max_quantity)
 		if quantity > 0:
-			stacks.append(ItemStack.new(entry.item, quantity))
+			var stack: ItemStack = ItemStack.new(entry.item, quantity)
+			stack.unclaimed_loot = true
+			stacks.append(stack)
 	return stacks
 
 
@@ -68,7 +71,7 @@ static func validate_piece_drop(drop: PieceDropData) -> PackedStringArray:
 ## One rng.randi_range(1, CraftingSystem.PERCENT); at or below chance_percent,
 ## one rng.randi_range(0, pieces.size() - 1) picks the piece. A new unique stack
 ## (CraftingSystem.create_result) with durability_percent of its
-## durability_max, at least 1; null when no piece drops. That order is a
+## durability_max, at least 1, unclaimed loot (R-017-36); null when no piece drops. That order is a
 ## contract with saved worlds. Invalid drop → push_error naming it, null and no
 ## RNG call.
 static func roll_piece(drop: PieceDropData, rng: RandomNumberGenerator) -> ItemStack:
@@ -87,6 +90,7 @@ static func roll_piece(drop: PieceDropData, rng: RandomNumberGenerator) -> ItemS
 	@warning_ignore("integer_division")
 	var durability: int = piece.durability_max * drop.durability_percent / CraftingSystem.PERCENT
 	stack.durability = clampi(durability, 1, piece.durability_max)
+	stack.unclaimed_loot = true
 	return stack
 
 

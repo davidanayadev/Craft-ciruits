@@ -9,9 +9,16 @@ signal pressed
 
 const COST_ENTRY_KEY := &"BUILD_COST_ENTRY"
 const FONT_SIZE := 36
+const STACKED_FONT_SIZE := 30
 const SEPARATION := 24
+const STACKED_SEPARATION := 4
 const ICON_SIZE := Vector2(64, 64)
 const BUTTON_SIZE := Vector2(220, 88)
+
+## Set before setup(): Name, Detail, Cost and Notice go in one column ("Text")
+## that takes the row's free width, and Detail and Notice wrap, so a long
+## detail (the effects of a memory, spec 017) never widens the screen.
+var stacked: bool = false
 
 var _notice: Label = null
 var _button: Button = null
@@ -28,14 +35,22 @@ func setup(
 ) -> void:
 	add_theme_constant_override(&"separation", SEPARATION)
 	add_child(_new_icon(icon))
-	add_child(_new_label(&"Name", String(name_key), true))
+	var text_parent: Container = _new_text_column() if stacked else self
+	if stacked:
+		add_child(text_parent)
+	text_parent.add_child(_new_label(&"Name", String(name_key), true))
 	var detail_label: Label = _new_label(&"Detail", detail, false)
 	detail_label.visible = not detail.is_empty()
-	add_child(detail_label)
-	add_child(_new_label(&"Cost", _cost_text(cost), false))
+	text_parent.add_child(detail_label)
+	var cost_label: Label = _new_label(&"Cost", _cost_text(cost), false)
+	cost_label.visible = not (stacked and cost.is_empty())
+	text_parent.add_child(cost_label)
 	_notice = _new_label(&"Notice", "", true)
 	_notice.visible = false
-	add_child(_notice)
+	text_parent.add_child(_notice)
+	if stacked:
+		_wrap(detail_label)
+		_wrap(_notice)
 	_button = _new_button(button_key)
 	add_child(_button)
 
@@ -82,12 +97,29 @@ func _new_label(node_name: StringName, text: String, translated: bool) -> Label:
 	return label
 
 
+func _new_text_column() -> VBoxContainer:
+	var column: VBoxContainer = VBoxContainer.new()
+	column.name = "Text"
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	column.alignment = BoxContainer.ALIGNMENT_CENTER
+	column.add_theme_constant_override(&"separation", STACKED_SEPARATION)
+	return column
+
+
+## Secondary text of a stacked row: smaller, and wrapped at the column's width.
+static func _wrap(label: Label) -> void:
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	label.add_theme_font_size_override(&"font_size", STACKED_FONT_SIZE)
+
+
 func _new_button(text_key: StringName) -> Button:
 	var button: Button = Button.new()
 	button.name = "ActionButton"
 	button.text = String(text_key)
 	button.focus_mode = Control.FOCUS_NONE
 	button.custom_minimum_size = BUTTON_SIZE
+	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	button.add_theme_font_size_override(&"font_size", FONT_SIZE)
 	button.pressed.connect(pressed.emit)
 	return button

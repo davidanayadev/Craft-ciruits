@@ -11,7 +11,10 @@ extends CharacterBody3D
 ## has the slots of the loaded level when it reads its own (R-014-16).
 ## Enemies find it through PLAYER_GROUP and hit it with receive_hit() (spec 006).
 ## It swings its MeleeAttackComponent, pays each swing with battery and earns
-## the XP of the enemies it kills (spec 007).
+## the XP of the enemies it kills (spec 007), and of the pieces it crafts and
+## repairs and the looted stacks it takes (spec 017), all through EventBus
+## facts with its player_uid: its inventory claims the loot and the robot
+## publishes it as EventBus.loot_claimed (plan 017 D19).
 ## It asks to throw items and takes its place again after a death, but it does
 ## not know the dropped items nor the ruleset (spec 008).
 ## It asks to build at the repair bench, and tells the base grid how much
@@ -23,6 +26,11 @@ extends CharacterBody3D
 ## the first persistent node of robot.tscn, before BatteryComponent: on load
 ## the battery already has the maximum of the loaded Core when it reads its
 ## charge (R-015-38). A hit wears a piece before it takes battery (R-015-54).
+## Its memories live in its EngramComponent (spec 017): it learns those of
+## each level on level_changed and announces them on level_up (plan 017 D10),
+## and the stats add the modifiers of the memories installed in active Core
+## slots (plan 017 D12). Experience and Engrams load before BatteryComponent,
+## so a charge above the base maximum is admitted by the loaded memories (D13).
 
 ## A hit landed on this robot, after its wear and its battery damage were
 ## applied (spec 006, spec 015 R-015-54).
@@ -44,6 +52,8 @@ const ANIMATION_ATTACK := &"attack"
 @export var control_config: ControlConfigData
 ## XP thresholds and inventory slots per chassis level (spec 014); assigned once, here.
 @export var chassis_levels: ChassisLevelData
+## XP of crafting, repairing and looting (spec 017, BALANCE §6.2); assigned once, here.
+@export var xp_rewards: XpRewardData
 ## Yaw source for camera-relative movement; null falls back to world axes.
 @export var camera_rig: Node3D
 
@@ -53,6 +63,9 @@ var player_uid: String = ""
 
 ## Movement values of the last stats_changed (plan 015 D5).
 var _movement: MovementStatsData = null
+## Memory modifiers of the last recompute: engrams_changed and level_changed
+## recompute only when these change (plan 017 D12).
+var _applied_engram_modifiers: Array[StatModifier] = []
 
 @onready var player_input: PlayerInput = %PlayerInput
 @onready var battery: BatteryComponent = %BatteryComponent
@@ -63,6 +76,7 @@ var _movement: MovementStatsData = null
 @onready var location: LocationComponent = %Location
 @onready var equipment: EquipmentComponent = %Equipment
 @onready var stats: StatsComponent = %Stats
+@onready var engrams: EngramComponent = %Engrams
 @onready var _animation_player: AnimationPlayer = %AnimationPlayer
 @onready var _body_shape: CollisionShape3D = %BodyShape
 
@@ -72,8 +86,13 @@ func _ready() -> void:
 	melee.attacker_uid = player_uid
 	melee.swing_started.connect(_on_swing_started)
 	EventBus.enemy_killed.connect(_on_enemy_killed)
+	EventBus.item_crafted.connect(_on_item_crafted)
+	EventBus.piece_repaired.connect(_on_piece_repaired)
+	EventBus.loot_claimed.connect(_on_loot_claimed)
+	inventory.loot_claimed.connect(_on_inventory_loot_claimed)
 	stats.stats_changed.connect(_apply_stats)
 	equipment.equipment_changed.connect(_on_equipment_changed)
+	engrams.engrams_changed.connect(_recompute_stats_if_engrams_changed)
 	# The starting equipment is already on (plan 015 D19); a new robot starts full.
 	_on_equipment_changed()
 	battery.recharge_full()
@@ -81,7 +100,9 @@ func _ready() -> void:
 		push_error("Robot '%s': chassis_levels must be assigned." % name)
 		return
 	experience.set_level_table(chassis_levels)
+	engrams.set_level_table(chassis_levels)
 	experience.level_changed.connect(_on_level_changed)
+	experience.level_up.connect(_on_level_up)
 	_on_level_changed(experience.get_level())
 
 
@@ -178,6 +199,28 @@ func unequip(slot: PieceData.SlotType) -> ActionResult:
 	return equipment.unequip_to(inventory, slot)
 
 
+## Core slots whose memories count now: those open by the level and supported
+## by the equipped Core, limited to the slots of its EngramComponent (R-017-12,
+## plan 017 D12). 0 with no Core or no level table.
+func get_active_engram_slots() -> int:
+	if chassis_levels == null:
+		return 0
+	var open_slots: int = chassis_levels.get_open_core_slots(experience.get_level())
+	var core: ItemStack = equipment.get_piece(PieceData.SlotType.CORE)
+	return mini(EngramRules.active_slot_count(open_slots, core), engrams.get_slot_count())
+
+
+## Installs a learned memory into slot (R-017-15, R-017-16). Only RepairBench
+## calls it (R-017-13); it costs nothing (R-017-19).
+func install_engram(slot: int, engram_id: StringName) -> ActionResult:
+	return engrams.install(slot, engram_id, get_active_engram_slots())
+
+
+## Frees slot; the memory stays learned (R-017-17). Only RepairBench calls it.
+func uninstall_engram(slot: int) -> ActionResult:
+	return engrams.uninstall(slot)
+
+
 ## Radius of the floor circle the robot stands on (R-009-58).
 func get_footprint_radius() -> float:
 	var capsule: CapsuleShape3D = _body_shape.shape as CapsuleShape3D
@@ -257,9 +300,25 @@ func _on_swing_started(battery_cost: float) -> void:
 	_animation_player.play(ANIMATION_ATTACK)
 
 
-## The stats follow the equipped pieces only (R-015-05, R-015-13).
+## A change of the equipment always recomputes (R-015-13): it can change the
+## pieces' modifiers and the active Core slots (R-017-24).
 func _on_equipment_changed() -> void:
-	stats.recompute(equipment.get_modifiers())
+	_recompute_stats()
+
+
+## The equipped pieces plus the memories of the active slots (R-017-21).
+func _recompute_stats() -> void:
+	_applied_engram_modifiers = engrams.get_active_modifiers(get_active_engram_slots())
+	var modifiers: Array[StatModifier] = equipment.get_modifiers()
+	modifiers.append_array(_applied_engram_modifiers)
+	stats.recompute(modifiers)
+
+
+## Learning without installing, or opening an empty slot, changes no stat, so
+## it does not recompute (R-017-23, plan 017 D12).
+func _recompute_stats_if_engrams_changed() -> void:
+	if engrams.get_active_modifiers(get_active_engram_slots()) != _applied_engram_modifiers:
+		_recompute_stats()
 
 
 ## Hands each consumer the values it uses (R-015-14, plan 015 D5).
@@ -273,11 +332,41 @@ func _apply_stats() -> void:
 	battery.set_base_maximum(stats.get_stat(StatIds.MAX_BATTERY))
 
 
-## The inventory takes the slots of the level; the same count changes nothing (R-014-08).
+## The inventory takes the slots of the level; the same count changes nothing
+## (R-014-08). Then the memories of the level are learned, without the fact,
+## and a slot it opens may activate an installed memory (R-017-09, R-017-23).
 func _on_level_changed(level: int) -> void:
 	inventory.set_slot_count(chassis_levels.get_inventory_slots(level))
+	engrams.learn_up_to(level)
+	_recompute_stats_if_engrams_changed()
+
+
+## The fact of each memory this gain taught, after the level and the slots
+## changed (R-017-10).
+func _on_level_up(_new_level: int) -> void:
+	engrams.announce_learned()
 
 
 ## Only this robot's kills count: with several players each one earns its own.
 func _on_enemy_killed(enemy_id: StringName, killer_uid: String) -> void:
 	experience.reward_kill(enemy_id, killer_uid, player_uid, DataRegistry.get_catalog())
+
+
+## Only this robot's crafts count (R-017-34, R-017-40).
+func _on_item_crafted(recipe_id: StringName, crafter_uid: String) -> void:
+	experience.reward_craft(recipe_id, crafter_uid, player_uid, DataRegistry.get_catalog(), xp_rewards)
+
+
+## Only this robot's repairs count (R-017-35, R-017-40).
+func _on_piece_repaired(_piece_uid: String, repairer_uid: String) -> void:
+	experience.reward_repair(repairer_uid, player_uid, xp_rewards)
+
+
+## Its inventory claimed a looted stack: the fact goes to the bus with its uid (R-017-36).
+func _on_inventory_loot_claimed(item_id: StringName) -> void:
+	EventBus.loot_claimed.emit(item_id, player_uid)
+
+
+## Only this robot's loot counts (R-017-36, R-017-40).
+func _on_loot_claimed(_item_id: StringName, looter_uid: String) -> void:
+	experience.reward_loot(looter_uid, player_uid, xp_rewards)

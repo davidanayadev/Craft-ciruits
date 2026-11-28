@@ -153,3 +153,23 @@ func test_r_015_41_starting_pieces_match_balance() -> void:
 	var expected: Array[String] = ["basic_core", "basic_legs"]
 	assert_eq(ids, expected, "basic Core and basic legs, one arm (BALANCE §4.2 Equipo inicial)")
 	robot.free()
+
+
+# --- Memory slots (spec 017) --------------------------------------------------
+
+## BALANCE §4.2, §6.3: the basic Core supports 3 memory slots.
+const EXPECTED_BASIC_CORE_ENGRAM_SLOTS := 3
+
+
+func test_r_017_06_basic_core_engram_slots_match_balance() -> void:
+	var core: PieceData = _load_piece(&"basic_core")
+	assert_eq(core.engram_slots, EXPECTED_BASIC_CORE_ENGRAM_SLOTS, "memory slots of the basic Core")
+
+
+func test_r_017_06_only_cores_have_engram_slots() -> void:
+	var catalog: DataCatalog = load(CATALOG_PATH) as DataCatalog
+	for item: ItemData in catalog.items:
+		var piece: PieceData = item as PieceData
+		if piece == null or piece.slot_type == PieceData.SlotType.CORE:
+			continue
+		assert_eq(piece.engram_slots, 0, "'%s' is not a Core and supports no memory" % piece.id)

@@ -76,3 +76,11 @@ func get_recipe(id: StringName) -> RecipeData:
 		push_error("DataRegistry: no catalog loaded; cannot return recipe '%s'." % id)
 		return null
 	return _catalog.get_recipe(id)
+
+
+## Unknown id → push_error and null.
+func get_engram(id: StringName) -> EngramData:
+	if _catalog == null:
+		push_error("DataRegistry: no catalog loaded; cannot return engram '%s'." % id)
+		return null
+	return _catalog.get_engram(id)

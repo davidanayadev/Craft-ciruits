@@ -305,7 +305,8 @@ func _restored_slot_count(data: Dictionary, stack_count: int) -> int:
 
 
 ## durability and uid are optional, -1 and "" by default: a file saved before
-## spec 011 has no pieces, so its stacks load as they did (plan 011 D12).
+## spec 011 has no pieces, so its stacks load as they did (plan 011 D12). The
+## loot mark is optional too: false before spec 017 (R-017-39).
 func _restore_stacks(stack_list: Array) -> Array[ItemStack]:
 	var stacks: Array[ItemStack] = []
 	for entry: Variant in stack_list:
@@ -337,6 +338,7 @@ func _stack_from_data(stack_data: Dictionary) -> ItemStack:
 	var stack: ItemStack = ItemStack.new(catalog.get_item(item_id), quantity)
 	stack.durability = SaveFields.to_int(durability, -1)
 	stack.uid = stack_uid
+	stack.unclaimed_loot = InventoryComponent.unclaimed_loot_from_save(stack_data)
 	return stack if InventoryRules.is_valid_stack(stack) else null
 
 

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="EngramData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/engram_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/stat_modifier.gd" id="2"]
+
+[sub_resource type="Resource" id="modifier_0"]
+script = ExtResource("2")
+stat = &"battery_per_swing"
+op = 2
+value = 0.5
+
+[resource]
+script = ExtResource("1")
+id = &"economic_strike"
+name_key = &"ENGRAM_ECONOMIC_STRIKE"
+modifiers = Array[ExtResource("2")]([SubResource("modifier_0")])

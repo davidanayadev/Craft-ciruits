@@ -64,7 +64,8 @@ Reglas (se revisan en cada plan, constitución P3):
 3. **Todo cambio de estado tiene un único dueño**: el componente que lo guarda. Nadie más escribe sus campos.
    Única excepción (spec 012, plan D12): `InventoryComponent.move_to_slot` / `transfer_to` escriben también las
    ranuras del otro `InventoryComponent` en un solo paso, para que un intercambio entre dos inventarios sea
-   atómico; solo entre instancias de esa misma clase, que validan igual. Ninguna otra clase lo hace.
+   atómico; solo entre instancias de esa misma clase, que validan igual. Después emiten también las señales del
+   otro lado (`inventory_changed` y, desde la spec 017, `loot_claimed`). Ninguna otra clase lo hace.
 4. Los métodos que cambian estado reciben todo lo que necesitan por parámetro (inventario, receta, `delta`…) y
    devuelven un `ActionResult` (§9.2). Así se testean sin escena y, más adelante, se ejecutan en el anfitrión o
    el servidor (§12).
@@ -114,6 +115,8 @@ Main (Node)                          main.gd: arranque y cableado
 │           ├── InventoryComponent
 │           ├── EquipmentComponent   ranuras Brazos / Piernas / Core y su desgaste (§9.3)
 │           ├── StatsComponent       stats finales (§9.4)
+│           ├── ExperienceComponent  XP total y nivel de chasis (specs 007, 014)
+│           ├── EngramComponent      recuerdos aprendidos e instalados en los huecos del Core (spec 017, §9.4)
 │           └── InteractorComponent  objeto interactuable más cercano (§9.1)
 ├── CameraRig                        sigue al jugador local
 ├── ZoneLoader (Node)                carga y descarga zonas
@@ -162,6 +165,8 @@ Main (Node)                          main.gd: arranque y cableado
 | `piece_repaired` | `piece_uid: String`, `player_uid: String` | `RepairBench` (spec 011) | Guardado, guía, audio |
 | `batteries_collected` | `structure_uid: String`, `player_uid: String` | `BaseStructures` (spec 012) | Guardado (spec 012), guía, audio |
 | `chest_closed` | `structure_uid: String`, `player_uid: String` | `StructureUseFlow` (spec 012), al cerrar la pantalla de un cofre cuyo contenido cambió | Guardado (spec 012) |
+| `engram_slot_set` | `slot: int`, `engram_id: StringName`, `player_uid: String` | `RepairBench` (spec 017), al instalar (`engram_id`) o quitar (`&""`) un recuerdo | Guardado (spec 017) |
+| `loot_claimed` | `item_id: StringName`, `player_uid: String` | `Robot` (spec 017), cuando su inventario reclama una pila de loot | Progresión (XP de loot, spec 017), guía, audio |
 
 **Señales de estado y de hecho** (spec 010, D15). Las **de estado** dicen cuál es un valor ahora y repetirlas no
 tiene efectos (`battery_changed`, `inventory_changed`, `xp_changed`, `level_changed`, `health_changed`); por
@@ -180,6 +185,13 @@ El nivel de chasis (spec 014) emite `level_changed(level)` (estado) y `level_up(
 cargar) desde `robot.experience`, el mismo componente que `xp_changed`: ahí se enganchan la notificación (Tarea
 4.1), el sonido (Tarea 4.3) y los recuerdos (spec 017). No van al `EventBus`; la spec que necesite el evento lo
 añade a la tabla con `player_uid`.
+
+Los recuerdos (spec 017) emiten desde `robot.engrams` `engrams_changed` (estado: aprendidos o instalados, también al
+cargar) y `engram_learned(engram)` (hecho, uno por recuerdo aprendido al subir de nivel, después de `level_changed` y
+de las ranuras del inventario; nunca al cargar). `engram_learned` no va al `EventBus`: la notificación de la Tarea
+4.1 se engancha ahí. El inventario que reclama loot emite `loot_claimed(item_id)` (hecho local, una vez por pila de
+origen, después de `inventory_changed`) y `Robot` lo publica como `EventBus.loot_claimed` con su `player_uid`. La XP
+de craftear, reparar y coger loot llega así, por hechos del bus con `player_uid`, como la de matar.
 
 Reglas: el bus **no guarda estado**; toda señal está tipada; todo evento que afecte a un jugador lleva su
 `player_uid` (cooperativo); un evento nuevo se añade a esta tabla en el plan del spec que lo crea.
@@ -205,6 +217,7 @@ extends Resource
 @export var rulesets: Array[RulesetData] = []
 @export var structures: Array[StructureData] = []   # estructuras colocables (spec 009); incluye WindGeneratorData y StorageChestData (spec 012)
 @export var repair_costs: RepairCostData             # tramos de reparación de BALANCE §4.3.2 (spec 011)
+@export var engrams: Array[EngramData] = []          # recuerdos de BALANCE §6.3 (spec 017)
 ```
 
 `DataRegistry` expone `get_item(id: StringName) -> ItemData`, `get_recipe(id)`, etc., y `push_error()` si un
@@ -282,6 +295,7 @@ var item: ItemData
 var quantity: int
 var durability: int = -1                     # -1 = no aplica (materiales); 0-100 en piezas
 var uid: String = ""                         # solo objetos únicos (piezas): identidad estable
+var unclaimed_loot: bool = false             # pila de loot que aún no ha dado su XP (spec 017)
 ```
 
 - `PieceData extends ItemData` nace en la spec 011 con `durability_max` y `stack_max = 1`; la spec 015 añade
@@ -296,6 +310,13 @@ var uid: String = ""                         # solo objetos únicos (piezas): id
   la suya (`InventoryComponent.exchange_slot`, `add_stacks`), con el estado final antes de cualquier señal. El
   desgaste por golpe (`apply_hit_wear`) elige la pieza con `DegradationSystem` (brazos → piernas → core); a 0 la
   pieza se rompe y se pierde.
+- **Loot sin reclamar** (spec 017, plan D16, D17): `LootSystem.roll` y `roll_piece` marcan cada pila
+  (`unclaimed_loot`); la marca viaja con `copy()` y nunca se multiplica: `InventoryRules.split` la deja en la parte
+  que sale, y una pila marcada que entra la deja en un solo destino. Solo el inventario del jugador **reclama loot**
+  (`claims_loot`): cuando una unidad de una pila marcada entra por `move_to_slot`, `transfer_to` o `take_from`, le
+  quita la marca y emite `loot_claimed` una vez. Un inventario que reclama nunca guarda una pila marcada (la quita en
+  `_with_catalog_item` y al cargar), así que un camino nuevo que mueva pilas de un contenedor al jugador sin pasar
+  por esos tres métodos pierde la XP, nunca la duplica. La marca se guarda como campo opcional de la pila.
 
 ### 9.4 Stats de piezas
 
@@ -323,6 +344,12 @@ enum Op { SET, ADD, MULTIPLY }
   (`MovementStatsData`), combate (`MeleeAttackComponent.set_attack`) y batería (`set_drain_rates`,
   `set_base_maximum`) los valores que usan; ninguno mira las piezas ni conoce a `StatsComponent`. La máxima de la
   batería es el stat más la bonificación del generador (`set_maximum_bonus`).
+- **Recuerdos** (spec 017): un `EngramData` es un id, una clave de nombre y `StatModifier`s (`MULTIPLY` para un
+  porcentaje, `ADD` para un valor; nunca `SET`). `Robot` pasa a `StatsComponent` los modificadores del equipo **más**
+  los de los recuerdos instalados en huecos activos (`EngramRules.active_modifiers`); los huecos activos son el mínimo
+  de los que abre el nivel (`ChassisLevelData.get_open_core_slots`) y los que sostiene el Core equipado
+  (`PieceData.engram_slots`), y sin Core son 0. Recalcula en cada `equipment_changed` y, en `engrams_changed` y
+  `level_changed`, solo si cambian esos modificadores activos: aprender sin instalar no emite `stats_changed`.
 - **Por qué**: una pieza nueva de v1.1 o el overclock (modificador temporal) son datos, no código. Cumple el
   "Strategy" de PMV §4.3 sin una clase por pieza.
 
@@ -401,12 +428,16 @@ sobrescriben (ONLINE.md). `SaveManager` recibe la implementación al arrancar; n
   otro va después de él en la escena (spec 014: en `robot.tscn`, `Experience` va antes que `InventoryComponent`,
   para que el inventario tenga las ranuras del nivel cargado al leer las suyas; spec 015: `Equipment` es el primer
   nodo persistente del robot, antes que `BatteryComponent`, para que la batería tenga la máxima del Core cargado al
-  leer su carga).
+  leer su carga; spec 017: el orden es `Equipment`, `Experience`, `Engrams`, `BatteryComponent`,
+  `InventoryComponent`, `Location`, para que la máxima ya incluya un recuerdo como Batería ampliada cuando la batería
+  lee una carga por encima de la máxima base). Los stats no dependen del orden: cada carga recalcula con el estado
+  completo de ese momento.
 - El archivo lleva `schema_version`. Cada cambio de formato añade una función `migrate_vN_to_vN1(data)`; cargar
   aplica la cadena hasta la versión actual (Tarea 2.3).
 - Añadir un campo **opcional** cuyo valor por defecto reproduce lo que se cargaba antes **no** sube
-  `schema_version` (por ejemplo `durability` y `uid` en las pilas del objeto caído, spec 011). Quitar, renombrar o
-  cambiar el significado de un campo sí la sube.
+  `schema_version` (por ejemplo `durability` y `uid` en las pilas del objeto caído, spec 011, o la parte `engrams`
+  del robot y `unclaimed_loot` en las pilas, spec 017). Quitar, renombrar o cambiar el significado de un campo sí la
+  sube.
 - **Nunca** se guardan ni cargan `Resource` de Godot en `user://`: un recurso cargado desde un archivo editable
   puede ejecutar código **(verificar en la documentación de seguridad de Godot)**.
 - Ajustes del jugador (sensibilidad, volumen, calidad) van aparte, en `user://settings.cfg` con `ConfigFile`; no

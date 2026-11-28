@@ -165,3 +165,75 @@ func test_r_015_30_bench_equipped_refused_emits_nothing() -> void:
 	assert_eq(result.error_key, CraftingSystem.ERR_NOT_ENOUGH_MATERIALS, "nothing to pay with")
 	assert_eq(robot.equipment.get_piece(PieceData.SlotType.ARMS).durability, 50, "unchanged")
 	assert_signal_not_emitted(EventBus, "piece_repaired", "no event for a refused repair")
+
+
+# --- Memories at the bench (spec 017) -----------------------------------------
+
+
+## A robot at level 2: one active slot and efficient cell learned.
+func _robot_at_level_2() -> Robot:
+	var robot: Robot = _new_robot()
+	robot.experience.add_xp(robot.chassis_levels.get_xp_required(2))
+	return robot
+
+
+func test_r_017_20_install_and_uninstall_emit_slot_set() -> void:
+	var robot: Robot = _robot_at_level_2()
+	watch_signals(EventBus)
+	var installed: ActionResult = _bench.install_engram(robot, 0, &"efficient_cell")
+	assert_true(installed.ok, "installed at the bench")
+	assert_signal_emitted_with_parameters(EventBus, "engram_slot_set", [0, &"efficient_cell", robot.player_uid])
+	var uninstalled: ActionResult = _bench.uninstall_engram(robot, 0)
+	assert_true(uninstalled.ok, "uninstalled at the bench")
+	assert_signal_emitted_with_parameters(EventBus, "engram_slot_set", [0, &"", robot.player_uid])
+	assert_signal_emit_count(EventBus, "engram_slot_set", 2, "once per change")
+	var refused: ActionResult = _bench.uninstall_engram(robot, 0)
+	assert_eq(refused.error_key, EngramRules.ERR_ENGRAM_SLOT_EMPTY, "nothing to uninstall")
+	var not_learned: ActionResult = _bench.install_engram(robot, 0, &"agile_servos")
+	assert_eq(not_learned.error_key, EngramRules.ERR_ENGRAM_NOT_LEARNED, "not learned")
+	assert_signal_emit_count(EventBus, "engram_slot_set", 2, "a refusal emits nothing")
+	var no_player: ActionResult = _bench.install_engram(null, 0, &"efficient_cell")
+	assert_eq(no_player.error_key, ActionResult.ERR_INVALID_REQUEST, "no player")
+	var no_player_out: ActionResult = _bench.uninstall_engram(null, 0)
+	assert_eq(no_player_out.error_key, ActionResult.ERR_INVALID_REQUEST, "no player")
+	assert_push_error_count(2)
+
+
+func test_r_017_19_install_costs_no_items_nor_battery() -> void:
+	var robot: Robot = _robot_at_level_2()
+	robot.inventory.add(&"scrap", 5)
+	robot.battery.consume(10.0)
+	var charge: float = robot.battery.get_current()
+	var slot_count: int = robot.inventory.get_slot_count()
+	assert_true(_bench.install_engram(robot, 0, &"efficient_cell").ok, "installed")
+	assert_true(_bench.uninstall_engram(robot, 0).ok, "uninstalled")
+	assert_eq(robot.battery.get_current(), charge, "no battery spent")
+	assert_eq(robot.inventory.count(&"scrap"), 5, "no materials spent")
+	assert_eq(robot.inventory.get_slot_count(), slot_count, "the inventory did not change")
+
+
+func test_r_017_13_only_the_bench_installs() -> void:
+	var patterns: PackedStringArray = [
+		"player.install_engram(", "player.uninstall_engram(", "robot.install_engram(",
+		"robot.uninstall_engram(", "engrams.install(", "engrams.uninstall(",
+	]
+	var allowed: PackedStringArray = ["res://scenes/base/repair_bench.gd", "res://scenes/entities/robot.gd"]
+	var scripts: PackedStringArray = _scripts_in("res://scenes")
+	scripts.append_array(_scripts_in("res://scripts"))
+	assert_gt(scripts.size(), 0, "there are scripts to check")
+	for path: String in scripts:
+		if allowed.has(path):
+			continue
+		var text: String = FileAccess.get_file_as_string(path)
+		for pattern: String in patterns:
+			assert_false(text.contains(pattern), "%s must not call %s (R-017-13)" % [path, pattern])
+
+
+func _scripts_in(directory: String) -> PackedStringArray:
+	var found: PackedStringArray = PackedStringArray()
+	for file: String in DirAccess.get_files_at(directory):
+		if file.ends_with(".gd"):
+			found.append(directory.path_join(file))
+	for sub: String in DirAccess.get_directories_at(directory):
+		found.append_array(_scripts_in(directory.path_join(sub)))
+	return found

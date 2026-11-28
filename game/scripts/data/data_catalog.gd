@@ -15,6 +15,8 @@ extends Resource
 @export var recipes: Array[RecipeData] = []
 ## Repair cost tiers of BALANCE §4.3.2 (spec 011, R-011-06).
 @export var repair_costs: RepairCostData
+## Memories of BALANCE §6.3 (spec 017, R-017-01).
+@export var engrams: Array[EngramData] = []
 
 var _items_by_id: Dictionary[StringName, ItemData] = {}
 var _enemies_by_id: Dictionary[StringName, EnemyData] = {}
@@ -23,6 +25,7 @@ var _zones_by_id: Dictionary[Vector2i, ZoneData] = {}
 var _base_zone: ZoneData = null
 var _structures_by_id: Dictionary[StringName, StructureData] = {}
 var _recipes_by_id: Dictionary[StringName, RecipeData] = {}
+var _engrams_by_id: Dictionary[StringName, EngramData] = {}
 var _index_built: bool = false
 
 
@@ -38,6 +41,7 @@ func build_index() -> PackedStringArray:
 	_index_zones(problems)
 	_index("structures", structures, _structures_by_id, problems)
 	_index("recipes", recipes, _recipes_by_id, problems)
+	_index("engrams", engrams, _engrams_by_id, problems)
 	_index_built = true
 	return problems
 
@@ -141,6 +145,20 @@ func get_recipes() -> Array[RecipeData]:
 	for recipe: RecipeData in _recipes_by_id.values():
 		listed.append(recipe)
 	return listed
+
+
+func has_engram(id: StringName) -> bool:
+	_ensure_index()
+	return _engrams_by_id.has(id)
+
+
+## Unknown id → push_error and null.
+func get_engram(id: StringName) -> EngramData:
+	_ensure_index()
+	if not _engrams_by_id.has(id):
+		push_error("DataCatalog: unknown engram id '%s'." % id)
+		return null
+	return _engrams_by_id[id]
 
 
 ## Fills by_id from resources, which all export an `id: StringName`. The data

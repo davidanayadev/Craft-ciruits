@@ -320,3 +320,74 @@ func test_r_014_17_load_emits_state_never_level_up() -> void:
 	assert_signal_emit_count(_experience, "xp_changed", 1)
 	assert_signal_emit_count(_experience, "level_changed", 1)
 	assert_signal_not_emitted(_experience, "level_up")
+
+
+# --- New XP sources (spec 017) ------------------------------------------------
+# Hand-made rewards and recipes: the numbers are test inputs, not balance values.
+
+const CRAFT_XP := 7
+const REPAIR_XP := 4
+const LOOT_XP := 2
+const PIECE_RECIPE_ID := &"test_piece_recipe"
+const STRUCTURE_RECIPE_ID := &"test_structure_recipe"
+
+
+func _rewards() -> XpRewardData:
+	var rewards: XpRewardData = XpRewardData.new()
+	rewards.craft_piece = CRAFT_XP
+	rewards.repair_piece = REPAIR_XP
+	rewards.loot_stack = LOOT_XP
+	return rewards
+
+
+func _recipe_catalog() -> DataCatalog:
+	var catalog: DataCatalog = DataCatalog.new()
+	var piece_recipe: RecipeData = RecipeData.new()
+	piece_recipe.id = PIECE_RECIPE_ID
+	piece_recipe.result_item = PieceData.new()
+	var structure_recipe: RecipeData = RecipeData.new()
+	structure_recipe.id = STRUCTURE_RECIPE_ID
+	structure_recipe.result_structure = StructureData.new()
+	var recipes: Array[RecipeData] = [piece_recipe, structure_recipe]
+	catalog.recipes = recipes
+	return catalog
+
+
+func test_r_017_34_craft_piece_gives_xp() -> void:
+	_experience.reward_craft(PIECE_RECIPE_ID, OWNER_UID, OWNER_UID, _recipe_catalog(), _rewards())
+	assert_eq(_experience.get_total(), CRAFT_XP, "the crafting XP of the rewards")
+
+
+func test_r_017_34_structure_gives_none() -> void:
+	_experience.reward_craft(STRUCTURE_RECIPE_ID, OWNER_UID, OWNER_UID, _recipe_catalog(), _rewards())
+	assert_eq(_experience.get_total(), 0, "building a structure gives no XP")
+	assert_signal_not_emitted(_experience, "xp_changed")
+
+
+func test_r_017_34_unknown_recipe_reports() -> void:
+	_experience.reward_craft(&"nothing", OWNER_UID, OWNER_UID, _recipe_catalog(), _rewards())
+	assert_push_error("nothing")
+	assert_eq(_experience.get_total(), 0, "no change")
+	_experience.reward_craft(PIECE_RECIPE_ID, OWNER_UID, OWNER_UID, _recipe_catalog(), null)
+	assert_push_error("rewards")
+	assert_eq(_experience.get_total(), 0, "no rewards, no change")
+
+
+func test_r_017_35_repair_gives_xp() -> void:
+	_experience.reward_repair(OWNER_UID, OWNER_UID, _rewards())
+	assert_eq(_experience.get_total(), REPAIR_XP, "the repair XP of the rewards")
+
+
+func test_r_017_36_loot_gives_xp() -> void:
+	_experience.reward_loot(OWNER_UID, OWNER_UID, _rewards())
+	_experience.reward_loot(OWNER_UID, OWNER_UID, _rewards())
+	assert_eq(_experience.get_total(), 2 * LOOT_XP, "the loot XP once per call (per stack)")
+
+
+func test_r_017_40_other_player_gets_nothing() -> void:
+	_experience.reward_craft(PIECE_RECIPE_ID, OTHER_UID, OWNER_UID, _recipe_catalog(), _rewards())
+	_experience.reward_repair(OTHER_UID, OWNER_UID, _rewards())
+	_experience.reward_loot(OTHER_UID, OWNER_UID, _rewards())
+	_experience.reward_loot("", "", _rewards())
+	assert_eq(_experience.get_total(), 0, "another player's craft, repair and loot give this one nothing")
+	assert_push_error_count(0)

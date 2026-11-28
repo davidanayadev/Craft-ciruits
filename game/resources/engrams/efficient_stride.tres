@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="EngramData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/engram_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/stat_modifier.gd" id="2"]
+
+[sub_resource type="Resource" id="modifier_0"]
+script = ExtResource("2")
+stat = &"walk_drain"
+op = 2
+value = 0.7
+
+[sub_resource type="Resource" id="modifier_1"]
+script = ExtResource("2")
+stat = &"run_drain"
+op = 2
+value = 0.7
+
+[resource]
+script = ExtResource("1")
+id = &"efficient_stride"
+name_key = &"ENGRAM_EFFICIENT_STRIDE"
+modifiers = Array[ExtResource("2")]([SubResource("modifier_0"), SubResource("modifier_1")])

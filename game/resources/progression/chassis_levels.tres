@@ -1,8 +1,18 @@
-[gd_resource type="Resource" script_class="ChassisLevelData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="ChassisLevelData" load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scripts/data/chassis_level_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/engram_data.gd" id="2"]
+[ext_resource type="Resource" path="res://resources/engrams/efficient_cell.tres" id="3"]
+[ext_resource type="Resource" path="res://resources/engrams/agile_servos.tres" id="4"]
+[ext_resource type="Resource" path="res://resources/engrams/reinforced_fist.tres" id="5"]
+[ext_resource type="Resource" path="res://resources/engrams/economic_strike.tres" id="6"]
+[ext_resource type="Resource" path="res://resources/engrams/extended_battery.tres" id="7"]
+[ext_resource type="Resource" path="res://resources/engrams/efficient_stride.tres" id="8"]
+[ext_resource type="Resource" path="res://resources/engrams/reinforced_chassis.tres" id="9"]
 
 [resource]
 script = ExtResource("1")
 xp_required = Array[int]([0, 50, 150, 300, 500, 750, 1000, 1300, 1650, 2000])
 inventory_slots = Array[int]([5, 5, 5, 5, 6, 7, 8, 8, 8, 8])
+level_engrams = Array[ExtResource("2")]([ExtResource("3"), null, ExtResource("4"), ExtResource("5"), ExtResource("6"), null, ExtResource("7"), ExtResource("8"), ExtResource("9"), null])
+opens_core_slot = Array[bool]([false, true, false, false, false, true, false, false, false, true])

@@ -1610,3 +1610,159 @@ func test_r_015_09_exchange_slot_stores_a_copy_with_catalog_item() -> void:
 	var stored: ItemStack = inventory.get_slots()[0]
 	assert_eq(stored.durability, 40, "the caller's stack is not shared")
 	assert_same(stored.item, _catalog.get_item(PIECE_ID), "the catalog's item, not the caller's")
+
+
+# --- Spec 017: claiming looted stacks (plan D17, D18) --------------------------
+
+
+## A container (box, chest, dropped item) holding stacks, plus empty_slots free ones.
+func _container(stacks: Array[ItemStack], empty_slots: int = 0) -> InventoryComponent:
+	var container: InventoryComponent = _new_inventory(stacks.size() + empty_slots)
+	assert_true(container.add_stacks(stacks).ok, "test setup: the container is filled")
+	return container
+
+
+func _player(slot_count: int = 5) -> InventoryComponent:
+	var player: InventoryComponent = _new_inventory(slot_count)
+	player.claims_loot = true
+	return player
+
+
+func _loot(id: StringName, quantity: int) -> ItemStack:
+	var stack: ItemStack = _stack(id, quantity)
+	stack.unclaimed_loot = true
+	return stack
+
+
+func _marked_count(inventory: InventoryComponent) -> int:
+	var marked: int = 0
+	for stack: ItemStack in inventory.get_slots():
+		if stack != null and stack.unclaimed_loot:
+			marked += 1
+	return marked
+
+
+func test_r_017_36_move_claims_once() -> void:
+	var box: InventoryComponent = _container([_loot(&"scrap", 4)])
+	var player: InventoryComponent = _player()
+	watch_signals(player)
+	watch_signals(box)
+	assert_true(box.move_to_slot(0, player, 0, 4).ok, "moved")
+	assert_signal_emit_count(player, "loot_claimed", 1, "one claim for the stack")
+	assert_signal_emitted_with_parameters(player, "loot_claimed", [&"scrap"])
+	assert_signal_not_emitted(box, "loot_claimed", "the box does not claim")
+	assert_eq(_marked_count(player), 0, "the player's inventory holds no mark")
+
+
+func test_r_017_36_partial_transfer_claims_once() -> void:
+	var box: InventoryComponent = _container([_loot(&"scrap", 6)])
+	var player: InventoryComponent = _player()
+	watch_signals(player)
+	assert_true(box.transfer_to(player, 0, 2).ok, "2 of 6 taken")
+	assert_signal_emit_count(player, "loot_claimed", 1, "a part claims the stack")
+	assert_eq(_marked_count(box), 0, "the 4 left are no longer unclaimed")
+	assert_true(box.transfer_to(player, 0, 4).ok, "the rest taken")
+	assert_signal_emit_count(player, "loot_claimed", 1, "the rest gives nothing")
+
+
+func test_r_017_36_swap_claims_incoming() -> void:
+	var box: InventoryComponent = _container([_loot(&"iron", 2)])
+	var player: InventoryComponent = _player(1)
+	player.add(&"scrap", 3)
+	watch_signals(player)
+	assert_true(player.move_to_slot(0, box, 0, 3).ok, "scrap into the box, iron comes back")
+	assert_signal_emit_count(player, "loot_claimed", 1, "the iron that came back is claimed")
+	assert_signal_emitted_with_parameters(player, "loot_claimed", [&"iron"])
+	assert_eq(_marked_count(player), 0, "no mark stored")
+	assert_eq(_marked_count(box), 0, "the scrap the player left is not loot")
+
+
+func test_r_017_36_take_from_claims_each_stack() -> void:
+	var box: InventoryComponent = _container([_loot(&"scrap", 4), _loot(&"iron", 2), _stack(&"cables", 1)])
+	var player: InventoryComponent = _player()
+	var order: Array[String] = []
+	player.inventory_changed.connect(func() -> void: order.append("changed"))
+	player.loot_claimed.connect(func(item_id: StringName) -> void: order.append(String(item_id)))
+	var all_slots: Array[int] = [0, 1, 2]
+	assert_true(player.take_from(box, all_slots).ok, "take all")
+	assert_eq(order, ["changed", "scrap", "iron"], "one claim per marked stack, after inventory_changed")
+
+
+func test_r_017_36_take_from_partial_claims_and_clears_rest() -> void:
+	var box: InventoryComponent = _container([_loot(&"iron", 5)])
+	var player: InventoryComponent = _player(1)
+	player.add(&"iron", 3)
+	watch_signals(player)
+	var first: Array[int] = [0]
+	player.take_from(box, first)
+	assert_signal_emit_count(player, "loot_claimed", 1, "2 of 5 entered: claimed")
+	assert_eq(box.count(&"iron"), 3, "3 stay in the box")
+	assert_eq(_marked_count(box), 0, "without the mark")
+
+
+func test_r_017_36_refused_move_claims_nothing() -> void:
+	var box: InventoryComponent = _container([_loot(&"scrap", 4)])
+	var player: InventoryComponent = _player(1)
+	player.add(&"scrap", 10)
+	watch_signals(player)
+	var result: ActionResult = box.move_to_slot(0, player, 0, 4)
+	assert_eq(result.error_key, InventoryRules.ERR_SLOT_FULL, "no room")
+	assert_signal_not_emitted(player, "loot_claimed", "a refused move claims nothing")
+	assert_eq(_marked_count(box), 1, "the box keeps its mark")
+
+
+func test_r_017_37_claiming_inventory_never_holds_mark() -> void:
+	var player: InventoryComponent = _player()
+	var offered: Array[ItemStack] = [_loot(&"scrap", 2)]
+	player.add_stacks(offered)
+	assert_eq(_marked_count(player), 0, "add_stacks drops the mark")
+	var box: InventoryComponent = _container([_loot(&"iron", 3)])
+	player.take_amount_from(box, 0, 1)
+	assert_eq(_marked_count(player), 0, "take_amount_from drops it too")
+	player.from_save_data({"slots": [{"item_id": "cables", "quantity": 1, "unclaimed_loot": true}, null, null, null, null]})
+	assert_eq(_marked_count(player), 0, "and a load")
+
+
+func test_r_017_37_split_in_container_gives_one() -> void:
+	var box: InventoryComponent = _container([_loot(&"scrap", 6)], 1)
+	assert_true(box.move_to_slot(0, box, 1, 3).ok, "split inside the box")
+	assert_eq(_marked_count(box), 1, "one mark for the two halves")
+	var player: InventoryComponent = _player()
+	watch_signals(player)
+	var all_slots: Array[int] = [0, 1]
+	player.take_from(box, all_slots)
+	assert_signal_emit_count(player, "loot_claimed", 1, "one XP for the stack, however it was split")
+
+
+func test_r_017_37_left_in_container_gives_nothing() -> void:
+	var box: InventoryComponent = _container([_loot(&"scrap", 4)], 1)
+	var player: InventoryComponent = _player()
+	watch_signals(player)
+	box.transfer_to(player, 0, 4)
+	player.transfer_to(box, 0, 4)
+	var all_slots: Array[int] = [0, 1]
+	player.take_from(box, all_slots)
+	assert_signal_emit_count(player, "loot_claimed", 1, "put back and taken again: no second claim")
+
+
+func test_r_017_38_mark_saved_and_loaded() -> void:
+	var box: InventoryComponent = _container([_loot(&"scrap", 4), _stack(&"iron", 1)])
+	var data: Dictionary = JSON.parse_string(JSON.stringify(box.to_save_data()))
+	var slots: Array = data["slots"]
+	var marked: Dictionary = slots[0]
+	var plain: Dictionary = slots[1]
+	var saved_mark: bool = marked.get("unclaimed_loot", false)
+	assert_true(saved_mark, "a marked stack saves the field")
+	assert_false(plain.has("unclaimed_loot"), "a plain stack does not")
+	var loaded: InventoryComponent = _new_inventory(2)
+	loaded.from_save_data(data)
+	assert_true(loaded.get_slots()[0].unclaimed_loot, "loaded marked")
+	assert_false(loaded.get_slots()[1].unclaimed_loot, "loaded plain")
+
+
+func test_r_017_39_missing_mark_is_claimed() -> void:
+	var loaded: InventoryComponent = _new_inventory(2)
+	loaded.from_save_data({"slots": [{"item_id": "scrap", "quantity": 2}, {"item_id": "iron", "quantity": 1, "unclaimed_loot": "yes"}]})
+	assert_push_error("unclaimed_loot")
+	assert_eq(_marked_count(loaded), 0, "missing or malformed → no XP")
+	assert_eq(loaded.count(&"iron"), 1, "the stack itself loads")
