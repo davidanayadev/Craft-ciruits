@@ -31,6 +31,10 @@ extends CharacterBody3D
 ## and the stats add the modifiers of the memories installed in active Core
 ## slots (plan 017 D12). Experience and Engrams load before BatteryComponent,
 ## so a charge above the base maximum is admitted by the loaded memories (D13).
+## Its SonarComponent (spec 018) pulses on the sonar_pulse action or a HUD tap:
+## it asks the sonar first and only then queries the sonar targets of the tree
+## once, pays the pulse with battery like a swing and is ready again after a
+## death or a travel (R-018-16, R-018-17, R-018-21).
 
 ## A hit landed on this robot, after its wear and its battery damage were
 ## applied (spec 006, spec 015 R-015-54).
@@ -77,6 +81,7 @@ var _applied_engram_modifiers: Array[StatModifier] = []
 @onready var equipment: EquipmentComponent = %Equipment
 @onready var stats: StatsComponent = %Stats
 @onready var engrams: EngramComponent = %Engrams
+@onready var sonar: SonarComponent = %Sonar
 @onready var _animation_player: AnimationPlayer = %AnimationPlayer
 @onready var _body_shape: CollisionShape3D = %BodyShape
 
@@ -85,6 +90,7 @@ func _ready() -> void:
 	player_uid = Uid.generate()
 	melee.attacker_uid = player_uid
 	melee.swing_started.connect(_on_swing_started)
+	sonar.pulsed.connect(_on_sonar_pulsed)
 	EventBus.enemy_killed.connect(_on_enemy_killed)
 	EventBus.item_crafted.connect(_on_item_crafted)
 	EventBus.piece_repaired.connect(_on_piece_repaired)
@@ -107,8 +113,11 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	sonar.tick(delta)
 	if player_input.is_interact_just_pressed():
 		request_interact()
+	if player_input.is_sonar_pulse_just_pressed():
+		request_sonar_pulse()
 	if player_input.is_use_consumable_just_pressed():
 		request_use_consumable()
 	_move(delta)
@@ -127,6 +136,24 @@ func request_interact() -> void:
 	if battery.is_depleted() or player_input.is_input_blocked():
 		return
 	interactor.interact_with_target(self)
+
+
+## Pulses the sonar from here. Both input paths end here: the sonar_pulse
+## action and the HUD tap (R-018-16). A refused pulse never walks the tree
+## (R-018-17, R-018-19).
+func request_sonar_pulse() -> void:
+	var blocked: bool = player_input.is_input_blocked()
+	var depleted: bool = battery.is_depleted()
+	if not sonar.can_pulse(blocked, depleted):
+		return
+	var candidates: Array[Node] = get_tree().get_nodes_in_group(SonarTargetComponent.GROUP)
+	sonar.request_pulse(global_position, candidates, blocked, depleted)
+
+
+## Yaw of the camera the movement is relative to; 0 without one. The HUD's
+## sonar uses it too, so the top of the sonar is the top of the screen (R-018-15).
+func get_camera_yaw() -> float:
+	return camera_rig.rotation.y if camera_rig != null else 0.0
 
 
 ## Asks to throw quantity of an inventory slot at its feet. A robot with a
@@ -237,9 +264,11 @@ func set_player_uid(uid: String) -> void:
 
 
 ## Arrives in zone_id at world_position, standing still: place_at() plus the
-## location it saves (spec 010). ZoneLoader calls it when a travel ends.
+## location it saves (spec 010). ZoneLoader calls it when a travel ends. The
+## sonar is ready again (R-018-21).
 func enter_zone(zone_id: Vector2i, zone_root: Node3D, world_position: Vector3) -> void:
 	place_at(world_position)
+	sonar.reset()
 	location.enter(zone_id, zone_root)
 
 
@@ -251,9 +280,11 @@ func place_at(world_position: Vector3) -> void:
 
 
 ## Places itself at world_position, standing still, and charges
-## battery_amount points: how a dead robot comes back (spec 008).
+## battery_amount points: how a dead robot comes back (spec 008), with the
+## sonar ready (R-018-21).
 func respawn_at(world_position: Vector3, battery_amount: float) -> void:
 	place_at(world_position)
+	sonar.reset()
 	battery.add(battery_amount)
 
 
@@ -273,7 +304,7 @@ func receive_hit(damage: float, attacker: Node3D) -> void:
 
 
 func _move(delta: float) -> void:
-	var camera_yaw: float = camera_rig.rotation.y if camera_rig != null else 0.0
+	var camera_yaw: float = get_camera_yaw()
 	var world_dir: Vector3 = LocomotionSystem.world_direction(
 		player_input.get_direction(), camera_yaw
 	)
@@ -298,6 +329,11 @@ func _on_swing_started(battery_cost: float) -> void:
 	battery.consume(battery_cost)
 	_animation_player.stop()
 	_animation_player.play(ANIMATION_ATTACK)
+
+
+## A pulse costs battery like a swing, through consume (R-018-16).
+func _on_sonar_pulsed(battery_cost: float, _origin: Vector3, _contacts: Array[SonarContact]) -> void:
+	battery.consume(battery_cost)
 
 
 ## A change of the equipment always recomputes (R-015-13): it can change the

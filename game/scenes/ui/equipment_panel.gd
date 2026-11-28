@@ -2,11 +2,12 @@ class_name EquipmentPanel
 extends PanelContainer
 ## The equipment part of the inventory screen (spec 015, plan D17): one cell
 ## per slot (Brazos, Piernas, Core) with the equipped piece's icon and name or
-## the no-piece state (R-015-31), a durability bar coloured by
-## DurabilityDisplayData (R-015-32), and the robot's resulting stats
-## (R-015-33). It follows equipment_changed, durability_changed and
-## stats_changed while open, never _process (R-015-53). It only reports which
-## slot was pressed: the inventory screen owns the selection and the actions.
+## the no-piece state (R-015-31), a DurabilityBar coloured by
+## DurabilityDisplayData (R-015-32; the rule lives in the bar since spec 018,
+## plan D10), and the robot's resulting stats (R-015-33). It follows
+## equipment_changed, durability_changed and stats_changed while open, never
+## _process (R-015-53). It only reports which slot was pressed: the inventory
+## screen owns the selection and the actions.
 
 ## A slot cell was tapped.
 signal slot_pressed(slot: PieceData.SlotType)
@@ -22,9 +23,6 @@ const _NO_PIECE_KEYS: Array[StringName] = [
 const _CANNOT_RUN_KEY := &"STAT_CANNOT_RUN"
 const _CANNOT_RUN_NODE := &"StatCannotRun"
 
-@export var display: DurabilityDisplayData
-## Fill colour of each DurabilityDisplayData.Band, indexed by its value.
-@export var band_colors: Array[Color] = []
 ## Font size of the stat lines; presentation.
 @export var stat_font_size: int = 26
 
@@ -34,7 +32,7 @@ var _selected_slot: int = NO_SELECTION
 
 @onready var _slot_buttons: Array[Button] = [%ArmsButton, %LegsButton, %CoreButton]
 @onready var _slot_titles: Array[Label] = [%ArmsTitle, %LegsTitle, %CoreTitle]
-@onready var _bars: Array[ProgressBar] = [%ArmsBar, %LegsBar, %CoreBar]
+@onready var _bars: Array[DurabilityBar] = [%ArmsBar, %LegsBar, %CoreBar]
 @onready var _stats_list: VBoxContainer = %StatsList
 
 
@@ -83,7 +81,7 @@ func _refresh_slots() -> void:
 
 func _show_slot(slot: int, piece: ItemStack) -> void:
 	var button: Button = _slot_buttons[slot]
-	var bar: ProgressBar = _bars[slot]
+	var bar: DurabilityBar = _bars[slot]
 	if piece == null:
 		button.icon = null
 		button.text = String(_NO_PIECE_KEYS[slot])
@@ -92,27 +90,17 @@ func _show_slot(slot: int, piece: ItemStack) -> void:
 	var data: PieceData = piece.item as PieceData
 	button.icon = data.icon
 	button.text = String(data.name_key)
-	bar.max_value = data.durability_max
 	bar.visible = true
-	_show_durability(slot, piece.durability)
-
-
-func _show_durability(slot: int, durability: int) -> void:
-	var bar: ProgressBar = _bars[slot]
-	bar.value = durability
-	var band: DurabilityDisplayData.Band = display.band_of(durability, roundi(bar.max_value))
-	var fill: StyleBoxFlat = StyleBoxFlat.new()
-	fill.bg_color = band_colors[band] if band < band_colors.size() else Color.WHITE
-	bar.add_theme_stylebox_override(&"fill", fill)
+	bar.show_durability(piece.durability, data.durability_max)
 
 
 ## Which band the bar of slot shows; for tests and the docs of R-015-32.
 func get_band(slot: PieceData.SlotType) -> DurabilityDisplayData.Band:
-	return display.band_of(roundi(_bars[slot].value), roundi(_bars[slot].max_value))
+	return _bars[slot].get_band()
 
 
 func _on_durability_changed(slot: PieceData.SlotType, durability: int) -> void:
-	_show_durability(slot, durability)
+	_bars[slot].show_durability(durability, roundi(_bars[slot].max_value))
 
 
 ## The lines are created once and their text updated, so nothing is freed on

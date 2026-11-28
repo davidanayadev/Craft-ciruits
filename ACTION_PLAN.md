@@ -508,19 +508,19 @@ Decisión nov 2026 (PMV.md §6.3, BALANCE.md §6.1-§6.3). Depende de la Tarea 2
 ### Tarea 4.1: HUD completo (16h)
 - [ ] Diseño de HUD (CanvasLayer):
   - [ ] Arriba izquierda: batería (TextureProgressBar + Label)
-  - [ ] Arriba derecha: minimapa (SubViewport con cámara cenital)
+  - [ ] Arriba izquierda: botón de menú "•••" con contador de avisos sin leer (decisión nov 2026, spec 018)
+  - [ ] Arriba derecha: minimapa como sonar (decisión nov 2026, spec 018)
   - [ ] Mitad izquierda: joystick virtual flotante
   - [ ] Abajo derecha: botón atacar (grande). Sin botón agacharse en la demo (sigilo en v1.1, SPECS.md §30)
   - [ ] Derecha: botón consumibles, botón interactuar
   - [ ] Abajo centro: botón almacenamiento
-- [ ] Minimapa:
-  - [ ] SubViewport con cámara ortográfica (cenital)
-  - [ ] Mostrar jugador (icono verde)
-  - [ ] Mostrar enemigos (iconos rojos)
-  - [ ] Mostrar cajas/objetos (iconos amarillos)
-- [ ] Notificaciones:
-  - [ ] Sistema de notificaciones temporales (3 segundos)
-  - [ ] Ejemplos: "Pieza rota", "Batería baja", "Nivel up"
+- [ ] Minimapa como sonar (decisión nov 2026, spec 018; sustituye al SubViewport con cámara ortográfica cenital y al radar 2D siempre encendido):
+  - [ ] Círculo 2D de corto alcance con el jugador en el centro (verde), sin segundo render de la escena
+  - [ ] Tocarlo lanza un pulso que cuesta batería y tiene espera (BALANCE.md §11); es función del chasis, no habilidad activa
+  - [ ] El pulso marca enemigos (rojo) y cajas/objetos (amarillo) donde estaban, y las marcas se apagan en unos segundos
+- [ ] Notificaciones (decisión nov 2026, spec 018):
+  - [ ] Los hechos del juego ("Pieza rota", "Batería baja", "Nivel up", recuerdo aprendido, hueco abierto) van a la lista del menú "•••" con contador de no leídos, no a la pantalla
+  - [ ] Las respuestas a una acción ("Inventario lleno", "Partida guardada") siguen como mensaje corto en pantalla (3 segundos)
 - [ ] Test: HUD muestra toda la información necesaria
 
 **Entregable**: HUD completo con minimapa y notificaciones.

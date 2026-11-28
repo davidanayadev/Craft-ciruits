@@ -2,7 +2,7 @@
 
 > El robot lleva tres ranuras (Brazos, Piernas, Core). Las piezas equipadas dan los stats ([stats.md](stats.md)), se
 > desgastan con cada golpe recibido hasta romperse, se reparan en el banco y se equipan desde la pantalla de inventario.
-> Specs: [015](../../specs/015-pieces-slots-degradation/spec.md), [017](../../specs/017-memories-core-slots/spec.md) · Última actualización: spec 017 (Core con `engram_slots`)
+> Specs: [015](../../specs/015-pieces-slots-degradation/spec.md), [017](../../specs/017-memories-core-slots/spec.md), [018](../../specs/018-full-hud/spec.md) · Última actualización: spec 018 (`DurabilityBar` común y aviso de pieza rota a la lista)
 
 ## Piezas
 
@@ -14,9 +14,10 @@
 | `InventoryComponent.exchange_slot` | Método | `game/scripts/components/inventory_component.gd` | El inventario escribe su propia ranura al equipar |
 | `Robot.equip` / `unequip` | Métodos | `game/scenes/entities/robot.gd` | Rechazan con la batería agotada y delegan en el equipo con su inventario; es lo único que llama la pantalla |
 | `DurabilityDisplayData` | Resource | `game/scripts/data/durability_display_data.gd` | `band_of(durability, maximum)` devuelve `GREEN`, `YELLOW` o `RED` |
-| `EquipmentPanel` | `PanelContainer` | `game/scenes/ui/equipment_panel.gd`, `.tscn` | Dos columnas: las tres celdas (icono, nombre o "sin pieza", barra) y la lista de stats; emite `slot_pressed` |
+| `EquipmentPanel` | `PanelContainer` | `game/scenes/ui/equipment_panel.gd`, `.tscn` | Dos columnas: las tres celdas (icono, nombre o "sin pieza", `DurabilityBar`) y la lista de stats; emite `slot_pressed`. Desde la spec 018 ya no tiene `display` ni `band_colors`: los lleva cada barra |
+| `DurabilityBar` | `ProgressBar` | `game/scenes/ui/durability_bar.gd`, `.tscn` | Extraída del panel: `show_durability(durabilidad, máximo)` fija el rango y pinta el relleno de su franja; `get_band()`. La comparten el panel y los `PieceIndicator` del HUD ([ui.md](ui.md)) |
 | `InventoryScreen` | `UIScreen` | `game/scenes/ui/inventory_screen.gd` | Dueña de la selección y de "Equipar" / "Quitar" ([inventory.md](inventory.md)) |
-| `Hud` | Escena | `game/scenes/ui/hud.gd` | Aviso "Pieza rota" con `piece_broken` |
+| `Hud` | Escena | `game/scenes/ui/hud.gd` | Un `PieceIndicator` por ranura (`equipment_changed`, `durability_changed`) y "Pieza rota" con `piece_broken` en la lista de avisos |
 
 ## Cómo funciona
 
@@ -39,7 +40,7 @@
 3. Si llega a 0 o menos, la ranura se vacía y se pierde (ni inventario ni suelo), `equipment_changed` y después
    `piece_broken(uid, slot, piece)`. El sobrante no pasa a la pieza siguiente. El `PieceData` viaja en la señal porque la
    pieza ya no existe.
-4. `Hud._on_piece_broken` muestra `MSG_PIECE_BROKEN` con el nombre de la pieza, por el mensaje corto del HUD.
+4. `Hud._on_piece_broken` añade `MSG_PIECE_BROKEN` con el nombre de la pieza a la lista de avisos del menú de juego, ya no al mensaje corto (spec 018, [plan 018 D13](../../specs/018-full-hud/plan.md)).
 
 **Muerte.** `DeathController` toma brazos y piernas (y el Core si el ruleset no lo conserva) y los entrega al objeto caído;
 solo si se creó llama a `take_slots` ([death.md](death.md)).
@@ -105,8 +106,8 @@ Usa [inventory.md](inventory.md) (`exchange_slot`, `add_stacks`, `remove_many`),
 - `InventoryScreen` muestra el rechazo con `String(result.error_key)` en un `Label` que traduce solo; depende de
   `auto_translate_mode` por defecto.
 - Sin Core el robot sigue vivo y gasta el consumo "Sin Core"; sin brazos pega con un brazo, sin piernas no corre.
-- Sin estado de piezas en el HUD de juego, SFX ni modelo visible (ACTION_PLAN 4.x); "Pieza rota" y la muerte en el mismo
-  golpe: la transferencia tapa el aviso (aceptado, [plan 015 §7](../../specs/015-pieces-slots-degradation/plan.md)).
+- Sin SFX ni modelo visible (ACTION_PLAN 4.x). "Pieza rota" y la muerte en el mismo golpe: la transferencia tapa el HUD, pero el aviso queda en la lista (spec 018).
+- Para colorear una barra de durabilidad nueva, usa `DurabilityBar` con su `display` y `band_colors`; no repitas la regla.
 
 ## Cómo extenderlo
 
@@ -124,6 +125,6 @@ Usa [inventory.md](inventory.md) (`exchange_slot`, `add_stacks`, `remove_many`),
 | `tests/unit/test_durability_display_data.gd` | Bandas y rojo derivado del primer tramo |
 | `tests/unit/test_inventory_screen.gd` | Tres celdas, "Equipar" / "Quitar", rechazos, barra viva, ficha de durabilidad, cabe en 1920x1080 |
 | `tests/unit/test_bench_screen.gd`, `test_repair_bench.gd`, `test_crafting_system.gd` | Reparar lo equipado, eventos, `check_repair_stack` |
-| `tests/unit/test_hud.gd` | Aviso "Pieza rota", barra naranja |
+| `tests/unit/test_hud.gd`, `test_durability_bar.gd`, `test_piece_indicator.gd` | Aviso "Pieza rota" en la lista, barra naranja; franjas de la barra común; indicador con y sin pieza |
 | `tests/integration/test_robot_equipment.gd` | Stats por piezas, desgaste antes de la batería, robot sin batería no se desgasta, rotura |
 | `tests/integration/test_save_load.gd` | Equipo antes de batería, Mundo viejo con equipo inicial, ranuras vacías |

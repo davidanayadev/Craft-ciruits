@@ -1,0 +1,25 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scenes/ui/piece_indicator.gd" id="1_indicator"]
+[ext_resource type="PackedScene" path="res://scenes/ui/durability_bar.tscn" id="2_bar"]
+
+[node name="PieceIndicator" type="VBoxContainer"]
+custom_minimum_size = Vector2(72, 0)
+mouse_filter = 2
+theme_override_constants/separation = 4
+script = ExtResource("1_indicator")
+
+[node name="Icon" type="TextureRect" parent="."]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(56, 56)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Bar" parent="." instance=ExtResource("2_bar")]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 10)
+layout_mode = 2

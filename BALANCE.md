@@ -478,6 +478,16 @@ Si pieza.durabilidad <= 0 → Pieza rota; el siguiente golpe degrada la siguient
 | **Rango de la sensibilidad en Opciones** | Por definir | Se fija con la Tarea 4.2 |
 | **Resaltado de la ranura destino** | 0.4 s | Pantalla de contenedor: tras mover una pila, la ranura o ranuras que la reciben se iluminan (decisión nov 2026, spec 013) |
 
+**HUD** (valores iniciales, decisión nov 2026, spec 018; ajustar en el móvil):
+
+| Parámetro | Valor | Notas |
+|---|---|---|
+| **Alcance del sonar** | 20 m | Estimación: unas dos veces la mitad del ancho del encuadre de la cámara (10 m de alto, ~17,8 m de ancho), para avisar de lo que aún no se ve sin abarcar media zona. La zona verde mide 50x50 m (§7.1). Sustituye al radio de 25 m del radar (decisión 28 nov 2026) |
+| **Coste del pulso del sonar** | 1 punto de batería | Estimación: lo mismo que un golpe básico (§1.1). Se cobra al lanzarlo, como un golpe |
+| **Espera del sonar** | 8 s | Estimación: entre pulso y pulso, para que no se mire el sonar a cada momento |
+| **Desvanecido de las marcas del sonar** | 3 s | Estimación: las marcas se quedan donde estaba cada cosa al pulsar y se apagan en este tiempo |
+| **Avisos en la lista del menú** | 20 | Los últimos; al llegar uno con la lista llena, sale el más antiguo. No se guardan en la partida |
+
 **Combate** (valores iniciales, decisión nov 2026, spec 007; ajustar en el móvil):
 
 | Parámetro | Valor | Notas |

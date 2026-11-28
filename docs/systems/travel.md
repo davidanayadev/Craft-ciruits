@@ -44,7 +44,7 @@
    enlaza la base con `BaseStructures.bind_base`, y `DroppedItemSpawner.bind_zone` restaura y caduca los objetos de
    esa zona. Conecta `exit_requested`.
 8. **Fin.** `_finish`: cada `Robot` de `Players` va a `enter_zone(zone_id, zona, llegada)` quieto (la llegada es el
-   punto de `travel_to_position` o el `SpawnPoint`; `enter_zone` es `place_at` más fijar la ubicación que se guarda), `zone_loaded`, `zone_changed` en el
+   punto de `travel_to_position` o el `SpawnPoint`; `enter_zone` es `place_at`, dejar el sonar listo ([sonar.md](sonar.md)) y fijar la ubicación que se guarda), `zone_loaded`, `zone_changed` en el
    bus y `travel_finished`. `Main` oculta la pantalla y quita el bloqueo y el congelado de `REASON_TRAVEL`.
 
 `travel_to` hacia la zona ya cargada la recarga (descarga y vuelve a cargar): es el camino de la muerte dentro de la

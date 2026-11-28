@@ -9,8 +9,13 @@ extends GutTest
 ## Spec 009: input is blocked for reasons (a screen, a death, a travel); each
 ## one blocks on its own and blocked_changed only reports when "any reason
 ## active" changes (R-009-07, R-009-57).
+## Spec 018: the sonar pulse (action or HUD press) and the HUD consumables
+## press are reported once, and nothing is kept while blocked (R-018-13,
+## R-018-16, R-018-17).
 
-const ACTIONS: Array[StringName] = [&"move_forward", &"run", &"interact", &"attack"]
+const ACTIONS: Array[StringName] = [
+	&"move_forward", &"run", &"interact", &"attack", &"sonar_pulse", &"use_consumable"
+]
 ## Frames for a parsed event to reach _unhandled_input.
 const INPUT_FRAMES := 2
 
@@ -193,3 +198,48 @@ func test_r_009_07_empty_reason_rejected() -> void:
 	_input.set_input_blocked(true, &"")
 	assert_false(_input.is_input_blocked(), "a block needs a reason")
 	assert_push_error("reason")
+
+
+func test_r_018_16_sonar_action_and_press() -> void:
+	assert_false(_input.is_sonar_pulse_just_pressed(), "nothing pressed")
+	_input.press_sonar_pulse()
+	assert_true(_input.is_sonar_pulse_just_pressed(), "the HUD press counts")
+	assert_false(_input.is_sonar_pulse_just_pressed(), "once")
+	Input.action_press(&"sonar_pulse")
+	assert_true(_input.is_sonar_pulse_just_pressed(), "the action counts")
+	Input.action_release(&"sonar_pulse")
+	# "Just pressed" lasts the whole frame; the next tests start clean.
+	await wait_physics_frames(INPUT_FRAMES)
+
+
+func test_r_018_17_sonar_press_ignored_while_blocked() -> void:
+	_input.set_input_blocked(true, PlayerInput.REASON_SCREEN)
+	_input.press_sonar_pulse()
+	_input.set_input_blocked(false, PlayerInput.REASON_SCREEN)
+	assert_false(_input.is_sonar_pulse_just_pressed(), "a press while blocked is not kept")
+	_input.set_input_blocked(true, PlayerInput.REASON_SCREEN)
+	Input.action_press(&"sonar_pulse")
+	assert_false(_input.is_sonar_pulse_just_pressed(), "the action gives nothing while blocked")
+	Input.action_release(&"sonar_pulse")
+	await wait_physics_frames(INPUT_FRAMES)
+
+
+func test_r_018_13_press_ignored_while_blocked() -> void:
+	_input.set_input_blocked(true, PlayerInput.REASON_DEATH)
+	_input.press_use_consumable()
+	_input.set_input_blocked(false, PlayerInput.REASON_DEATH)
+	assert_false(_input.is_use_consumable_just_pressed(), "a press while blocked is not kept")
+	_input.press_use_consumable()
+	assert_true(_input.is_use_consumable_just_pressed(), "a press while free counts")
+	assert_false(_input.is_use_consumable_just_pressed(), "once")
+
+
+func test_r_018_13_pending_press_dropped_when_blocked_before_poll() -> void:
+	_input.press_use_consumable()
+	_input.press_sonar_pulse()
+	_input.set_input_blocked(true, PlayerInput.REASON_TRAVEL)
+	assert_false(_input.is_use_consumable_just_pressed(), "blocked at the poll: nothing")
+	assert_false(_input.is_sonar_pulse_just_pressed(), "blocked at the poll: nothing")
+	_input.set_input_blocked(false, PlayerInput.REASON_TRAVEL)
+	assert_false(_input.is_use_consumable_just_pressed(), "the press was consumed")
+	assert_false(_input.is_sonar_pulse_just_pressed(), "the press was consumed")

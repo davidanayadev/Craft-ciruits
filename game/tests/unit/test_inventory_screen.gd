@@ -542,8 +542,8 @@ func _slot_button(slot_name: String) -> Button:
 	return _equipment_panel().get_node("%" + slot_name + "Button") as Button
 
 
-func _slot_bar(slot_name: String) -> ProgressBar:
-	return _equipment_panel().get_node("%" + slot_name + "Bar") as ProgressBar
+func _slot_bar(slot_name: String) -> DurabilityBar:
+	return _equipment_panel().get_node("%" + slot_name + "Bar") as DurabilityBar
 
 
 func _equip_button() -> Button:
@@ -599,12 +599,12 @@ func test_r_015_32_bar_color_follows_band() -> void:
 	var panel: EquipmentPanel = _equipment_panel()
 	assert_eq(panel.get_band(PieceData.SlotType.LEGS), DurabilityDisplayData.Band.GREEN, "new legs: green")
 	var fill: StyleBoxFlat = _slot_bar("Legs").get_theme_stylebox(&"fill") as StyleBoxFlat
-	assert_eq(fill.bg_color, panel.band_colors[DurabilityDisplayData.Band.GREEN], "painted green")
+	assert_eq(fill.bg_color, _slot_bar("Legs").band_colors[DurabilityDisplayData.Band.GREEN], "painted green")
 	for i: int in 10:
 		_robot.receive_hit(0.0, null)
 	assert_eq(panel.get_band(PieceData.SlotType.LEGS), DurabilityDisplayData.Band.YELLOW, "50: yellow")
 	fill = _slot_bar("Legs").get_theme_stylebox(&"fill") as StyleBoxFlat
-	assert_eq(fill.bg_color, panel.band_colors[DurabilityDisplayData.Band.YELLOW], "painted yellow")
+	assert_eq(fill.bg_color, _slot_bar("Legs").band_colors[DurabilityDisplayData.Band.YELLOW], "painted yellow")
 	for i: int in 5:
 		_robot.receive_hit(0.0, null)
 	assert_eq(panel.get_band(PieceData.SlotType.LEGS), DurabilityDisplayData.Band.RED, "25: red")

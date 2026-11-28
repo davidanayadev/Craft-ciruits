@@ -13,8 +13,11 @@ extends CanvasLayer
 ## Spec 014: it shows the chassis level next to the XP (R-014-19), and "Level
 ## up" adds the XP the player lacks for the next threshold of its table, through
 ## the real add_xp path (R-014-20), to check the high levels by hand.
-## Everything sits in one list behind a button in the top-right corner, closed
-## at start: on a phone the open overlay covered the screens (spec 015 test).
+## Everything sits in one list, closed at start: on a phone the open overlay
+## covered the screens (spec 015 test). Spec 018: it has no button of its own;
+## the list shows only while the game menu is open (set_menu_open, wired by
+## GameMenuFlow) and only in debug builds: in a release build it is hidden and
+## inert (apply_build, R-018-33).
 
 ## "New world" was pressed.
 signal new_world_requested
@@ -30,21 +33,35 @@ const HOLD_FILL_BASE := &"fill_base"
 @onready var _fill_base_button: Button = %FillBaseButton
 @onready var _seed_label: Label = %SeedLabel
 @onready var _new_world_button: Button = %NewWorldButton
-@onready var _menu_toggle: Button = %MenuToggle
 @onready var _menu: Control = %Menu
 
 var _player: Robot = null
 var _structures: BaseStructures = null
+var _is_debug: bool = false
 
 
 func _ready() -> void:
-	visible = OS.is_debug_build()
-	if not visible:
-		_refresh.stop()
+	apply_build(OS.is_debug_build())
 	_fill_base_button.pressed.connect(fill_base)
 	_level_up_button.pressed.connect(level_up_player)
 	_new_world_button.pressed.connect(_on_new_world_button_pressed)
-	_menu_toggle.toggled.connect(_on_menu_toggled)
+
+
+## Debug build: shown and refreshing; release: hidden, not refreshing, and the
+## list never opens (R-018-33). _ready() calls it with OS.is_debug_build().
+func apply_build(is_debug: bool) -> void:
+	_is_debug = is_debug
+	visible = is_debug
+	_menu.visible = false
+	if is_debug:
+		_refresh.start()
+	else:
+		_refresh.stop()
+
+
+## The list shows while the game menu is open; nothing in a release build.
+func set_menu_open(open: bool) -> void:
+	_menu.visible = open and _is_debug
 
 
 ## Shows the XP and the chassis level of the given player and follows their changes.
@@ -109,10 +126,6 @@ func _first_structure_recipe() -> RecipeData:
 
 func _on_refresh_timeout() -> void:
 	_fps_label.text = "FPS: %d" % Engine.get_frames_per_second()
-
-
-func _on_menu_toggled(open: bool) -> void:
-	_menu.visible = open
 
 
 func _on_new_world_button_pressed() -> void:

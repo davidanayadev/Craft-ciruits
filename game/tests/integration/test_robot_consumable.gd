@@ -6,6 +6,9 @@ extends GutTest
 ## use_refused and nothing changes) and R-012-25 (the use_consumable action and
 ## the request path of the "Use" button). Points come from the .tres, never a
 ## literal.
+## Spec 018: the HUD consumables button presses through PlayerInput and reaches
+## the same request as Q, with its refusals, and nothing while blocked (R-018-11,
+## R-018-13).
 
 const ROBOT_SCENE := preload("res://scenes/entities/robot.tscn")
 const BATTERY_ID := &"portable_battery"
@@ -214,3 +217,34 @@ func test_r_012_25_action_ignored_while_blocked() -> void:
 	Input.action_release(&"use_consumable")
 	await wait_physics_frames(2)
 	assert_eq(_quantity(1), 5, "a blocked robot uses nothing")
+
+
+func test_r_018_11_hud_button_uses_first_consumable() -> void:
+	_fill_inventory()
+	_robot.battery.consume(DRAINED)
+	var before: float = _robot.battery.get_current()
+	_robot.player_input.press_use_consumable()
+	_robot._physics_process(0.0)
+	assert_eq(_quantity(1), 4, "the first consumable slot loses one, as with Q")
+	assert_almost_eq(_robot.battery.get_current(), before + _points, TOLERANCE, "its points reach the battery")
+
+
+func test_r_018_11_hud_button_refusal_same_as_action() -> void:
+	_robot.battery.consume(DRAINED)
+	watch_signals(_robot)
+	_robot.player_input.press_use_consumable()
+	_robot._physics_process(0.0)
+	assert_signal_emitted_with_parameters(
+		_robot, "use_refused", [ConsumableRules.ERR_NO_PORTABLE_BATTERY]
+	)
+
+
+func test_r_018_13_hud_button_blocked_uses_nothing() -> void:
+	_fill_inventory()
+	_robot.battery.consume(DRAINED)
+	_robot.player_input.set_input_blocked(true, PlayerInput.REASON_DEATH)
+	_robot.player_input.press_use_consumable()
+	_robot._physics_process(0.0)
+	_robot.player_input.set_input_blocked(false, PlayerInput.REASON_DEATH)
+	_robot._physics_process(0.0)
+	assert_eq(_quantity(1), 5, "a press while blocked uses nothing, then or later")

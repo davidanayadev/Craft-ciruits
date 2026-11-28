@@ -12,3 +12,10 @@ without a row here cannot ship (MVP budget: free CC0/CC assets only).
 | `textures/icons/items/basic_legs.svg` | Own work (placeholder made for spec 011) | CC0 1.0 |
 | `textures/icons/items/basic_core.svg` | Own work (placeholder made for spec 011) | CC0 1.0 |
 | `textures/icons/items/portable_battery.svg` | Own work (placeholder made for spec 012) | CC0 1.0 |
+| `textures/icons/hud/attack.svg` | Own work (HUD icon made for spec 018) | CC0 1.0 |
+| `textures/icons/hud/consumable.svg` | Own work (HUD icon made for spec 018) | CC0 1.0 |
+| `textures/icons/hud/storage.svg` | Own work (HUD icon made for spec 018) | CC0 1.0 |
+| `textures/icons/hud/menu.svg` | Own work (HUD icon made for spec 018) | CC0 1.0 |
+| `textures/icons/hud/slot_arms.svg` | Own work (HUD icon made for spec 018) | CC0 1.0 |
+| `textures/icons/hud/slot_legs.svg` | Own work (HUD icon made for spec 018) | CC0 1.0 |
+| `textures/icons/hud/slot_core.svg` | Own work (HUD icon made for spec 018) | CC0 1.0 |

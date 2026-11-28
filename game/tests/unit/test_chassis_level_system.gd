@@ -94,3 +94,32 @@ func test_r_014_20_xp_to_next_level_invalid_input_reports_error() -> void:
 	assert_push_error("ChassisLevelSystem")
 	assert_eq(ChassisLevelSystem.xp_to_next_level(5, _new_levels([10, 20], [5, 6])), 0, "invalid table")
 	assert_push_error("ChassisLevelSystem")
+
+
+func test_r_018_10_level_progress_between_thresholds() -> void:
+	var levels: ChassisLevelData = _new_levels([0, 10, 30], [5, 6, 7])
+	assert_eq(ChassisLevelSystem.level_progress(0, 1, levels), 0.0, "at the threshold of level 1")
+	assert_eq(ChassisLevelSystem.level_progress(5, 1, levels), 0.5, "halfway to level 2")
+	assert_eq(ChassisLevelSystem.level_progress(20, 2, levels), 0.5, "halfway from 10 to 30")
+
+
+func test_r_018_10_level_progress_last_level_is_full() -> void:
+	var levels: ChassisLevelData = _new_levels([0, 10, 30], [5, 6, 7])
+	assert_eq(ChassisLevelSystem.level_progress(30, 3, levels), 1.0, "last level at its threshold")
+	assert_eq(ChassisLevelSystem.level_progress(9999, 3, levels), 1.0, "last level above it")
+
+
+func test_r_018_10_level_progress_below_saved_level_threshold_is_zero() -> void:
+	# The level never goes down (R-014-11), so the total can sit below its threshold.
+	var levels: ChassisLevelData = _new_levels([0, 10, 30], [5, 6, 7])
+	assert_eq(ChassisLevelSystem.level_progress(3, 2, levels), 0.0, "clamped to 0")
+
+
+func test_r_018_10_level_progress_invalid_input_reports_error() -> void:
+	var levels: ChassisLevelData = _new_levels([0, 10, 30], [5, 6, 7])
+	assert_eq(ChassisLevelSystem.level_progress(-1, 1, levels), 0.0, "negative XP")
+	assert_push_error("negative")
+	assert_eq(ChassisLevelSystem.level_progress(5, 1, null), 0.0, "no table")
+	assert_push_error("table")
+	assert_eq(ChassisLevelSystem.level_progress(5, 4, levels), 0.0, "level outside the table")
+	assert_push_error("level 4")

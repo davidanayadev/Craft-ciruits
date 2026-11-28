@@ -1,0 +1,12 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scenes/ui/durability_bar.gd" id="1_bar"]
+[ext_resource type="Resource" path="res://resources/config/durability_display.tres" id="2_display"]
+
+[node name="DurabilityBar" type="ProgressBar"]
+custom_minimum_size = Vector2(0, 14)
+mouse_filter = 2
+show_percentage = false
+script = ExtResource("1_bar")
+display = ExtResource("2_display")
+band_colors = Array[Color]([Color(0.3, 0.8, 0.35, 1), Color(0.95, 0.8, 0.2, 1), Color(0.9, 0.25, 0.2, 1)])

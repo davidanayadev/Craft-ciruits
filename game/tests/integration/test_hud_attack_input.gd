@@ -6,6 +6,8 @@ extends GutTest
 ## Mouse positions go in window coordinates (plan 007 §5.1, point 3).
 ## Spec 009: the game starts by travelling to the base; the tests wait for it,
 ## since the input is blocked while a travel runs.
+## Spec 018: a click on the consumables button, the sonar or the menu button "•••"
+## is no attack and does not move the robot (R-018-14, R-018-20, R-018-23).
 
 const MAIN_SCENE := preload("res://scenes/main.tscn")
 ## Frames for a parsed event to reach the GUI and the next physics step.
@@ -92,3 +94,37 @@ func test_r_007_15_click_on_attack_button_swings_once() -> void:
 	await _click(_centre_of(attack), false)
 	assert_signal_emitted_with_parameters(_hud, "attack_held_changed", [false])
 	assert_signal_emit_count(_robot.melee, "swing_started", 1, "one swing: from the button, not also from the click")
+
+
+func test_r_018_14_consumable_button_not_an_attack_nor_move() -> void:
+	var button: Button = _hud.get_node("%ConsumablesButton") as Button
+	var start: Vector3 = _robot.global_position
+	watch_signals(_hud)
+	await _click(_centre_of(button), true)
+	await _click(_centre_of(button), false)
+	assert_signal_emit_count(_hud, "consumable_pressed", 1, "the button got the click")
+	assert_signal_not_emitted(_robot.melee, "swing_started", "no swing")
+	var moved: float = Vector2(_robot.global_position.x - start.x, _robot.global_position.z - start.z).length()
+	assert_lt(moved, 0.01, "the robot did not move")
+
+
+func test_r_018_20_sonar_tap_not_attack_move_nor_joystick() -> void:
+	var sonar: Control = _hud.get_node("%Sonar") as Control
+	var start: Vector3 = _robot.global_position
+	watch_signals(_robot.sonar)
+	await _click(_centre_of(sonar), true)
+	await _click(_centre_of(sonar), false)
+	assert_signal_emit_count(_robot.sonar, "pulsed", 1, "one pulse from the tap")
+	assert_signal_not_emitted(_robot.melee, "swing_started", "no swing")
+	var moved: float = Vector2(_robot.global_position.x - start.x, _robot.global_position.z - start.z).length()
+	assert_lt(moved, 0.01, "the robot did not move")
+
+
+func test_r_018_23_menu_press_not_an_attack() -> void:
+	var button: Button = _hud.get_node("%GameMenuButton") as Button
+	var ui_manager: UIManager = _main.get_node("%UIManager") as UIManager
+	await _click(_centre_of(button), true)
+	await _click(_centre_of(button), false)
+	assert_true(ui_manager.is_open(GameMenuScreen.SCREEN_ID), "the game menu opened")
+	assert_signal_not_emitted(_robot.melee, "swing_started", "no swing")
+	ui_manager.close_all()

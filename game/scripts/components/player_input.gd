@@ -10,6 +10,9 @@ extends Node
 ## before the GUI gets the event, so a click on a HUD button would count as an
 ## attack (R-007-15). It is taken from unhandled events and from the HUD attack
 ## button instead.
+## Spec 018: the HUD sonar and consumables buttons press through here, so they
+## reach the robot by the same path as their actions (R-018-11, R-018-16); a
+## press while blocked is not kept (R-018-13, R-018-17).
 
 ## "Any reason active" went from false to true or back. Only on that change.
 signal blocked_changed(blocked: bool)
@@ -27,6 +30,9 @@ var _attack_button_held: bool = false
 ## A press since the last poll_attack(), so a tap shorter than a physics step
 ## is not lost.
 var _attack_press_pending: bool = false
+## A HUD sonar or consumables press since the last poll of that action.
+var _sonar_press_pending: bool = false
+var _consumable_press_pending: bool = false
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -61,9 +67,37 @@ func is_interact_just_pressed() -> bool:
 
 
 ## True only on the physics frame the use_consumable action goes down (Q, spec
-## 012, R-012-25); false while blocked.
+## 012, R-012-25) or after a HUD consumables press (R-018-11); the call clears
+## that press. False while blocked (R-018-13).
 func is_use_consumable_just_pressed() -> bool:
-	return not is_input_blocked() and Input.is_action_just_pressed(&"use_consumable")
+	var pressed: bool = _consumable_press_pending
+	_consumable_press_pending = false
+	if is_input_blocked():
+		return false
+	return pressed or Input.is_action_just_pressed(&"use_consumable")
+
+
+## True only on the physics frame the sonar_pulse action goes down (R on PC) or
+## after a HUD sonar press (R-018-16); the call clears that press. False while
+## blocked (R-018-17).
+func is_sonar_pulse_just_pressed() -> bool:
+	var pressed: bool = _sonar_press_pending
+	_sonar_press_pending = false
+	if is_input_blocked():
+		return false
+	return pressed or Input.is_action_just_pressed(&"sonar_pulse")
+
+
+## The HUD sonar was tapped; ignored while blocked (R-018-17).
+func press_sonar_pulse() -> void:
+	if not is_input_blocked():
+		_sonar_press_pending = true
+
+
+## The HUD consumables button was pressed; ignored while blocked (R-018-13).
+func press_use_consumable() -> void:
+	if not is_input_blocked():
+		_consumable_press_pending = true
 
 
 ## True while the attack is held (action or HUD button) or if it was pressed

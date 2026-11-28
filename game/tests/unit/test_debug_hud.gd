@@ -8,8 +8,9 @@ extends GutTest
 ## Spec 014: it shows the chassis level next to the XP and follows
 ## level_changed (R-014-19); "Level up" adds the XP missing for the next
 ## threshold of the table, and nothing at the last level (R-014-20).
-## After the phone test of spec 015: everything sits in one list behind a "•••"
-## button in the top-right corner, closed at start, so it covers no screen.
+## After the phone test of spec 015: everything sits in one list, closed at
+## start, so it covers no screen. Spec 018: the list has no button of its own;
+## it shows while the game menu is open, and never in a release build (R-018-33).
 
 const DEBUG_HUD_SCENE := preload("res://scenes/ui/debug_hud.tscn")
 const ROBOT_SCENE := preload("res://scenes/entities/robot.tscn")
@@ -59,32 +60,33 @@ func _menu() -> Control:
 	return _debug_hud.get_node("%Menu") as Control
 
 
-func _menu_toggle() -> Button:
-	return _debug_hud.get_node("%MenuToggle") as Button
-
-
-func test_r_007_22_data_closed_behind_menu_button() -> void:
-	assert_not_null(_menu_toggle(), "%MenuToggle exists")
+func test_r_018_33_list_only_with_menu_open() -> void:
 	assert_not_null(_menu(), "%Menu exists")
-	if _menu_toggle() == null or _menu() == null:
+	if _menu() == null:
 		return
-	assert_true(_menu_toggle().visible, "the button shows")
-	assert_eq(_menu_toggle().anchor_left, 1.0, "in the right edge")
-	assert_eq(_menu_toggle().anchor_top, 0.0, "at the top")
-	assert_eq(_menu_toggle().auto_translate_mode, Node.AUTO_TRANSLATE_MODE_DISABLED, "debug text, not translated")
+	assert_null(_debug_hud.get_node_or_null("%MenuToggle"), "no button of its own (R-018-23 owns the menu)")
 	assert_false(_menu().visible, "the data starts closed")
 	for unique: String in ["%FpsLabel", "%XpLabel", "%LevelLabel", "%LevelUpButton", "%FillBaseButton", "%SeedLabel", "%NewWorldButton"]:
 		assert_true(_menu().is_ancestor_of(_debug_hud.get_node(unique)), "%s is in the menu" % unique)
+		var control: Control = _debug_hud.get_node(unique) as Control
+		if control is Button:
+			assert_eq(control.auto_translate_mode, Node.AUTO_TRANSLATE_MODE_DISABLED, "%s: debug text" % unique)
 
 
-func test_r_007_22_menu_button_toggles_data() -> void:
-	if _menu_toggle() == null or _menu() == null:
-		fail_test("no menu")
-		return
-	_menu_toggle().button_pressed = true
-	assert_true(_menu().visible, "pressing opens it")
-	_menu_toggle().button_pressed = false
-	assert_false(_menu().visible, "pressing again closes it")
+func test_r_018_33_set_menu_open_toggles_data() -> void:
+	_debug_hud.apply_build(true)
+	_debug_hud.set_menu_open(true)
+	assert_true(_menu().visible, "the list shows with the game menu")
+	_debug_hud.set_menu_open(false)
+	assert_false(_menu().visible, "and hides when it closes")
+
+
+func test_r_018_33_release_build_has_no_tools() -> void:
+	_debug_hud.apply_build(false)
+	assert_false(_debug_hud.visible, "hidden in a release build")
+	assert_true((_debug_hud.get_node("%Refresh") as Timer).is_stopped(), "not refreshing")
+	_debug_hud.set_menu_open(true)
+	assert_false(_menu().visible, "the game menu never shows it")
 
 
 func test_r_009_22_fill_base_places_on_every_free_cell() -> void:

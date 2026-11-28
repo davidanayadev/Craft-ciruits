@@ -1,12 +1,10 @@
 [gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scenes/ui/equipment_panel.gd" id="1_panel"]
-[ext_resource type="Resource" path="res://resources/config/durability_display.tres" id="2_display"]
+[ext_resource type="PackedScene" path="res://scenes/ui/durability_bar.tscn" id="2_bar"]
 
 [node name="EquipmentPanel" type="PanelContainer"]
 script = ExtResource("1_panel")
-display = ExtResource("2_display")
-band_colors = Array[Color]([Color(0.3, 0.8, 0.35, 1), Color(0.95, 0.8, 0.2, 1), Color(0.9, 0.25, 0.2, 1)])
 
 [node name="Margin" type="MarginContainer" parent="."]
 layout_mode = 2
@@ -49,13 +47,10 @@ toggle_mode = true
 alignment = 0
 expand_icon = true
 
-[node name="ArmsBar" type="ProgressBar" parent="Margin/Content/Columns/Slots"]
+[node name="ArmsBar" parent="Margin/Content/Columns/Slots" instance=ExtResource("2_bar")]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(0, 14)
 layout_mode = 2
-mouse_filter = 2
-show_percentage = false
 
 [node name="LegsTitle" type="Label" parent="Margin/Content/Columns/Slots"]
 unique_name_in_owner = true
@@ -72,13 +67,10 @@ toggle_mode = true
 alignment = 0
 expand_icon = true
 
-[node name="LegsBar" type="ProgressBar" parent="Margin/Content/Columns/Slots"]
+[node name="LegsBar" parent="Margin/Content/Columns/Slots" instance=ExtResource("2_bar")]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(0, 14)
 layout_mode = 2
-mouse_filter = 2
-show_percentage = false
 
 [node name="CoreTitle" type="Label" parent="Margin/Content/Columns/Slots"]
 unique_name_in_owner = true
@@ -95,13 +87,10 @@ toggle_mode = true
 alignment = 0
 expand_icon = true
 
-[node name="CoreBar" type="ProgressBar" parent="Margin/Content/Columns/Slots"]
+[node name="CoreBar" parent="Margin/Content/Columns/Slots" instance=ExtResource("2_bar")]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(0, 14)
 layout_mode = 2
-mouse_filter = 2
-show_percentage = false
 
 [node name="StatsList" type="VBoxContainer" parent="Margin/Content/Columns"]
 unique_name_in_owner = true

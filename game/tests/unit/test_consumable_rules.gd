@@ -115,3 +115,14 @@ func test_r_012_25_first_consumable_slot_none() -> void:
 	assert_eq(ConsumableRules.first_consumable_slot(slots), ConsumableRules.NO_SLOT, "no consumable")
 	var empty: Array[ItemStack] = []
 	assert_eq(ConsumableRules.first_consumable_slot(empty), ConsumableRules.NO_SLOT, "no slots")
+
+
+func test_r_018_12_count_consumables() -> void:
+	var slots: Array[ItemStack] = [
+		ItemStack.new(_consumable(), 2), null, ItemStack.new(_material(), 7), ItemStack.new(_consumable(), 3)
+	]
+	assert_eq(ConsumableRules.count_consumables(slots), 5, "sum of the consumable stacks")
+	var none: Array[ItemStack] = [null, ItemStack.new(_material(), 3)]
+	assert_eq(ConsumableRules.count_consumables(none), 0, "no consumables")
+	var empty: Array[ItemStack] = []
+	assert_eq(ConsumableRules.count_consumables(empty), 0, "no slots")

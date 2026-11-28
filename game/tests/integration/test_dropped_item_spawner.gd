@@ -12,6 +12,7 @@ extends GutTest
 ## and expires with what is left (R-015-48), is released empty only on request
 ## (R-015-50), is not created for nothing (R-015-51) and saves its slot count
 ## (R-015-55).
+## Spec 018: every expiry check tells each item the time it has left (R-018-36).
 
 const DROPPED_ITEM_SCENE := preload("res://scenes/entities/dropped_item.tscn")
 const CONFIG_PATH := "res://resources/config/dropped_items.tres"
@@ -1024,3 +1025,21 @@ func test_r_017_37_own_drops_are_not_loot() -> void:
 	assert_true(_spawner.drop_from_slot(player, 0, 1, Vector3.ZERO).ok, "thrown")
 	var thrown: DroppedItem = _spawner.get_items().back()
 	assert_eq(_marks_of(thrown), 0, "a thrown stack holds no loot")
+
+
+func _time_left_text(item: DroppedItem) -> String:
+	return (item.get_node("%TimeLeft") as Label3D).text
+
+
+func test_r_018_36_countdown_each_check() -> void:
+	var item: DroppedItem = _spawner.drop_inventory(_source_with_loot(), Vector3.ZERO)
+	var lifetime: int = _config.lifetime_s
+	var key: StringName = DroppedItem.TIME_LEFT_KEY
+	assert_eq(_time_left_text(item), tr(key) % [lifetime / 60, lifetime % 60], "the whole life when it falls")
+	_spawner.discard_expired(START_TIME + 61)
+	var left: int = lifetime - 61
+	assert_eq(_time_left_text(item), tr(key) % [left / 60, left % 60], "one check later")
+	_clock.now = START_TIME + 125
+	_spawner.discard_expired_now()
+	left = lifetime - 125
+	assert_eq(_time_left_text(item), tr(key) % [left / 60, left % 60], "with the time service")

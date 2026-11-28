@@ -14,6 +14,11 @@ extends GutTest
 ## travel or a death blocks the robot (R-009-07).
 ## Spec 012: use_refused shows its notice (R-012-24); show_notice with arguments
 ## shows tr(key) % args (D18, R-012-18).
+## Spec 018: the layout of R-018-01 under a SafeArea, icons with translated
+## accessibility names (R-018-06), piece indicators (R-018-08, R-018-09), level
+## and progress (R-018-10), the consumables button (R-018-12), the sonar view
+## (R-018-15), and the notice list with its badge fed by the robot's facts
+## (R-018-25 to R-018-30); the short message keeps its own sources (R-018-34).
 
 const HUD_SCENE := preload("res://scenes/ui/hud.tscn")
 const ROBOT_SCENE := preload("res://scenes/entities/robot.tscn")
@@ -227,10 +232,8 @@ func test_r_005_27_interact_button_hidden_while_modal() -> void:
 
 
 func test_r_005_30_storage_button_key_translated() -> void:
-	assert_eq(_storage_button.text, String(STORAGE_KEY), "the button text is a translation key")
-	assert_ne(
-		_storage_button.auto_translate_mode, Node.AUTO_TRANSLATE_MODE_DISABLED, "and it is translated"
-	)
+	# Spec 018 (R-018-06): an icon, with the key as its translated accessibility name.
+	assert_eq(_storage_button.accessibility_name, tr(STORAGE_KEY), "its name is the translated key")
 	for locale: String in SUPPORTED_LOCALES:
 		var translations: Array[Translation] = TranslationServer.find_translations(locale, true)
 		assert_eq(translations.size(), 1, "translation file loaded for '%s'" % locale)
@@ -272,9 +275,8 @@ func test_r_007_16_attack_button_bottom_right_without_focus() -> void:
 
 
 func test_r_007_16_attack_key_translated() -> void:
-	var button: AttackButton = _attack_button()
-	assert_eq(button.text, String(ATTACK_KEY), "the button text is a translation key")
-	assert_ne(button.auto_translate_mode, Node.AUTO_TRANSLATE_MODE_DISABLED, "and it is translated")
+	# Spec 018 (R-018-06): an icon, with the key as its translated accessibility name.
+	assert_eq(_attack_button().accessibility_name, tr(ATTACK_KEY), "its name is the translated key")
 	for locale: String in SUPPORTED_LOCALES:
 		var translations: Array[Translation] = TranslationServer.find_translations(locale, true)
 		assert_eq(translations.size(), 1, "translation file loaded for '%s'" % locale)
@@ -495,14 +497,16 @@ func _fill_is_low() -> bool:
 	return _bar.has_theme_stylebox_override(&"fill") and _bar.get_theme_stylebox(&"fill") == _hud.low_battery_fill
 
 
-func test_r_015_24_piece_broken_notice_names_piece() -> void:
+func test_r_018_27_piece_broken_to_list_not_short_message() -> void:
 	_hud.bind(_robot)
 	var legs: PieceData = _robot.equipment.get_piece(PieceData.SlotType.LEGS).item as PieceData
 	for i: int in ceili(float(legs.durability_max) / _robot.stats.get_stat(StatIds.DURABILITY_PER_HIT)):
 		_robot.receive_hit(0.0, null)
 	assert_null(_robot.equipment.get_piece(PieceData.SlotType.LEGS), "the legs broke")
-	assert_true(_message_label.visible, "the short message shows")
-	assert_eq(_message_label.text, tr(Hud.MSG_PIECE_BROKEN) % tr(legs.name_key), "naming the piece")
+	assert_false(_message_label.visible, "no short message (R-018-27 replaces R-015-24)")
+	var entry: NoticeEntry = _hud.get_notice_log().get_entries()[0]
+	assert_eq(entry.key, Hud.MSG_PIECE_BROKEN, "the 'piece broken' notice")
+	assert_eq(entry.args, [tr(legs.name_key)], "naming the piece, translated")
 
 
 func test_r_015_24_piece_broken_key_translated() -> void:
@@ -538,3 +542,239 @@ func test_r_015_43_follows_load_and_bonus() -> void:
 	assert_true(_fill_is_low(), "a larger maximum raises the threshold above the charge")
 	_robot.battery.add(20.0)
 	assert_false(_fill_is_low(), "a portable battery takes it back above")
+
+
+# --- Spec 018 ---------------------------------------------------------------
+
+const PANEL_SCENE := preload("res://scenes/ui/equipment_panel.tscn")
+const HUD_ICONS_DIR := "res://assets/textures/icons/hud/"
+const CREDITS_PATH := "res://assets/CREDITS.md"
+const PORTABLE_BATTERY_ID := &"portable_battery"
+const NEW_KEYS: Array[StringName] = [
+	&"HUD_LEVEL", &"HUD_CONSUMABLES", &"HUD_MENU", &"HUD_SONAR", &"NOTICE_BATTERY_LOW",
+	&"NOTICE_LEVEL_UP", &"NOTICE_ENGRAM_LEARNED", &"NOTICE_CORE_SLOT_OPENED", &"GAME_MENU_TITLE",
+	&"GAME_MENU_NOTICES", &"GAME_MENU_NO_NOTICES", &"DROPPED_TIME_LEFT",
+]
+
+
+func _notice_keys() -> Array[StringName]:
+	var keys: Array[StringName] = []
+	for entry: NoticeEntry in _hud.get_notice_log().get_entries():
+		keys.append(entry.key)
+	return keys
+
+
+func _indicator(slot_name: String) -> PieceIndicator:
+	return _hud.get_node("%" + slot_name + "Indicator") as PieceIndicator
+
+
+func _consumables_button() -> Button:
+	return _hud.get_node("%ConsumablesButton") as Button
+
+
+func _count_text() -> String:
+	return (_hud.get_node("%ConsumablesCount") as Label).text
+
+
+func test_r_018_03_no_crouch_button() -> void:
+	assert_false(InputMap.has_action(&"crouch"), "no crouch action")
+	for node: Node in _hud.find_children("*", "BaseButton", true, false):
+		assert_false(String(node.name).to_lower().contains("crouch"), "%s is no crouch button" % node.name)
+
+
+func test_r_018_04_hud_does_not_poll() -> void:
+	_hud.bind(_robot)
+	assert_false(_hud.is_processing(), "the HUD has no _process")
+	assert_false((_hud.get_node("%Sonar") as SonarView).is_processing(), "the sonar is idle")
+
+
+func test_r_018_06_icon_buttons_have_icon_and_no_text() -> void:
+	for node_name: String in ["GameMenuButton", "AttackButton", "ConsumablesButton", "StorageButton"]:
+		var button: Button = _hud.get_node("%" + node_name) as Button
+		assert_not_null(button.icon, "%s has an icon" % node_name)
+		assert_eq(button.text, "", "%s has no text label" % node_name)
+		assert_eq(button.focus_mode, Control.FOCUS_NONE, "%s never takes focus" % node_name)
+	for node_name: StringName in Hud.ACCESSIBILITY_KEYS:
+		var control: Control = _hud.get_node("%" + String(node_name)) as Control
+		assert_eq(
+			control.accessibility_name, tr(Hud.ACCESSIBILITY_KEYS[node_name]),
+			"%s is named by its translated key" % node_name
+		)
+
+
+func test_r_018_06_interact_and_edit_keep_text() -> void:
+	_hud.bind(_robot)
+	_robot.interactor.target_changed.emit(_new_target(&"PROMPT_OPEN"))
+	assert_eq(_interact_button.text, "PROMPT_OPEN", "the target prompt key")
+	assert_eq((_hud.get_node("%EditBaseButton") as Button).text, "HUD_EDIT_BASE", "its key")
+
+
+func test_r_018_06_icons_credited() -> void:
+	var credits: String = FileAccess.get_file_as_string(CREDITS_PATH)
+	var files: PackedStringArray = DirAccess.get_files_at(HUD_ICONS_DIR)
+	var svgs: int = 0
+	for file: String in files:
+		if not file.ends_with(".svg"):
+			continue
+		svgs += 1
+		assert_true(credits.contains("textures/icons/hud/%s" % file), "%s has a row in CREDITS.md" % file)
+	assert_gt(svgs, 0, "the HUD icons exist")
+
+
+func test_r_018_08_three_indicators_same_rule_as_panel() -> void:
+	var panel: EquipmentPanel = PANEL_SCENE.instantiate() as EquipmentPanel
+	add_child_autofree(panel)
+	var panel_bar: DurabilityBar = panel.get_node("%ArmsBar") as DurabilityBar
+	for slot_name: String in ["Arms", "Legs", "Core"]:
+		var bar: DurabilityBar = _indicator(slot_name).get_bar()
+		assert_eq(bar.display, panel_bar.display, "%s: the same DurabilityDisplayData" % slot_name)
+		assert_eq(bar.band_colors, panel_bar.band_colors, "%s: the same colours" % slot_name)
+		var script: Script = bar.get_script()
+		var panel_script: Script = panel_bar.get_script()
+		assert_eq(script, panel_script, "%s: the same bar" % slot_name)
+
+
+func test_r_018_09_current_equipment_at_bind() -> void:
+	_hud.bind(_robot)
+	assert_true(_indicator("Arms").is_empty(), "a new robot has no arms")
+	assert_false(_indicator("Legs").is_empty(), "it has its legs")
+	assert_false(_indicator("Core").is_empty(), "and its Core")
+
+
+func test_r_018_09_indicators_follow_equipment_and_durability() -> void:
+	_hud.bind(_robot)
+	var legs: ItemStack = _robot.equipment.get_piece(PieceData.SlotType.LEGS)
+	_robot.receive_hit(0.0, null)
+	var bar: DurabilityBar = _indicator("Legs").get_bar()
+	var worn: int = _robot.equipment.get_piece(PieceData.SlotType.LEGS).durability
+	assert_eq(bar.value, float(worn), "the wear shows")
+	assert_lt(bar.value, float((legs.item as PieceData).durability_max), "below the maximum")
+	assert_true(_robot.unequip(PieceData.SlotType.LEGS).ok, "the legs come off")
+	assert_true(_indicator("Legs").is_empty(), "the slot shows empty")
+
+
+func test_r_018_10_level_and_progress_follow_signals() -> void:
+	_hud.bind(_robot)
+	var level_label: Label = _hud.get_node("%LevelLabel") as Label
+	var level_bar: ProgressBar = _hud.get_node("%LevelBar") as ProgressBar
+	assert_eq(level_label.text, tr(Hud.HUD_LEVEL) % 1, "level 1 at the start")
+	assert_eq(level_bar.value, 0.0, "no progress")
+	var next: int = _robot.chassis_levels.get_xp_required(2)
+	_robot.experience.add_xp(next / 2)
+	assert_almost_eq(level_bar.value, 0.5, 0.05, "half way to level 2")
+	_robot.experience.add_xp(next)
+	assert_eq(level_label.text, tr(Hud.HUD_LEVEL) % _robot.experience.get_level(), "the new level")
+	var expected: float = ChassisLevelSystem.level_progress(
+		_robot.experience.get_total(), _robot.experience.get_level(), _robot.chassis_levels
+	)
+	assert_almost_eq(level_bar.value, expected, 0.0001, "the progress of the new level")
+
+
+func test_r_018_10_last_level_full() -> void:
+	_hud.bind(_robot)
+	var last: int = _robot.chassis_levels.get_level_count()
+	_robot.experience.add_xp(_robot.chassis_levels.get_xp_required(last) + 10)
+	assert_eq((_hud.get_node("%LevelBar") as ProgressBar).value, 1.0, "complete at the last level")
+
+
+func test_r_018_12_count_follows_inventory() -> void:
+	_hud.bind(_robot)
+	assert_eq(_count_text(), "0", "nothing at the start")
+	_robot.inventory.add(PORTABLE_BATTERY_ID, 3)
+	assert_eq(_count_text(), "3", "three batteries")
+	assert_eq(_consumables_button().modulate, Color.WHITE, "not dimmed")
+
+
+func test_r_018_12_dimmed_at_zero_and_still_emits() -> void:
+	_hud.bind(_robot)
+	var button: Button = _consumables_button()
+	assert_lt(button.modulate.a, 1.0, "dimmed with no consumable")
+	assert_false(button.disabled, "but still pressable, so the refusal shows")
+	watch_signals(_hud)
+	button.pressed.emit()
+	assert_signal_emit_count(_hud, "consumable_pressed", 1, "the press is reported")
+
+
+func test_r_018_25_badge_count_and_hidden_at_zero() -> void:
+	var badge: Label = _hud.get_node("%MenuBadge") as Label
+	assert_false(badge.visible, "no badge with no notices")
+	_hud.get_notice_log().add(&"A")
+	_hud.get_notice_log().add(&"B")
+	assert_true(badge.visible, "unread notices show the badge")
+	assert_eq(badge.text, "2", "with their number")
+	_hud.get_notice_log().mark_all_read()
+	assert_false(badge.visible, "hidden once read")
+
+
+func test_r_018_26_battery_low_adds_notice() -> void:
+	_hud.bind(_robot)
+	var threshold: float = _robot.battery.get_maximum() * _robot.battery.config.low_threshold_ratio
+	_robot.battery.consume(_robot.battery.get_current() - threshold + 0.5)
+	assert_eq(_notice_keys(), [Hud.NOTICE_BATTERY_LOW] as Array[StringName], "one battery low notice")
+	assert_false(_message_label.visible, "not as a short message")
+
+
+func test_r_018_28_one_level_notice_per_gain() -> void:
+	_hud.bind(_robot)
+	_robot.experience.add_xp(_robot.chassis_levels.get_xp_required(5))
+	assert_eq(_notice_keys().count(Hud.NOTICE_LEVEL_UP), 1, "crossing four levels is one level notice")
+	assert_eq(_hud.get_notice_log().get_entries()[0].args, [5], "with the new level")
+
+
+func test_r_018_28_level_above_its_rewards() -> void:
+	_hud.bind(_robot)
+	# Level 2 opens a Core slot and level 3 teaches a memory (BALANCE 6.1).
+	_robot.experience.add_xp(_robot.chassis_levels.get_xp_required(3))
+	var expected: Array[StringName] = [
+		Hud.NOTICE_LEVEL_UP, Hud.NOTICE_CORE_SLOT_OPENED, Hud.NOTICE_ENGRAM_LEARNED
+	]
+	assert_eq(_notice_keys(), expected, "newest first: the level above its slot and its memory")
+
+
+func test_r_018_29_one_notice_per_engram() -> void:
+	_hud.bind(_robot)
+	_robot.experience.add_xp(_robot.chassis_levels.get_xp_required(5))
+	var taught: int = 0
+	for level: int in range(2, 6):
+		if _robot.chassis_levels.get_engram(level) != null:
+			taught += 1
+	assert_gt(taught, 0, "the table teaches memories up to level 5")
+	assert_eq(_notice_keys().count(Hud.NOTICE_ENGRAM_LEARNED), taught, "one notice per memory")
+	for entry: NoticeEntry in _hud.get_notice_log().get_entries():
+		if entry.key == Hud.NOTICE_ENGRAM_LEARNED:
+			assert_eq(entry.args.size(), 1, "with the memory name")
+
+
+func test_r_018_30_core_slot_notice_from_table() -> void:
+	# A hand-made table: levels 2 and 3 both open a slot here.
+	var table: ChassisLevelData = _robot.chassis_levels.duplicate() as ChassisLevelData
+	var opens: Array[bool] = table.opens_core_slot.duplicate()
+	opens[1] = true
+	opens[2] = true
+	table.opens_core_slot = opens
+	_robot.chassis_levels = table
+	_hud.bind(_robot)
+	_robot.experience.add_xp(table.get_xp_required(3))
+	assert_eq(_notice_keys().count(Hud.NOTICE_CORE_SLOT_OPENED), 2, "one per slot of the table")
+
+
+func test_r_018_34_short_message_sources_unchanged() -> void:
+	_hud.bind(_robot)
+	var leftovers: Array[ItemStack] = []
+	_robot.inventory.overflowed.emit(leftovers)
+	assert_eq(_message_label.text, String(InventoryComponent.MSG_INVENTORY_FULL), "inventory full")
+	_robot.use_refused.emit(ConsumableRules.ERR_BATTERY_FULL)
+	assert_eq(_message_label.text, String(ConsumableRules.ERR_BATTERY_FULL), "a refusal")
+	EventBus.game_saved.emit(SaveManager.REASON_RECHARGED)
+	assert_eq(_message_label.text, String(Hud.MSG_GAME_SAVED), "game saved")
+	assert_eq(_hud.get_notice_log().get_entries().size(), 0, "none of them goes to the list")
+
+
+func test_r_018_35_new_keys_have_es_and_en() -> void:
+	for locale: String in SUPPORTED_LOCALES:
+		var translations: Array[Translation] = TranslationServer.find_translations(locale, true)
+		if translations.size() != 1:
+			fail_test("no translation file for %s" % locale)
+			continue
+		for key: StringName in NEW_KEYS:
+			assert_ne(translations[0].get_message(key), "", "%s has a text for %s" % [locale, key])

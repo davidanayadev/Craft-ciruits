@@ -1,4 +1,4 @@
-[gd_scene load_steps=26 format=3]
+[gd_scene load_steps=28 format=3]
 
 [ext_resource type="Script" path="res://scenes/entities/robot.gd" id="1_robot"]
 [ext_resource type="Script" path="res://scripts/components/player_input.gd" id="2_input"]
@@ -20,6 +20,8 @@
 [ext_resource type="Script" path="res://scripts/components/experience_component.gd" id="13_experience"]
 [ext_resource type="Script" path="res://scripts/components/engram_component.gd" id="21_engrams"]
 [ext_resource type="Resource" path="res://resources/progression/xp_rewards.tres" id="22_xp_rewards"]
+[ext_resource type="Script" path="res://scripts/components/sonar_component.gd" id="23_sonar"]
+[ext_resource type="Resource" path="res://resources/config/sonar.tres" id="24_sonar_config"]
 
 [sub_resource type="CapsuleShape3D" id="capsule_shape"]
 
@@ -110,6 +112,11 @@ script = ExtResource("10_melee")
 config = ExtResource("12_combat")
 hitbox_height_m = 2.0
 hitbox_center_y_m = 1.0
+
+[node name="Sonar" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("23_sonar")
+config = ExtResource("24_sonar_config")
 
 [node name="Location" type="Node" parent="." groups=["persistent"]]
 unique_name_in_owner = true

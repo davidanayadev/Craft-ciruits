@@ -23,33 +23,13 @@ content_margin_bottom = 6.0
 layer = 10
 script = ExtResource("1_hud")
 
-[node name="MenuToggle" type="Button" parent="."]
-unique_name_in_owner = true
-auto_translate_mode = 2
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -128.0
-offset_top = 24.0
-offset_right = -24.0
-offset_bottom = 104.0
-grow_horizontal = 0
-focus_mode = 0
-theme_override_font_sizes/font_size = 40
-toggle_mode = true
-text = "•••"
-
 [node name="Menu" type="PanelContainer" parent="."]
 unique_name_in_owner = true
 visible = false
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -544.0
-offset_top = 116.0
-offset_right = -24.0
-offset_bottom = 116.0
-grow_horizontal = 0
+offset_left = 768.0
+offset_top = 256.0
+offset_right = 1288.0
+offset_bottom = 256.0
 theme_override_styles/panel = SubResource("fps_panel")
 
 [node name="List" type="VBoxContainer" parent="Menu"]

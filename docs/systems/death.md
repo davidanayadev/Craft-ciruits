@@ -3,7 +3,7 @@
 > Al llegar la batería a 0 el robot suelta su inventario y sus brazos y piernas donde cae, la zona `FARM` se repone con
 > la visita siguiente y, tras una pantalla de transferencia, reaparece en la base con la batería llena y su Core. Lo caído
 > es un contenedor: "Interactuar" lo abre en la pantalla de contenedor; caduca y sobrevive a descargar la zona.
-> Specs: [008](../../specs/008-death-recovery/spec.md), [009](../../specs/009-base-placement-charging/spec.md), [010](../../specs/010-save-profile-world/spec.md), [011](../../specs/011-crafting-repair/spec.md), [015](../../specs/015-pieces-slots-degradation/spec.md) · Última actualización: spec 015
+> Specs: [008](../../specs/008-death-recovery/spec.md), [009](../../specs/009-base-placement-charging/spec.md), [010](../../specs/010-save-profile-world/spec.md), [011](../../specs/011-crafting-repair/spec.md), [015](../../specs/015-pieces-slots-degradation/spec.md), [018](../../specs/018-full-hud/spec.md) · Última actualización: spec 018 (cuenta atrás de los objetos caídos y sonar listo al reaparecer)
 
 ## Piezas
 
@@ -16,7 +16,7 @@
 | `DroppedItem` | Escena (`Node3D`) | `game/scenes/entities/dropped_item.gd`, `.tscn` | Contenedor en el suelo, con su `InventoryComponent` y su `InteractableComponent`; interactuar solo emite `opened` |
 | `DroppedItemSpawner` | Nodo (bajo `World`) | `game/scenes/entities/dropped_item_spawner.gd` | Crea, caduca y devuelve al pool los objetos caídos; reemite `item_opened` y emite `item_removed`; `release_if_empty` |
 | `DroppedItemFlow` | Nodo de `main.tscn` | `game/scenes/entities/dropped_item_flow.gd` | Abre la `ContainerScreen` (`Kind.DROPPED`) del objeto que abre el jugador local, lo libera al cerrarla si quedó vacío y la cierra si el objeto se va |
-| `DroppedItemRules` | Sistema puro | `game/scripts/systems/dropped_item_rules.gd` | Regla de caducidad (`is_expired`) |
+| `DroppedItemRules` | Sistema puro | `game/scripts/systems/dropped_item_rules.gd` | Regla de caducidad (`is_expired`) y `seconds_left` para la cuenta atrás |
 | `DroppedItemConfigData` / `dropped_items.tres` | Resource | `game/scripts/data/dropped_item_config_data.gd`, `resources/config/dropped_items.tres` | Vida de un objeto caído |
 | `ITimeService`, `LocalTimeService` | Servicio | `game/scripts/services/` | Contrato del reloj e implementación con el reloj del dispositivo |
 | `GameManager` | Autoload | `game/scripts/autoload/game_manager.gd` | Ruleset, contador de visitas por zona y `get_time_service()` |
@@ -49,7 +49,7 @@
    murió dentro de la base: la recarga). Al terminar el viaje, `Main._respawn_at` llama
    `DeathController.respawn(robot, base.get_spawn_position())`. El robot vuelve con los stats del equipo que le queda
    (con `normal.tres`: un brazo, sin piernas, su Core). Calcula la batería (máximo × `respawn_battery_ratio`),
-   llama `Robot.respawn_at` y emite `EventBus.player_respawned`; después quita los motivos `DEATH` y `TRAVEL`. Si
+   llama `Robot.respawn_at` (que también deja el sonar listo, [sonar.md](sonar.md)) y emite `EventBus.player_respawned`; después quita los motivos `DEATH` y `TRAVEL`. Si
    `respawn` devuelve `false` (robot vivo o sin ruleset: `push_error`), `Main` no reanuda `World`. Si el viaje
    falla o se rechaza, reaparece en el `SpawnPoint` de la zona que sigue cargada. Si la muerte coincide con un viaje
    en curso por una salida, espera a que termine y viaja a la base.
@@ -63,6 +63,10 @@
      si sigue siendo el mismo uso (`uid`) y está vacío. Abierta, no se libera aunque esté vacío.
    - Si el objeto sale con la pantalla abierta (caducidad, descarga de zona), `_release` lo saca de la lista, emite
      `item_removed` y el flujo cierra la pantalla con `UIManager.close(pantalla)`; lo ya movido al inventario se queda.
+7b. **Cuenta atrás** (spec 018). `DroppedItemRules.seconds_left(hora de caída, ahora, vida)` (puro, nunca baja de 0). En la misma
+   comprobación de caducidad de cada segundo, y al crear o restaurar un objeto, `DroppedItemSpawner._show_time_left` llama a
+   `DroppedItem.show_time_left(segundos)`, que pinta `DROPPED_TIME_LEFT` (minutos:segundos) en un `Label3D` `%TimeLeft` (billboard, sin
+   prueba de profundidad, sin traducción automática). Un objeto devuelto al pool borra el texto. Motivo: [plan 018 D22](../../specs/018-full-hud/plan.md).
 8. Los objetos caídos nacen de tres sitios, todos por `DroppedItemSpawner`: la muerte (`drop_inventory`), tirar
    desde la pantalla de inventario (`drop_from_slot`) y el material de un zombi (`drop_stacks`, ver
    [enemies.md](enemies.md) y [loot.md](loot.md)).
@@ -166,7 +170,7 @@ Cargar no emite señales.
   levanta el bloqueo de la muerte ([movement.md](movement.md)).
 - Salir por una salida y morir en el mismo paso de física suma dos visitas a la zona de origen (muerte y salida):
   aceptado en [plan 009 §5.3](../../specs/009-base-placement-charging/plan.md).
-- Un objeto puede verse hasta 1 s tras caducar (resolución del `Timer`). Sin cuenta atrás ni marcador (ACTION_PLAN 4.1).
+- Un objeto puede verse hasta 1 s tras caducar (resolución del `Timer`). La cuenta atrás se actualiza una vez por segundo con el mismo `Timer`, así que puede ir 1 s por detrás.
 - Morir justo en el punto de reaparición deja el objeto bajo el robot; se abre igual con "Interactuar".
 - R-008-45 (FPS en Android): la spec lo da por verificado a mano, pero [tasks.md](../../specs/008-death-recovery/tasks.md)
   (T-008-15) anota que no se registró dispositivo ni FPS mínimo.
@@ -184,12 +188,12 @@ Cargar no emite señales.
 | Archivo | Verifica |
 |---|---|
 | `tests/unit/test_ruleset_resources.gd` | `normal.tres`, configs contra BALANCE, sin comparaciones con el id |
-| `tests/unit/test_dropped_item_rules.gd` | Caducidad: límite exacto, tiempo negativo |
+| `tests/unit/test_dropped_item_rules.gd` | Caducidad: límite exacto, tiempo negativo; `seconds_left` |
 | `tests/unit/test_time_service.gd` | Contrato, reloj local, solo `local_time_service.gd` lee `Time` |
-| `tests/unit/test_dropped_item.gd` | Pilas, uid, interactuar abre y no coge, `reset`, JSON con `durability`, `uid` y `slot_count`, prompt "Abrir" ES/EN |
+| `tests/unit/test_dropped_item.gd` | Texto de la cuenta atrás (`show_time_left`, borrado en `reset`), pilas, uid, interactuar abre y no coge, `reset`, JSON con `durability`, `uid` y `slot_count`, prompt "Abrir" ES/EN |
 | `tests/integration/test_dropped_item_flow.gd` | Abre la pantalla con cabecera, coger todo / elegir / dejar, caducidad con la pantalla abierta, vacío se libera al cerrar |
 | `tests/unit/test_transfer_screen.gd` | Oculta hasta `play()`, `finished` una vez, absorbe toques, textos |
-| `tests/integration/test_dropped_item_spawner.gd` | Pool, hora, caducidad, objeto reutilizado limpio; guardar al descargar y restaurar (caducados descartados); una pieza sobrevive a tirar, recoger y guardar; pila de pieza inválida perdida; una ranura por pila y `slot_count` guardado y restaurado |
+| `tests/integration/test_dropped_item_spawner.gd` | Cuenta atrás en cada comprobación, pool, hora, caducidad, objeto reutilizado limpio; guardar al descargar y restaurar (caducados descartados); una pieza sobrevive a tirar, recoger y guardar; pila de pieza inválida perdida; una ranura por pila y `slot_count` guardado y restaurado |
 | `tests/integration/test_save_load.gd`, `test_save_triggers.gd` | Objetos caídos tras cerrar y abrir, caducidad al cargar; guardar tras morir sin pisar la reaparición |
 | `tests/integration/test_death_controller.gd` | Una muerte, un `player_died`; XP y ranuras; reaparición; ruleset a mano; morir en la base no cuenta visita; una pieza cae y se recupera con su `uid`; brazos y piernas caen y el Core se queda, Core de repuesto, ruleset sin `keeps_core`, golpe mortal sobre los brazos, solo piezas crean objeto |
 | `tests/integration/test_main_scene.gd` | Pantallas cerradas, robot congelado, bucle morir-reaparecer en la base-recuperar, fallo del viaje de reaparición, muerte colocando o moviendo |
