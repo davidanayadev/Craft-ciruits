@@ -4,7 +4,7 @@
 > tiene su inventario y su recompensa: un recuerdo o un hueco del Core ([engrams.md](engrams.md)). El nivel se calcula,
 > no se guarda.
 > Specs: [014](../../specs/014-chassis-level/spec.md) (sobre [007](../../specs/007-melee-combat/spec.md) y
-> [005](../../specs/005-inventory/spec.md)), [017](../../specs/017-memories-core-slots/spec.md) · Última actualización: spec 017
+> [005](../../specs/005-inventory/spec.md)), [017](../../specs/017-memories-core-slots/spec.md), [018](../../specs/018-full-hud/spec.md) · Última actualización: spec 018 (`level_progress`, `get_core_slots_opened`, nivel en el HUD)
 
 ## Piezas
 
@@ -16,6 +16,9 @@
 | `chassis_levels.tres` | `.tres` | `game/resources/progression/chassis_levels.tres` | La tabla real |
 | `ExperienceComponent` | Componente | `game/scripts/components/experience_component.gd` | Dueño de la XP **y** del nivel: `set_level_table`, `get_level`, señales `level_changed` y `level_up` |
 | `Robot` | Escena (cableado) | `game/scenes/entities/robot.gd`, `robot.tscn` | Pasa la tabla al componente y amplía el inventario en cada `level_changed` |
+| `ChassisLevelSystem.level_progress` | Función pura (spec 018) | `game/scripts/systems/chassis_level_system.gd` | Fracción 0..1 entre el umbral del nivel dado y el siguiente; 1 en el último nivel. Recibe el nivel de `ExperienceComponent` y no lo deduce de la XP, porque el nivel nunca baja ([plan 018 D11](../../specs/018-full-hud/plan.md)) |
+| `ChassisLevelData.get_core_slots_opened` | Método (spec 018) | `game/scripts/data/chassis_level_data.gd` | Huecos de Core abiertos entre dos niveles; el `Hud` lo usa para un aviso por hueco |
+| `Hud` | Escena (spec 018) | `game/scenes/ui/hud.gd` | Enseña `HUD_LEVEL` y una barra con `level_progress`, repintados con `level_changed` y `xp_changed`; con `level_up` añade a la lista de avisos el nivel y sus huecos ([ui.md](ui.md)) |
 | `DebugHud` | Escena | `game/scenes/ui/debug_hud.gd`, `.tscn` | `%LevelLabel` ("Level: n") y `%LevelUpButton` ("Level up"), solo en builds de depuración |
 
 ## Cómo funciona
@@ -79,7 +82,8 @@ y ranuras **no decrecientes** (pueden repetirse).
 
 ## Trampas y límites
 
-- No hay notificación, sonido ni número de nivel en el HUD de juego (ACTION_PLAN 4.1, 4.3).
+- El HUD enseña el nivel y la barra de progreso y la lista de avisos recoge cada subida; sigue sin haber sonido (ACTION_PLAN 4.3).
+- `level_progress` y `get_core_slots_opened` hacen `push_error` con entradas inválidas (nivel fuera de la tabla) y devuelven 0.
 - `validate()` no comprueba las recompensas; las comprueba `validate_rewards(catalog)` y `EngramComponent` la llama al
   recibir la tabla. Las tablas a mano de los tests de la spec 014 no tienen recompensas.
 - La XP llega también de craftear, reparar y coger loot ([xp_sources.md](xp_sources.md)).

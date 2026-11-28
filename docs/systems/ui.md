@@ -1,12 +1,12 @@
 # Interfaz (UI)
 
-> Capa de pantallas emergentes (`UIManager`), HUD (batería, interactuar, almacén, atacar, borde rojo), controles
-> táctiles y pantalla de transferencia tras la muerte. Presentación pura: lee señales y pide cambios, nunca es
+> Capa de pantallas emergentes (`UIManager`), HUD completo (batería, nivel, piezas, sonar, consumibles, atacar, avisos),
+> menú de juego, controles táctiles y pantalla de transferencia tras la muerte. Presentación pura: lee señales y pide cambios, nunca es
 > dueña del estado.
 > Specs: [002](../../specs/002-iso-scene-player-movement/spec.md), [003](../../specs/003-battery/spec.md),
 > [005](../../specs/005-inventory/spec.md), [007](../../specs/007-melee-combat/spec.md),
-> [008](../../specs/008-death-recovery/spec.md), [009](../../specs/009-base-placement-charging/spec.md), [010](../../specs/010-save-profile-world/spec.md), [011](../../specs/011-crafting-repair/spec.md), [012](../../specs/012-wind-generator-chests/spec.md), [013](../../specs/013-loot-box-sites-container-ui/spec.md), [015](../../specs/015-pieces-slots-degradation/spec.md), [017](../../specs/017-memories-core-slots/spec.md) ·
-> Última actualización: spec 017 (pestaña Recuerdos del banco); antes, spec 015 (`UIManager.close`, `Kind.DROPPED`, panel de equipo, aviso "Pieza rota", barra naranja)
+> [008](../../specs/008-death-recovery/spec.md), [009](../../specs/009-base-placement-charging/spec.md), [010](../../specs/010-save-profile-world/spec.md), [011](../../specs/011-crafting-repair/spec.md), [012](../../specs/012-wind-generator-chests/spec.md), [013](../../specs/013-loot-box-sites-container-ui/spec.md), [015](../../specs/015-pieces-slots-degradation/spec.md), [017](../../specs/017-memories-core-slots/spec.md), [018](../../specs/018-full-hud/spec.md) ·
+> Última actualización: spec 018 (HUD completo, menú de juego, lista de avisos); antes, spec 017 (pestaña Recuerdos del banco); antes, spec 015 (`UIManager.close`, `Kind.DROPPED`, panel de equipo, aviso "Pieza rota", barra naranja)
 
 ## Piezas
 
@@ -15,13 +15,20 @@
 | `UIManager` | Escena/`Control` (nodo bajo `UI`, **no** autoload) | `game/scenes/ui/ui_manager.gd` | Pila de pantallas por id; `pause`, atrás de Android y un toque fuera del panel van a la de arriba (`handle_back`) o la cierran; `is_open(id)`; `open()` devuelve la pantalla (spec 012); `close(pantalla)` cierra una pantalla esté donde esté de la pila (spec 015) |
 | `UIScreen` | Clase base | `game/scenes/ui/ui_screen.gd` | `setup(context)`, `close_requested`, `handle_back() -> bool`, `on_closed()` y, de la spec 012, `closed`, `back_requested` y `closes_on_outside_tap` |
 | `UIScreenCatalog` | Recurso | `game/scripts/data/ui_screen_catalog.gd` | Diccionario id → `PackedScene` |
-| `screens.tres` | `.tres` | `game/resources/ui/screens.tres` | Registra `inventory`, `container` (antes `loot`), `bench`, `placement` y `notice` |
-| `Hud` | Escena | `game/scenes/ui/hud.gd` | Batería (naranja si `is_low()`), botones Interact, almacenamiento, atacar y "Editar base" (solo con la base cargada), aviso corto (`show_notice(clave, args := [])`: inventario lleno, negativas de usar consumibles, aviso del generador, "Partida guardada", "Pieza rota" con `piece_broken`) y borde rojo |
+| `screens.tres` | `.tres` | `game/resources/ui/screens.tres` | Registra `inventory`, `container` (antes `loot`), `bench`, `placement`, `notice` y `game_menu` |
+| `Hud` | Escena | `game/scenes/ui/hud.gd` | Presentación pura enlazada con `bind(robot)`: batería (naranja si `is_low()`), nivel y progreso, un `PieceIndicator` por ranura, sonar, botones Interact, almacenamiento, atacar, consumibles, "•••" y "Editar base" (solo con la base cargada), mensaje corto (`show_notice`), borde rojo y la lista de avisos (`get_notice_log()`) |
+| `SafeArea` | `Control` | `game/scenes/ui/safe_area.gd` | Hijo de `Hud` y padre de todos sus controles menos `DamageFlash`; se ajusta a la zona segura con `fit_rect` (puro); ignora el toque |
+| `PieceIndicator` | `VBoxContainer` | `game/scenes/ui/piece_indicator.gd`, `.tscn` | Icono de la pieza y su `DurabilityBar`; sin pieza, contorno de la ranura atenuado y sin barra |
+| `DurabilityBar` | `ProgressBar` | `game/scenes/ui/durability_bar.gd`, `.tscn` | Única copia de la regla de colores por franja de durabilidad (`show_durability`, `get_band`); la usan `EquipmentPanel` y `PieceIndicator` |
+| `SonarView` | `Control` | `game/scenes/ui/sonar_view.gd` | Dibujo y toque del sonar; ver [sonar.md](sonar.md) |
+| `NoticeLog` | `RefCounted` | `game/scripts/systems/notice_log.gd` | Lista de avisos de la sesión, más nuevo primero, con contador de no leídos y `set_reading`; `NoticeEntry` (`key`, `args`, `read`) es una entrada; no se guarda |
+| `GameMenuScreen` | `UIScreen` | `game/scenes/ui/game_menu_screen.gd`, `.tscn` | Menú de juego (`SCREEN_ID = &"game_menu"`): enseña la lista de avisos; se cierra tocando fuera |
+| `GameMenuFlow` | `Node` (hijo de `Main`) | `game/scenes/ui/game_menu_flow.gd` | `bind(hud, debug_hud)`: abre o cierra el menú con `Hud.menu_pressed` y avisa a `DebugHud.set_menu_open` |
 | `LoadingScreen` | `Control` | `game/scenes/ui/loading_screen.gd` | Cubre el juego durante un viaje; fuera de `UIManager` ([travel.md](travel.md)) |
 | `BenchScreen`, `PlacementScreen` | Pantallas | [crafting.md](crafting.md), [base.md](base.md) | Banco con pestañas Construir, Crear y Reparar (sustituye a `BuildScreen`) y modo colocar/editar |
 | `AttackButton` | `Button` | `game/scenes/ui/attack_button.gd` | Botón grande de mantener, abajo a la derecha, visible en PC y móvil; emite `held_changed` |
 | `DamageFlash` | `TextureRect` | `game/scenes/ui/damage_flash.gd` | Borde rojo radial que se desvanece; `flash(duration_s)` |
-| `DebugHud` | Escena (`CanvasLayer`) | `game/scenes/ui/debug_hud.gd` | FPS, XP, nivel de chasis ("Level: n", `level_changed`), botón "Level up" (spec 014, suma la XP que falta al siguiente umbral con `add_xp`), semilla del Mundo y botón "New world" (`new_world_requested`), todo en una lista tras el botón "•••" de la esquina superior derecha, cerrada al empezar; solo en builds de depuración |
+| `DebugHud` | Escena (`CanvasLayer`, capa 10) | `game/scenes/ui/debug_hud.gd` | FPS, XP, nivel, "Level up" (`add_xp`), semilla y "New world"; sin botón propio desde la spec 018: `set_menu_open(open)` enseña su lista mientras el menú de juego está abierto y `apply_build(is_debug)` lo deja oculto e inerte en *release* |
 | `NoticeScreen` | `UIScreen` | `game/scenes/ui/notice_screen.gd`, `.tscn` | Aviso a pantalla completa que ni Escape ni atrás cierran; lo abre `SaveFlow` con `MSG_SAVE_NEWER_VERSION` ([save.md](save.md)) |
 | `TransferScreen` | `Control` | `game/scenes/ui/transfer_screen.gd` | "Transferencia de Consciencia" entre la muerte y la reaparición (spec 008) |
 | `QuantitySelector` | `HBoxContainer` | `game/scenes/ui/quantity_selector.gd` | − / + y deslizador de 1 a la cantidad de una pila; emite `value_changed`; `set_editable(bool)` lo desactiva sin ocultarlo (spec 013) |
@@ -54,8 +61,8 @@ el centro), que sirve para cerrarla; `test_main_scene.gd` lo mide con el inventa
 5. **HUD.** `Hud.bind(robot)` conecta `battery_changed`, `target_changed` del interactor, `overflowed` del
    inventario y `blocked_changed` de `PlayerInput` (el botón Interact se oculta con cualquier motivo de bloqueo:
    pantalla, muerte o viaje; `set_modal_open` ya no existe), y pinta el estado inicial con los mismos manejadores.
-   `show_notice(clave)` pone una clave de traducción en la etiqueta del aviso corto, con su temporizador, y sustituye al
-   que se vea; lo usan el inventario lleno, `SaveManager.save_notice` (conectado por `SaveFlow`) y `MSG_GAME_SAVED`,
+   `show_notice(clave)` pone una clave de traducción en la etiqueta del mensaje corto (bajo los indicadores), con su temporizador, y sustituye al
+   que se vea; lo usan el inventario lleno, las negativas de usar (`use_refused`), el generador, `SaveManager.save_notice` (conectado por `SaveFlow`) y `MSG_GAME_SAVED`,
    que sale solo cuando `game_saved` trae la razón de la estación de carga ([save.md](save.md)).
    Emite `interact_pressed`, `storage_pressed` (botón o acción `open_storage`) y `edit_base_pressed`; `main.gd` y
    `BuildFlow` las enrutan. `set_edit_base_available` muestra el botón solo con la base cargada. No lee estado en
@@ -120,14 +127,36 @@ el centro), que sirve para cerrarla; `test_main_scene.gd` lo mide con el inventa
     el flujo cierra la pantalla de un objeto caído que caduca; una pantalla que no está abierta no hace nada.
 16. **Equipo** (015). `InventoryScreen` enseña el `EquipmentPanel` junto a la rejilla, dentro de su panel único (un toque
     entre ambos no cuenta como "fuera"). Solo pide `Robot.equip` / `unequip`; ver [equipment.md](equipment.md).
+17. **HUD completo** (018). `hud.tscn` cuelga todo de `%SafeArea`. Arriba a la izquierda "•••" con su contador, `%StatusPanel`
+    (batería, nivel y barra, tres `PieceIndicator`; el panel para el toque, sus hijos son decoración) y "Editar base"; arriba
+    al centro el mensaje corto; arriba a la derecha el sonar; abajo a la derecha Interactuar, atacar y consumibles; abajo
+    al centro el almacenamiento. Los controles solo con icono llevan `accessibility_name` desde `ACCESSIBILITY_KEYS`.
+    - **Piezas.** `bind` pinta `equipment_changed` y `durability_changed` en los indicadores (el mismo manejador para el
+      estado inicial).
+    - **Nivel.** `_show_level` pinta `HUD_LEVEL` y `ChassisLevelSystem.level_progress(xp, nivel, tabla)` con `level_changed`
+      y `xp_changed` ([chassis_level.md](chassis_level.md)).
+    - **Consumibles.** `ConsumableRules.count_consumables` en cada `inventory_changed`; con 0 el botón se atenúa con
+      `modulate` pero no se desactiva, así la pulsación llega y sale la negativa. `consumable_pressed` llama a
+      `PlayerInput.press_use_consumable` (mismo camino que Q, [movement.md](movement.md)).
+    - **Sonar.** `sonar_pressed` llama a `PlayerInput.press_sonar_pulse`; el HUD pinta `pulsed` y `cooldown_changed` ([sonar.md](sonar.md)).
+18. **Avisos y menú de juego** (018). Dos canales: el mensaje corto (`show_notice`) para las respuestas a una acción del
+    jugador y los avisos de guardado; la lista (`NoticeLog`) para los hechos que nadie pidió, que el `Hud` añade desde las
+    señales del robot enlazado: `battery_low`, `piece_broken` (con el nombre ya traducido), `level_up` (primero un aviso por
+    hueco de Core abierto, con `ChassisLevelData.get_core_slots_opened(anterior, nuevo)`, y después el del nivel, para que
+    el nivel quede encima) y `engram_learned`. Ningún hecho se emite al cargar, así que cargar no añade avisos.
+    `GameMenuFlow` abre `GameMenuScreen` con `CONTEXT_NOTICES`; `setup` pone `set_reading(true)` y `mark_all_read()`, y
+    `on_closed` lo deshace. Un segundo toque en "•••" cierra el menú. Cualquier cierre (fuera, atrás, muerte con `close_all`)
+    llega a `GameMenuFlow._on_menu_closed`, que apaga la lista de `DebugHud`.
+19. **Cuenta atrás de lo caído** (018). La pinta `DroppedItem`, no la UI; ver [death.md](death.md).
 15. **Táctil.** `TouchControls` es el único sitio que pregunta por la pantalla táctil (o `force_touch_debug`);
    oculta la capa y desactiva el joystick si no hay. Las pantallas son un fondo oscuro a pantalla completa que
    consume los toques, así que el joystick no aparece mientras hay una abierta.
 
 ## Datos
 
-`screens.tres` no es balance. Tamaños de celda, márgenes, radio del joystick y el `MessageTimer` del HUD son
-maquetación o tiempo de UI, no de [BALANCE.md](../../BALANCE.md). Los valores del joystick están en
+`screens.tres` no es balance. Tamaños de celda, márgenes, radio del joystick, el `MessageTimer` del HUD, la posición y tamaño de
+cada control del HUD, `SonarView.sweep_s`, los colores y `mark_radius` del sonar, `empty_consumables_tint` y `row_font_size` son
+maquetación o tiempo de UI, no de [BALANCE.md](../../BALANCE.md). El tamaño de la lista de avisos es `ControlConfigData.max_notices` ([BALANCE §11](../../BALANCE.md)); el `Hud` lo recibe por `@export control_config`. Los valores del joystick están en
 `ControlConfigData` (ver [movement.md](movement.md)).
 
 ## Decisiones
@@ -165,11 +194,18 @@ maquetación o tiempo de UI, no de [BALANCE.md](../../BALANCE.md). Los valores d
 | La pantalla de inventario (Tab) no adopta la ficha fija | Queda para la UI de la Fase 4 | [spec 013 pregunta 8](../../specs/013-loot-box-sites-container-ui/spec.md) |
 | `UIManager.close(pantalla)` público | Nadie emite señales de otro nodo: el flujo pide el cierre | [plan 015 D13](../../specs/015-pieces-slots-degradation/plan.md) |
 | Panel de equipo dentro de la pantalla de inventario, sin pantalla propia | Se equipa en cualquier sitio, con los stats junto a la rejilla | R-015-35, [plan 015 D17](../../specs/015-pieces-slots-degradation/plan.md) |
-| "Pieza rota" por `show_notice` | Hasta el sistema de avisos de ACTION_PLAN 4.1 | R-015-24 |
+| Los hechos van a una lista de avisos y el mensaje corto queda para respuestas | Sin sistema de avisos, "Pieza rota" usaba el mensaje corto (R-015-24); la spec 018 lo sustituye | [plan 018 D13, D14](../../specs/018-full-hud/plan.md) |
+| `NoticeLog` en memoria, creado por el `Hud`, sin guardar | Los avisos son de la sesión | [plan 018 D12](../../specs/018-full-hud/plan.md) |
+| `DurabilityBar` común, sacada del `EquipmentPanel` | La regla de colores no se copia | [plan 018 D10](../../specs/018-full-hud/plan.md) |
+| Botón de consumibles atenuado, no `disabled` | Un botón desactivado no emite `pressed` y hace falta la negativa | [plan 018 D9](../../specs/018-full-hud/plan.md) |
+| `SafeArea` ignora el toque y calcula con una función pura | Si parara toques no llegarían al joystick; el recorte se prueba sin dispositivo | [plan 018 D20](../../specs/018-full-hud/plan.md) |
+| `GameMenuFlow` aparte de `main.gd` | Patrón de flujos de las specs 012 y 015 | [plan 018 D16](../../specs/018-full-hud/plan.md) |
+| `DebugHud` oculto e inerte en *release*, sin liberarse | `Main` y `SaveFlow` tienen referencias a él | [plan 018 D23](../../specs/018-full-hud/plan.md) |
+| Iconos propios en SVG | Sin descargas ni dependencias | [plan 018 D19](../../specs/018-full-hud/plan.md) |
 
 ## Relación con otros sistemas
 
-- Usa: [equipment.md](equipment.md) (`piece_broken`, panel de equipo), [battery.md](battery.md) (`battery_changed`, `is_low`, `battery_depleted`), [interaction.md](interaction.md)
+- Usa: [sonar.md](sonar.md) (`SonarComponent`), [chassis_level.md](chassis_level.md) (`level_progress`), [equipment.md](equipment.md) (`piece_broken`, panel de equipo), [battery.md](battery.md) (`battery_changed`, `is_low`, `battery_depleted`), [interaction.md](interaction.md)
   (`target_changed`, botón Interact), [inventory.md](inventory.md) (`overflowed`, pantallas),
   [movement.md](movement.md) (`PlayerInput`, joystick).
 - Lo usa: [combat.md](combat.md) (`CombatFeedback` llama a `flash_damage`), [death.md](death.md) (transferencia),
@@ -194,11 +230,13 @@ maquetación o tiempo de UI, no de [BALANCE.md](../../BALANCE.md). Los valores d
   pantalla entera aunque la colocación esté en `MOVE`.
 - Un `UIScreen` que necesite limpiar algo (vista previa, estado de otros nodos) lo hace en `on_closed()`, no en
   `close_requested`.
-- `DebugHud` no se traduce a propósito (solo depuración). Es el único sitio donde se ven la XP y el nivel (hasta ACTION_PLAN 4.1).
+- `DebugHud` no se traduce a propósito (solo depuración). Sigue siendo el único sitio donde se ve la XP total; el nivel ya está en el HUD.
+- `NoticeLog` no se guarda: una sesión nueva empieza vacía. Una fila se traduce al pintarla y sus argumentos ya vienen traducidos.
+- El botón de almacenamiento cruza la mitad izquierda y para el toque: excepción de R-018-02 recogida en [plan 018 D17](../../specs/018-full-hud/plan.md). Que un toque en un control del HUD no arranque el joystick se verifica con toque real (T-018-01 del plan).
 - Un dedo que estaba pulsado al morir no llega a soltar (la transferencia traga la suelta): por eso `main.gd`
   cancela el joystick y el botón de atacar. Se comprueba a mano en el móvil.
 - Atrás en Android y Tab dependen del motor y se verifican a mano en el móvil.
-- Sin pausa, ajustes ni notificaciones generales todavía (ACTION_PLAN 4.x).
+- Sin pausa ni ajustes todavía: el menú de juego solo lista avisos (ACTION_PLAN 4.2).
 
 ## Cómo extenderlo
 
@@ -217,7 +255,9 @@ maquetación o tiempo de UI, no de [BALANCE.md](../../BALANCE.md). Los valores d
 | `tests/unit/test_loading_screen.gd` | Oculta hasta `show_loading()`, textos como claves, traga toques |
 | `tests/unit/test_transfer_screen.gd` | Título traducido, oculta hasta `play()`, traga toques, duración desde la config, `finished` una vez |
 | `tests/unit/test_quantity_selector.gd` | Rango 1..máximo, empieza en el máximo, − / + y deslizador, `set_editable` |
-| `tests/unit/test_debug_hud.gd` | Muestra la XP, la semilla y `new_world_requested`; lista cerrada tras el botón "•••" |
+| `tests/unit/test_debug_hud.gd` | Muestra la XP, la semilla y `new_world_requested`; lista cerrada, `set_menu_open` y `apply_build` en *release* |
+| `tests/unit/test_notice_log.gd`, `test_game_menu_screen.gd`, `test_durability_bar.gd`, `test_piece_indicator.gd`, `test_safe_area.gd`, `test_sonar_view.gd` | Lista de avisos (orden, tope, leídos), pantalla del menú, barra y franjas, indicador con y sin pieza, `fit_rect`, vista del sonar |
+| `tests/integration/test_hud_notices.gd`, `test_game_menu_flow.gd` | Qué hechos dan aviso y en qué orden; abrir y cerrar el menú y su efecto en `DebugHud` |
 | `tests/unit/test_notice_screen.gd` | Texto como clave y que no se cierra |
 | `tests/integration/test_hud_attack_input.gd` | Un clic en un botón del HUD no es un golpe |
 | `tests/unit/test_floating_joystick.gd` | Joystick táctil y modo ratón de depuración |

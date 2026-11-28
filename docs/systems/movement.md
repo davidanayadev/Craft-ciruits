@@ -4,8 +4,8 @@
 > marcha y la cámara que lo sigue.
 > Specs: [002](../../specs/002-iso-scene-player-movement/spec.md), [007](../../specs/007-melee-combat/spec.md)
 > (entrada de ataque y sacudida de cámara), [009](../../specs/009-base-placement-charging/spec.md) (motivos de
-> bloqueo, `place_at`), [015](../../specs/015-pieces-slots-degradation/spec.md) (velocidades de las piernas como stats) ·
-> Última actualización: spec 015
+> bloqueo, `place_at`), [015](../../specs/015-pieces-slots-degradation/spec.md) (velocidades de las piernas como stats), [018](../../specs/018-full-hud/spec.md) (acción `sonar_pulse` y pulsaciones del HUD) ·
+> Última actualización: spec 018
 
 ## Piezas
 
@@ -56,6 +56,11 @@
    botón del HUD se mantiene o si hubo una pulsación desde la última llamada (así un toque más corto que un paso de
    física no se pierde; una pulsación durante la espera no se guarda). Con la entrada bloqueada devuelve `false`.
 
+6b. **Sonar y consumibles desde el HUD** (spec 018). `PlayerInput` guarda una pulsación pendiente del sonar y otra del botón
+   de consumibles (`press_sonar_pulse`, `press_use_consumable`), **solo si no está bloqueado**. `is_sonar_pulse_just_pressed()`
+   (acción `sonar_pulse`, tecla R) e `is_use_consumable_just_pressed()` (acción `use_consumable`, Q) devuelven `true` con la
+   acción recién pulsada o con la pulsación pendiente, la consumen siempre y devuelven `false` bloqueado. Así el botón y la tecla
+   acaban en el mismo método de `Robot` ([sonar.md](sonar.md), [ui.md](ui.md)). Motivo: [plan 018 D8](../../specs/018-full-hud/plan.md).
 7. **Bloqueo por motivos** (spec 009). `PlayerInput.set_input_blocked(blocked, reason)` con `REASON_SCREEN`
    (`UIManager`), `REASON_DEATH` (muerte) y `REASON_TRAVEL` (viaje). Cada dueño enciende y apaga solo el suyo; la
    entrada queda bloqueada mientras haya alguno activo (`is_input_blocked()`). `blocked_changed(blocked)` se emite solo
@@ -132,7 +137,7 @@ y suelta el joystick durante la transferencia).
 | `game/tests/unit/test_locomotion_system.gd` | Dirección relativa a cámara, velocidades, sin piernas, giro, marcha |
 | `game/tests/unit/test_joystick_logic.gd` | Zona muerta, histéresis de correr, límite de radio, dirección |
 | `game/tests/unit/test_floating_joystick.gd` | Mitad izquierda, un solo dedo, liberación, UI táctil y debug |
-| `game/tests/unit/test_player_input.gd` | Bloqueo de entrada (joystick, teclado, interactuar), motivos independientes y `blocked_changed`, `poll_attack` (pulsación no encolada, evento no gestionado, ratón emulado, sin quedarse pegado) |
+| `game/tests/unit/test_player_input.gd` | Bloqueo de entrada (joystick, teclado, interactuar), motivos independientes y `blocked_changed`, `poll_attack` (pulsación no encolada, evento no gestionado, ratón emulado, sin quedarse pegado), pulsaciones pendientes del sonar y de consumibles (no se guardan bloqueado, se consumen una vez) |
 | `game/tests/unit/test_camera_rig.gd` | Sacudida: desplaza, no supera la fuerza, vuelve a 0, gana la más fuerte |
 | `game/tests/unit/test_movement_resources.gd` | Controles y cámara contra BALANCE |
 | `game/tests/integration/test_robot_equipment.gd` | Con piernas anda y corre; sin ellas anda lento y nunca corre (R-015-15) |
