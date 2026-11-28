@@ -3,7 +3,7 @@
 > En el banco de reparaciones el jugador crea las tres piezas básicas con materiales y repara piezas dañadas. Las piezas
 > son objetos únicos con `uid` y durabilidad; desde la spec 015 se equipan y se pueden reparar también equipadas
 > ([equipment.md](equipment.md)). La construcción de estructuras del mismo banco está en [base.md](base.md).
-> Specs: [009](../../specs/009-base-placement-charging/spec.md), [011](../../specs/011-crafting-repair/spec.md), [015](../../specs/015-pieces-slots-degradation/spec.md) · Última actualización: spec 015
+> Specs: [009](../../specs/009-base-placement-charging/spec.md), [011](../../specs/011-crafting-repair/spec.md), [015](../../specs/015-pieces-slots-degradation/spec.md), [017](../../specs/017-memories-core-slots/spec.md) · Última actualización: spec 017 (pestaña Recuerdos, XP por craftear y reparar)
 
 ## Piezas
 
@@ -13,7 +13,7 @@
 | `InventoryComponent` | Componente | `game/scripts/components/inventory_component.gd` | `craft(recipe)` y `repair(piece_uid, costs)`: cobran y escriben en un paso ([inventory.md](inventory.md)) |
 | `RepairBench` | `StaticBody3D` | `game/scenes/base/repair_bench.gd` | Petición del jugador: `craft(player, recipe)` y `repair(player, piece_uid)` (en el equipo o en el inventario, según el `uid`); emite los eventos. Sin estado |
 | `BenchScreen` | `UIScreen` (`SCREEN_ID = &"bench"`) | `game/scenes/ui/bench_screen.gd`, `.tscn` | `TabContainer` con Construir, Crear y Reparar; escucha `inventory_changed`, `equipment_changed` y `durability_changed` del jugador |
-| `BenchEntry` | `HBoxContainer` | `game/scenes/ui/bench_entry.gd` | Fila común: icono, nombre, detalle, coste, aviso y botón (`setup`, `set_blocked(razón)`, señal `pressed`) |
+| `BenchEntry` | `HBoxContainer` | `game/scenes/ui/bench_entry.gd` | Fila común: icono, nombre, detalle, coste, aviso y botón (`setup`, `set_blocked(razón)`, señal `pressed`). Con `stacked = true` antes de `setup` (pestaña Recuerdos, spec 017) nombre, detalle, coste y aviso van en una columna `Text` y el detalle y el aviso hacen salto de línea |
 | `BenchBuildSection` | `VBoxContainer` | `game/scenes/ui/bench_build_section.gd` | Pestaña Construir (lógica de la antigua `BuildScreen`, [base.md](base.md)) |
 | `BenchCraftSection` | `VBoxContainer` | `game/scenes/ui/bench_craft_section.gd` | Una fila fija por receta `WORKBENCH` con `result_item` (nombre de nodo = id de receta) |
 | `BenchRepairSection` | `VBoxContainer` | `game/scenes/ui/bench_repair_section.gd` | Una fila por pieza dañada, primero las equipadas con la marca `BENCH_EQUIPPED` (nombre de nodo = `uid`); `%NothingToRepair` si no hay |
@@ -22,6 +22,8 @@
 | `RecipeData.result_item` | Campo | `game/scripts/data/recipe_data.gd` | Receta de ítem; una receta del catálogo tiene `result_structure` o `result_item`, no ambos |
 
 ## Cómo funciona
+
+Desde la spec 017 el banco tiene una cuarta pestaña, Recuerdos (`BenchEngramSection`), donde se instalan recuerdos en los huecos del Core ([engrams.md](engrams.md)); craftear una pieza y reparar dan XP ([xp_sources.md](xp_sources.md)).
 
 **Crear.**
 1. El robot usa el banco; `BaseZone` emite `bench_used`; `BuildFlow` abre `bench` con jugador, `BaseStructures` y

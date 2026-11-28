@@ -1,9 +1,9 @@
 # Stats del robot
 
 > Los stats del robot (velocidades, consumos, daño, batería máxima, desgaste por golpe) son datos más un cálculo puro:
-> una base sin piezas y los modificadores de las piezas equipadas. `Robot` entrega el resultado a movimiento, ataque y
-> batería, que nunca miran las piezas.
-> Specs: [015](../../specs/015-pieces-slots-degradation/spec.md) · Última actualización: spec 015
+> una base sin piezas, los modificadores de las piezas equipadas y los de los recuerdos instalados en huecos activos.
+> `Robot` entrega el resultado a movimiento, ataque y batería, que nunca miran las piezas ni los recuerdos.
+> Specs: [015](../../specs/015-pieces-slots-degradation/spec.md), [017](../../specs/017-memories-core-slots/spec.md) · Última actualización: spec 017
 
 ## Piezas
 
@@ -24,8 +24,11 @@
 2. `Robot._ready()` conecta `equipment.equipment_changed` con `_on_equipment_changed` y `stats.stats_changed` con
    `_apply_stats`, llama una vez a `_on_equipment_changed()` (el equipo inicial ya está puesto) y después
    `battery.recharge_full()`: un robot nuevo empieza lleno.
-3. `_on_equipment_changed` llama `stats.recompute(equipment.get_modifiers())`. Solo cuentan los modificadores de las
-   piezas **equipadas**: una pieza en el inventario, un cofre o el suelo no cambian nada.
+3. `_on_equipment_changed` llama `_recompute_stats()`: `stats.recompute(equipment.get_modifiers() +
+   engrams.get_active_modifiers(get_active_engram_slots()))`. Solo cuentan las piezas **equipadas** y los recuerdos
+   **instalados en huecos activos** ([engrams.md](engrams.md)): una pieza en el inventario, un recuerdo aprendido sin
+   instalar o uno en un hueco inactivo no cambian nada. `engrams_changed` y `level_changed` recalculan solo si cambia
+   esa lista de modificadores de recuerdos (`_applied_engram_modifiers`), para emitir un `stats_changed` por cambio real.
 4. `StatsCalculator.compute` parte de una copia de la base y aplica los modificadores por operación y, dentro de cada
    una, en el orden de la lista. Un modificador nulo o de un stat que la base no tiene es `push_error` y se salta.
 5. `recompute` emite `stats_changed` una vez. `Robot._apply_stats` entrega cada valor a su consumidor:
@@ -76,13 +79,16 @@ Usa [equipment.md](equipment.md) (los modificadores). Lo usan [movement.md](move
 - `get_attack().damage` es un entero (`roundi`): un modificador que dé 7.5 aplicaría 8 ([plan 015 §7](../../specs/015-pieces-slots-degradation/plan.md)).
 - `get_movement()` y `get_attack()` crean un objeto nuevo en cada llamada; guardarlo no lo mantiene al día.
 - `get_stat` con un id desconocido es `push_error` y devuelve 0.0.
-- No hay stat de defensa (vale 0 en el PMV) ni recuerdos todavía (spec 017).
+- No hay stat de defensa (vale 0 en el PMV).
+- Los recuerdos usan `MULTIPLY` (porcentaje) o `ADD`, nunca `SET`, que pisaría el valor de la pieza; dos sobre el mismo
+  stat se multiplican (BALANCE §6.3). Sin Core equipado, los recuerdos no cuentan pero siguen instalados.
+- Subir `max_battery` con un recuerdo no da carga; si baja, la `BatteryComponent` recorta la carga.
 
 ## Cómo extenderlo
 
 - Stat nuevo: constante en `StatIds` (y en `ALL`), campo con el mismo nombre en `RobotBaseStatsData`, su valor en
   `robot_base_stats.tres` tras BALANCE, y un consumidor en `Robot._apply_stats`.
-- Pieza o recuerdo nuevo: `StatModifier` en su `.tres`; ningún script cambia.
+- Pieza o recuerdo nuevo: `StatModifier` en su `.tres`; ningún script cambia (los recuerdos, en [engrams.md](engrams.md)).
 
 ## Tests
 
@@ -93,3 +99,4 @@ Usa [equipment.md](equipment.md) (los modificadores). Lo usan [movement.md](move
 | `tests/unit/test_robot_base_stats.gd` | La base coincide con BALANCE; los `.tres` sueltos de movimiento y ataque ya no existen |
 | `tests/unit/test_piece_resources.gd` | Ranura y modificadores de las piezas básicas, equipo inicial de `robot.tscn` |
 | `tests/integration/test_robot_equipment.gd` | Cada cambio recalcula una vez; velocidad, daño y consumo siguen a los stats |
+| `tests/integration/test_robot_engrams.gd` | Los recuerdos activos cambian los stats; un `stats_changed` por instalación o cambio de Core |

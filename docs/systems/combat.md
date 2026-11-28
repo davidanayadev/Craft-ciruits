@@ -3,7 +3,7 @@
 > El robot golpea con un brazo en la dirección que mira, cada golpe cuesta batería, los enemigos (zombies y robot hostil) mueren y el robot
 > suma XP. Incluye el feedback del golpe (destello, sacudida, chispas, borde rojo).
 > Specs: [007](../../specs/007-melee-combat/spec.md), [008](../../specs/008-death-recovery/spec.md) (solo
-> `cancel_swing` y `ExperienceComponent.reset`), [009](../../specs/009-base-placement-charging/spec.md) (`release_all`) · [010](../../specs/010-save-profile-world/spec.md) (XP guardada), [014](../../specs/014-chassis-level/spec.md) (nivel en `ExperienceComponent`), [015](../../specs/015-pieces-slots-degradation/spec.md) (el ataque sale de los brazos equipados), [016](../../specs/016-hostile-robot/spec.md) (el robot hostil también da XP) · Última actualización: spec 016
+> `cancel_swing` y `ExperienceComponent.reset`), [009](../../specs/009-base-placement-charging/spec.md) (`release_all`) · [010](../../specs/010-save-profile-world/spec.md) (XP guardada), [014](../../specs/014-chassis-level/spec.md) (nivel en `ExperienceComponent`), [015](../../specs/015-pieces-slots-degradation/spec.md) (el ataque sale de los brazos equipados), [016](../../specs/016-hostile-robot/spec.md) (el robot hostil también da XP) · [017](../../specs/017-memories-core-slots/spec.md) · Última actualización: spec 017 (nuevas fuentes de XP en `ExperienceComponent`)
 
 ## Piezas
 
@@ -104,6 +104,7 @@ el robot pega con los valores de un brazo de la base. El alto de la caja del hit
 ## Trampas y límites
 
 - El impacto ve la posición del hurtbox del enemigo un paso de física atrás (≤ 6 cm a su velocidad): aceptado.
+- Desde la spec 017 `ExperienceComponent` suma también XP de craftear, reparar y coger loot (`reward_craft`, `reward_repair`, `reward_loot`; [xp_sources.md](xp_sources.md)); el nivel enseña recuerdos ([engrams.md](engrams.md)).
 - No hay armas, retroceso, hit stop, SFX ni HUD de XP (ACTION_PLAN 4.x). El desgaste lo aplica `Robot.receive_hit`
   ([equipment.md](equipment.md)), no este componente. Desde la spec 014 la XP sube el nivel de chasis ([chassis_level.md](chassis_level.md)); `ExperienceComponent` ya no solo acumula.
 - `player_uid` es aleatorio hasta que `Robot.set_player_uid` le da el `player_uuid` del Perfil (también al ataque, `melee.attacker_uid`). `ExperienceComponent` es dueño de guardado (`experience`: el total) y cargar emite `xp_changed` y `level_changed` pero nunca `level_up` ([save.md](save.md), [chassis_level.md](chassis_level.md)).

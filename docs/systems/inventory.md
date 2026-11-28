@@ -2,7 +2,7 @@
 
 > Ranuras de ítems por entidad (robot, cajas de loot, cofres), con reglas de apilado puras y las
 > pantallas que las muestran. Es la primera pieza de estado por jugador después de la batería.
-> Specs: [005](../../specs/005-inventory/spec.md), [008](../../specs/008-death-recovery/spec.md), [009](../../specs/009-base-placement-charging/spec.md), [010](../../specs/010-save-profile-world/spec.md), [011](../../specs/011-crafting-repair/spec.md), [012](../../specs/012-wind-generator-chests/spec.md), [013](../../specs/013-loot-box-sites-container-ui/spec.md), [014](../../specs/014-chassis-level/spec.md), [015](../../specs/015-pieces-slots-degradation/spec.md) · Última actualización: spec 015 (`exchange_slot`, equipar desde la pantalla)
+> Specs: [005](../../specs/005-inventory/spec.md), [008](../../specs/008-death-recovery/spec.md), [009](../../specs/009-base-placement-charging/spec.md), [010](../../specs/010-save-profile-world/spec.md), [011](../../specs/011-crafting-repair/spec.md), [012](../../specs/012-wind-generator-chests/spec.md), [013](../../specs/013-loot-box-sites-container-ui/spec.md), [014](../../specs/014-chassis-level/spec.md), [015](../../specs/015-pieces-slots-degradation/spec.md) · [017](../../specs/017-memories-core-slots/spec.md) · Última actualización: spec 017 (marca de loot sin reclamar); antes, spec 015 (`exchange_slot`)
 
 ## Piezas
 
@@ -160,6 +160,7 @@ La capacidad de una caja abierta y de un cofre sale de `container.tres` ([BALANC
 
 ## Trampas y límites
 
+- Desde la spec 017 `ItemStack.unclaimed_loot` viaja con la pila; `split`, `add_stack` y el inventario del robot (`claims_loot`) la mueven sin multiplicarla ([xp_sources.md](xp_sources.md)). Un inventario que reclama nunca guarda una pila marcada.
 - `ok == false` no implica "no cambió nada": un añadido parcial deja las ranuras modificadas. Mira `leftovers`.
 - `get_slots()` devuelve copias; para cambiar el inventario hay que llamar a los métodos del componente.
 - `count()` de un id desconocido hace `push_error` y devuelve 0.

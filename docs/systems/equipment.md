@@ -2,7 +2,7 @@
 
 > El robot lleva tres ranuras (Brazos, Piernas, Core). Las piezas equipadas dan los stats ([stats.md](stats.md)), se
 > desgastan con cada golpe recibido hasta romperse, se reparan en el banco y se equipan desde la pantalla de inventario.
-> Specs: [015](../../specs/015-pieces-slots-degradation/spec.md) · Última actualización: spec 015
+> Specs: [015](../../specs/015-pieces-slots-degradation/spec.md), [017](../../specs/017-memories-core-slots/spec.md) · Última actualización: spec 017 (Core con `engram_slots`)
 
 ## Piezas
 
@@ -97,6 +97,7 @@ Usa [inventory.md](inventory.md) (`exchange_slot`, `add_stacks`, `remove_many`),
 
 ## Trampas y límites
 
+- Spec 017: el Core lleva `engram_slots`; sin Core equipado (roto, desequipado o perdido) los recuerdos instalados dejan de contar pero siguen instalados ([engrams.md](engrams.md)); `Robot` suma sus modificadores a los del equipo ([stats.md](stats.md)). El orden de los nodos persistentes del robot cambió: `Equipment`, `Experience`, `Engrams`, `BatteryComponent`, `InventoryComponent`, `Location`.
 - Reordenar `robot.tscn` y poner la batería antes del equipo hace que una carga guardada sobre la máxima sin Core se
   quede pendiente y se pierda; lo cubre `test_save_load.gd`.
 - `get_piece` y `get_pieces` devuelven copias: cambiarlas no cambia el equipo.
