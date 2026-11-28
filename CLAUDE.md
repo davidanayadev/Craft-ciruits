@@ -14,7 +14,8 @@ bench, ACTION_PLAN Tarea 2.4) is done. Spec 012 (wind generator, portable batter
 Tareas 2.5, 2.6) is done. Spec 013 (loot boxes on sites that change per visit and the reworked container screen, a
 revision of ACTION_PLAN Tareas 1.1 and 2.6) is done. Spec 014 (chassis level, ACTION_PLAN Tarea 2.7) is done. Spec 015
 (pieces, slots and degradation, ACTION_PLAN Tareas 3.1, 3.2) is done. Spec 016 (hostile robot and its drops, ACTION_PLAN
-Tarea 3.3) is done. Spec 017 (memories, Core slots and new XP sources, ACTION_PLAN Tarea 3.4) is done.
+Tarea 3.3) is done. Spec 017 (memories, Core slots and new XP sources, ACTION_PLAN Tarea 3.4) is done. Spec 018 (full
+HUD: sonar, piece status, consumables and notices, ACTION_PLAN Tarea 4.1) is done.
 `game/` has its
 settings, i18n, InputMap, GUT 9.7.1 (ADR
 `specs/decisions/0002-test-framework-gut.md`), export presets, CI, and a playable prototype
@@ -45,7 +46,7 @@ and its impact is one shape query that only sees `HurtboxComponent`s. A zombie k
 `chassis_levels.tres` (`ChassisLevelData`); it lives in the `ExperienceComponent`, which emits `level_changed` (state)
 and `level_up` (fact, never on load), never goes down, and is never saved: only the XP is. `Robot` sets the inventory
 slots from the level (5 to 8), and `Experience` sits before `InventoryComponent` in `robot.tscn` so the level is
-applied before the saved slots load. XP and level show in the debug HUD only, which has a "Level up" button. `CombatFeedback` wires the white hit flash, camera shake, pooled impact sparks and the red screen edge.
+applied before the saved slots load. The HUD shows the level and its progress; the debug list (XP, "Level up") lives in the game menu. `CombatFeedback` wires the white hit flash, camera shake, pooled impact sparks and the red screen edge.
 Death is real (spec 008): at 0 battery `DeathController` applies the world's `RulesetData` (only `normal.tres`),
 the inventory falls where the robot died as a pooled `DroppedItem`, the zone's visit counter (in `GameManager`)
 goes up and the zone is repopulated (new zombies, boxes closed with the contents of the new visit), the
@@ -103,7 +104,20 @@ pieces' in `StatsComponent`. Memories are installed and removed for free in the 
 (`BenchEngramSection`, `RepairBench.install_engram` / `uninstall_engram`, `EventBus.engram_slot_set`, which saves).
 XP also comes from crafting and repairing a piece and from each looted stack of a box roll or an enemy drop
 (`XpRewardData` in `xp_rewards.tres`; an `ItemStack.unclaimed_loot` mark that the claiming inventory clears once,
-emitting `EventBus.loot_claimed`). The next spec is 018 (full HUD, ACTION_PLAN Tarea 4.1).
+emitting `EventBus.loot_claimed`). Full HUD (spec 018): `hud.tscn` puts every control under a `SafeArea` (the only
+place that reads `DisplayServer.get_display_safe_area()`); the top left has the game menu button "•••" with an unread
+badge and a status panel (battery, level and progress from `ChassisLevelSystem.level_progress`, three
+`PieceIndicator`s that reuse the `DurabilityBar` of the equipment panel); a consumables button with its count sits
+next to attack. The robot's `SonarComponent` (not persistent, `sonar.tres`) pulses on the HUD sonar tap or the
+`sonar_pulse` action (R), both through `PlayerInput`; it queries the `sonar_targets` group once per pulse
+(`SonarTargetComponent` with its `SonarContact.Category` on zombies, hostile robots, boxes and dropped items), the
+robot pays the cost with `BatteryComponent.consume`, and `SonarView` draws the sweep and fading marks (pure
+`SonarRules`). The HUD turns the robot's facts (`battery_low`, `piece_broken`, `level_up` with the Core slots it
+opened, `engram_learned`) into a session-only `NoticeLog`; `GameMenuFlow` opens the `GameMenuScreen` with it
+through `UIManager`, and `DebugHud` shows its list beside it only in debug builds (`apply_build`, `set_menu_open`).
+The short message keeps inventory full, `use_refused`, the generator and the save notices. A dropped item shows its
+time left in a `Label3D`, fed by the spawner on each expiry check. The next spec is not chosen yet: ACTION_PLAN Tarea 4.2
+or the inventory screen with the fixed action card (spec 018, question 10).
 
 ## Commands
 
