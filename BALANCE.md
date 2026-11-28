@@ -478,6 +478,14 @@ Si pieza.durabilidad <= 0 → Pieza rota; el siguiente golpe degrada la siguient
 | **Rango de la sensibilidad en Opciones** | Por definir | Se fija con la Tarea 4.2 |
 | **Resaltado de la ranura destino** | 0.4 s | Pantalla de contenedor: tras mover una pila, la ranura o ranuras que la reciben se iluminan (decisión nov 2026, spec 013) |
 
+**HUD** (valores iniciales, decisión nov 2026, spec 018; ajustar en el móvil):
+
+| Parámetro | Valor | Notas |
+|---|---|---|
+| **Radio del minimapa** | 25 m | Estimación: algo más que el encuadre de la cámara (10 m de alto, ~17,8 m de ancho) para ver a los enemigos antes de que entren en pantalla. La zona verde mide 50x50 m (§7.1) |
+| **Refresco del minimapa** | 10 por segundo | Estimación. No se refresca cada frame (presupuesto móvil, PMV.md §3.2) |
+| **Avisos en la lista del menú** | 20 | Los últimos; al llegar uno con la lista llena, sale el más antiguo. No se guardan en la partida |
+
 **Combate** (valores iniciales, decisión nov 2026, spec 007; ajustar en el móvil):
 
 | Parámetro | Valor | Notas |

@@ -805,4 +805,23 @@ Los valores pasan a BALANCE.md cuando la feature entre en desarrollo.
 
 ---
 
+## 33. Minimapa de una línea (v1.1)
+
+> **Idea nov 2026** (spec 018). El PMV trae un minimapa radar arriba a la derecha (ACTION_PLAN Tarea 4.1). Para v1.1 se plantea un minimapa de **una sola línea**, abajo en el centro, al estilo de una brújula.
+
+| Aspecto | Detalle |
+|---|---|
+| **Concepto** | Una franja horizontal abajo en el centro de la pantalla. Cada cosa cercana sale como un punto en la dirección en la que está respecto al robot |
+| **Puntos** | Rojo para un enemigo a menos de cierta distancia. Distancia y otros colores (cajas, objetos caídos, jugadores del cooperativo) en BALANCE.md al diseñar v1.1 |
+| **Ventaja** | Ocupa menos pantalla que el radar y se lee sin apartar la vista del robot |
+
+**Preguntas abiertas** (con propuesta):
+- ¿Sustituye al radar o lo complementa? Propuesta: decidirlo con la prueba en el juego del radar del PMV.
+- Abajo en el centro está hoy el botón de almacenamiento (PMV.md §2.1): hay que mover uno de los dos.
+- Relación con la cabeza mejorable (§10): una cabeza con sensor podría alargar la distancia de los puntos.
+
+**Estado**: Idea. v1.1.
+
+---
+
 *Documento vivo. Revisar cada mes. Priorizar features según feedback de jugadores.*

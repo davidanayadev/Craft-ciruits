@@ -527,6 +527,12 @@ Ninguna bloquea el PMV (la subida de nivel quedó resuelta con ACTION_PLAN Tarea
 - [x] **Cerrar emergentes tocando fuera**: ✅ el banco, el inventario y la pantalla de contenedor se cierran también tocando o haciendo clic fuera de su panel, como "atrás"; ese toque no ataca ni mueve al robot. La colocación (los toques eligen celda) y el aviso de versión no se cierran así.
 - [x] **Cooperativo (v2.0)**: ✅ el generador sube la batería máxima de todos los robots del mundo: es estado de la base, no de un jugador.
 
+**HUD (spec 018)** (todas decididas el 28 nov 2026)
+- [x] **Minimapa**: ✅ radar 2D arriba a la derecha (iconos planos, sin segundo render de la escena), también en la base. Verde el jugador, rojo los enemigos, amarillo todas las cajas de la visita y todo objeto caído, sin marcador propio de la muerte. Radio y refresco en BALANCE.md §11. Descartado: `SubViewport` con cámara cenital (dobla el coste de render en el móvil). Para v1.1 se plantea un minimapa de una línea abajo en el centro (SPECS.md §33).
+- [x] **Avisos**: ✅ los hechos del juego (batería baja, pieza rota, nivel nuevo, recuerdo aprendido, hueco abierto) no salen en pantalla: van a una lista en el menú de juego "•••" (arriba a la izquierda) con un contador de no leídos, para limpiar la interfaz. Las respuestas a una acción ("Inventario lleno", "Partida guardada") siguen unos segundos en pantalla. La lista guarda los últimos 20 y no se guarda en la partida. Si en la prueba queda mal, todo pasa a la lista.
+- [x] **Menú de juego**: ✅ el botón "•••" deja de ser solo de depuración; las herramientas de depuración siguen dentro solo en builds de depuración. La Tarea 4.2 le añade pausa y opciones.
+- [x] **Resto del HUD**: ✅ nivel y progreso de XP y estado de las tres piezas junto a la batería; botón de consumibles siempre visible con el número de baterías portátiles; iconos CC0 en los botones; zona segura de Android; cuenta atrás de la caducidad sobre cada objeto caído (cierra el "Aviso de caducidad" de la spec 008).
+
 **Decidir antes de empezar v1.1**
 - [ ] **Generadores por base en mundos abiertos** (SPECS §26, §32): en el PMV es uno (BALANCE.md §5.2); decidir el máximo cuando la base pueda estar en cualquier sitio.
 - [x] **Número de piezas avanzadas de v1.1**: ✅ Decidido (nov 2026): las **5** de SPECS.md §15 (más el Core Estándar). Los enemigos de v1.1 quedan en 2 zombies + 1 robot (SPECS §17).
