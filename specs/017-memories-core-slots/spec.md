@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Aprobado (2026-11-27) |
+| **Estado** | Hecho (2026-11-28) |
 | **Tarea(s) ACTION_PLAN** | 3.4 |
 | **Fuentes** | ACTION_PLAN.md Tarea 3.4 (y 2.7, 3.1, 3.2, 4.1, 4.3, 5.2 para los límites) · PMV.md §2.1, §2.2, §2.3, §2.4, §6.1-§6.3, §10 ("Progresión y recuerdos", "Piezas, equipo y desgaste") · BALANCE.md §1.1, §4.1, §4.2, §5.2, §6.1-§6.3, §7.1, §7.2, §8.1, §8.2 · SPECS.md §6.3, §15, §21 · `docs/ideas/progresion-habilidades.md` §5, §8, §9 (razonamiento) · architecture.md §5, §7, §8, §9.4, §10.2 · specs 007 (R-007-17), 010, 011, 013, 014, 015 · Constitución P2, P3, P4, P5, P6, P11, P13, P14 |
 | **Depende de** | 007 (`ExperienceComponent`, XP al matar), 010 (guardado por componentes, estado de la visita), 011 (`RepairBench`, `item_crafted`, `piece_repaired`, `BenchScreen`), 013 (cajas como contenedor, pantalla de contenedor), 014 (`ChassisLevelData`, `level_changed`, `level_up`), 015 (`StatsComponent`, `StatModifier`, `EquipmentComponent`, Core equipado y rotura, objeto caído como contenedor), 016 (drop del robot hostil) |

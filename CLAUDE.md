@@ -14,7 +14,7 @@ bench, ACTION_PLAN Tarea 2.4) is done. Spec 012 (wind generator, portable batter
 Tareas 2.5, 2.6) is done. Spec 013 (loot boxes on sites that change per visit and the reworked container screen, a
 revision of ACTION_PLAN Tareas 1.1 and 2.6) is done. Spec 014 (chassis level, ACTION_PLAN Tarea 2.7) is done. Spec 015
 (pieces, slots and degradation, ACTION_PLAN Tareas 3.1, 3.2) is done. Spec 016 (hostile robot and its drops, ACTION_PLAN
-Tarea 3.3) is done.
+Tarea 3.3) is done. Spec 017 (memories, Core slots and new XP sources, ACTION_PLAN Tarea 3.4) is done.
 `game/` has its
 settings, i18n, InputMap, GUT 9.7.1 (ADR
 `specs/decisions/0002-test-framework-gut.md`), export presets, CI, and a playable prototype
@@ -94,8 +94,16 @@ computes the final stats from `robot_base_stats.tres` and the pieces' `StatModif
 battery, movement and attack. Each hit takes the wear of the pure `DegradationSystem` from the first intact piece in
 the order Arms, Legs, Core, and a piece at 0 breaks and leaves its slot. On death the Normal ruleset keeps the Core;
 arms and legs fall with the inventory. The bench repairs equipped pieces too, and the HUD battery bar turns orange
-below the low-battery threshold. A new world starts with the basic Core and Legs. The next spec is 017
-(memories, Core slots and new XP sources, ACTION_PLAN Tarea 3.4).
+below the low-battery threshold. A new world starts with the basic Core and Legs. Memories (spec 017): each chassis level teaches one
+memory (`EngramData`, a list of `StatModifier`s) or opens a Core slot (`ChassisLevelData.level_engrams` /
+`opens_core_slot`); the robot's `EngramComponent` keeps the learned memories and the installed ones per slot (saved
+by id), and only slots that are open by level and supported by the equipped Core (`PieceData.engram_slots`) count
+(pure `EngramRules`), so a broken or removed Core turns them off without losing them. Their modifiers join the
+pieces' in `StatsComponent`. Memories are installed and removed for free in the bench's Memories tab
+(`BenchEngramSection`, `RepairBench.install_engram` / `uninstall_engram`, `EventBus.engram_slot_set`, which saves).
+XP also comes from crafting and repairing a piece and from each looted stack of a box roll or an enemy drop
+(`XpRewardData` in `xp_rewards.tres`; an `ItemStack.unclaimed_loot` mark that the claiming inventory clears once,
+emitting `EventBus.loot_claimed`). The next spec is 018 (full HUD, ACTION_PLAN Tarea 4.1).
 
 ## Commands
 
@@ -276,6 +284,3 @@ implementing anything that depends on one of them. None blocks the MVP. The ones
 
 - **Runtime navmesh on mobile.** Whether zones can be generated procedurally in v1.1, and whether
   player-built walls (v1.1, SPECS.md §32) can update enemy navigation, depends on the Tarea 0.5 spike.
-- **XP values for crafting, repairing and looting, and the level 6–10 curve.** Initial values are in BALANCE.md
-  §6.2 (spec 017: looting gives XP once per stack of a box roll or an enemy drop, replacing "emptying a box site");
-  review them with `balance-auditor` and an in-game test before closing spec 017.
