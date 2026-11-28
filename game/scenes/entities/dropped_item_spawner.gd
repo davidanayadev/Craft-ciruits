@@ -12,6 +12,8 @@ extends Node3D
 ## A dropped item is a container (spec 015): it re-emits their opened as
 ## item_opened, announces every item that leaves (item_removed) and releases an
 ## emptied one only when asked, once its screen closed (release_if_empty).
+## Spec 018: on the same once-a-second check, and when an item falls or comes
+## back, each item is told the time it has left (R-018-36).
 
 ## Fact: a player interacted with one of its items (R-015-45).
 signal item_opened(item: DroppedItem, opener: Node3D)
@@ -151,7 +153,8 @@ func discard_expired_now() -> void:
 	discard_expired(time_service.now_unix())
 
 
-## Returns to the pool every item whose lifetime ended; nobody gets its stacks.
+## Returns to the pool every item whose lifetime ended; nobody gets its
+## stacks. The others show the time they have left (R-018-36).
 func discard_expired(now_unix: int) -> void:
 	if config == null:
 		push_error("DroppedItemSpawner '%s': config must be assigned." % name)
@@ -159,6 +162,8 @@ func discard_expired(now_unix: int) -> void:
 	for item: DroppedItem in _items.duplicate():
 		if DroppedItemRules.is_expired(item.dropped_at_unix, now_unix, config.lifetime_s):
 			_release(item)
+		else:
+			_show_time_left(item, now_unix)
 
 
 ## The active dropped items, oldest first.
@@ -373,11 +378,18 @@ func _spawn_item(
 	item.position = to_local(world_position)
 	add_child(item)
 	item.setup(item_uid, _zone_id, local_position, dropped_at_unix, slot_count)
+	_show_time_left(item, _now_unix())
 	item.opened.connect(_on_item_opened)
 	_items.append(item)
 	if _expiry_timer.is_stopped():
 		_expiry_timer.start()
 	return item
+
+
+func _show_time_left(item: DroppedItem, now_unix: int) -> void:
+	if config != null:
+		var left: int = DroppedItemRules.seconds_left(item.dropped_at_unix, now_unix, config.lifetime_s)
+		item.show_time_left(left)
 
 
 func _release(item: DroppedItem) -> void:

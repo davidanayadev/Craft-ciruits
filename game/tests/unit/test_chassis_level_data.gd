@@ -184,3 +184,20 @@ func test_r_017_05_core_slot_levels() -> void:
 	assert_push_error("slot 3")
 	assert_null(levels.get_engram(11), "no level 11")
 	assert_push_error("level 11")
+
+
+func test_r_018_30_core_slots_opened() -> void:
+	var levels: ChassisLevelData = load(CHASSIS_LEVELS_PATH) as ChassisLevelData
+	assert_eq(levels.get_core_slots_opened(1, 2), 1, "level 2 opens a slot (BALANCE §6.1)")
+	assert_eq(levels.get_core_slots_opened(2, 3), 0, "level 3 teaches a memory")
+	assert_eq(levels.get_core_slots_opened(1, 10), 3, "crossing every level")
+	assert_eq(levels.get_core_slots_opened(5, 7), 1, "level 6 opens one")
+	assert_eq(levels.get_core_slots_opened(4, 4), 0, "no gain")
+	assert_eq(levels.get_core_slots_opened(6, 3), 0, "never negative")
+
+
+func test_r_018_30_core_slots_opened_from_a_hand_made_table() -> void:
+	var levels: ChassisLevelData = _new_levels([0, 10, 30], [5, 6, 7])
+	levels.opens_core_slot = [false, false, true]
+	assert_eq(levels.get_core_slots_opened(1, 2), 0, "level 2 opens none here")
+	assert_eq(levels.get_core_slots_opened(2, 3), 1, "level 3 opens one here")

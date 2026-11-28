@@ -15,3 +15,5 @@ extends Resource
 @export var interaction_range_m: float = 0.0
 ## Seconds the slots that received a move stay highlighted (R-013-19).
 @export var move_highlight_s: float = 0.0
+## Notices kept in the game menu list (R-018-24).
+@export var max_notices: int = 0

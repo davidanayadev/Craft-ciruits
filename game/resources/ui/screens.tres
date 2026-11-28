@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="UIScreenCatalog" load_steps=7 format=3]
+[gd_resource type="Resource" script_class="UIScreenCatalog" load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/data/ui_screen_catalog.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/ui/inventory_screen.tscn" id="2"]
@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/bench_screen.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://scenes/ui/placement_screen.tscn" id="5"]
 [ext_resource type="PackedScene" path="res://scenes/ui/notice_screen.tscn" id="6"]
+[ext_resource type="PackedScene" path="res://scenes/ui/game_menu_screen.tscn" id="7"]
 
 [resource]
 script = ExtResource("1")
@@ -14,5 +15,6 @@ screens = Dictionary[StringName, PackedScene]({
 &"container": ExtResource("3"),
 &"bench": ExtResource("4"),
 &"placement": ExtResource("5"),
-&"notice": ExtResource("6")
+&"notice": ExtResource("6"),
+&"game_menu": ExtResource("7")
 })

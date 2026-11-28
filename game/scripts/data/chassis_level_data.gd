@@ -104,6 +104,14 @@ func get_open_core_slots(level: int) -> int:
 	return open
 
 
+## Core slots opened by the levels above from_level up to to_level, read from
+## the table (R-018-30); 0 when to_level <= from_level.
+func get_core_slots_opened(from_level: int, to_level: int) -> int:
+	if to_level <= from_level:
+		return 0
+	return get_open_core_slots(to_level) - get_open_core_slots(from_level)
+
+
 ## Core slots the whole table opens.
 func get_core_slot_count() -> int:
 	return opens_core_slot.count(true)

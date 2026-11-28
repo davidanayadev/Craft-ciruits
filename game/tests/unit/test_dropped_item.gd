@@ -8,6 +8,7 @@ extends GutTest
 ## Spanish and English (R-008-12 as adjusted by spec 015), a partial take keeps
 ## the rest and the drop time (R-015-48) and its data carries the slot count
 ## (R-015-55).
+## Spec 018: it shows the minutes and seconds it has left (R-018-36).
 
 const DROPPED_ITEM_SCENE := preload("res://scenes/entities/dropped_item.tscn")
 const PROMPT_OPEN := &"PROMPT_OPEN"
@@ -309,3 +310,20 @@ func test_r_017_38_mark_in_data() -> void:
 	var saved_mark: bool = marked.get("unclaimed_loot", false)
 	assert_true(saved_mark, "the looted stack is saved as such")
 	assert_false(plain.has("unclaimed_loot"), "a plain stack has no field")
+
+
+func _time_left_label(item: DroppedItem) -> Label3D:
+	return item.get_node("%TimeLeft") as Label3D
+
+
+func test_r_018_36_shows_time_left() -> void:
+	var item: DroppedItem = _new_item()
+	var label: Label3D = _time_left_label(item)
+	item.show_time_left(299)
+	assert_eq(label.text, tr(DroppedItem.TIME_LEFT_KEY) % [4, 59], "minutes and seconds")
+	item.show_time_left(-3)
+	assert_eq(label.text, tr(DroppedItem.TIME_LEFT_KEY) % [0, 0], "never negative")
+	assert_eq(label.billboard, BaseMaterial3D.BILLBOARD_ENABLED, "it faces the camera")
+	assert_eq(label.auto_translate_mode, Node.AUTO_TRANSLATE_MODE_DISABLED, "the text comes formatted")
+	item.reset()
+	assert_eq(label.text, "", "a pooled item shows nothing")

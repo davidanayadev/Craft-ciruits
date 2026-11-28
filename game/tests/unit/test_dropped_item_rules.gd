@@ -70,3 +70,11 @@ func test_r_008_24_depends_only_on_times() -> void:
 		DroppedItemRules.elapsed_s(DROPPED_AT, DROPPED_AT + 7),
 		"elapsed depends only on the difference"
 	)
+
+
+func test_r_018_36_seconds_left() -> void:
+	assert_eq(DroppedItemRules.seconds_left(DROPPED_AT, DROPPED_AT, 300), 300, "just dropped")
+	assert_eq(DroppedItemRules.seconds_left(DROPPED_AT, DROPPED_AT + 61, 300), 239, "after 61 s")
+	assert_eq(DroppedItemRules.seconds_left(DROPPED_AT, DROPPED_AT + 300, 300), 0, "expired")
+	assert_eq(DroppedItemRules.seconds_left(DROPPED_AT, DROPPED_AT + 999, 300), 0, "never negative")
+	assert_eq(DroppedItemRules.seconds_left(DROPPED_AT, DROPPED_AT - 50, 300), 300, "a clock set back")

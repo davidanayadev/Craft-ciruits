@@ -32,5 +32,14 @@ static func first_consumable_slot(slots: Array[ItemStack]) -> int:
 	return NO_SLOT
 
 
+## Units of every consumable stack in slots (R-018-12).
+static func count_consumables(slots: Array[ItemStack]) -> int:
+	var count: int = 0
+	for stack: ItemStack in slots:
+		if _holds_consumable(stack):
+			count += stack.quantity
+	return count
+
+
 static func _holds_consumable(stack: ItemStack) -> bool:
 	return stack != null and stack.item is ConsumableData

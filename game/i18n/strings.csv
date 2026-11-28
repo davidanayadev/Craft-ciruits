@@ -141,3 +141,15 @@ ENGRAM_REPLACE,Replace,Cambiar
 ENGRAM_UNINSTALL,Remove,Quitar
 ENGRAM_INSTALLED_IN,Installed in slot %d,Instalado en el hueco %d
 ENGRAM_LOCKED,Learned at level %d,Se aprende en el nivel %d
+HUD_LEVEL,Lv. %d,Nv. %d
+HUD_CONSUMABLES,Use portable battery,Usar batería portátil
+HUD_MENU,Game menu,Menú de juego
+HUD_SONAR,Sonar,Sonar
+NOTICE_BATTERY_LOW,Low battery,Batería baja
+NOTICE_LEVEL_UP,Level up: %d,Nivel up: %d
+NOTICE_ENGRAM_LEARNED,Memory learned: %s,Recuerdo aprendido: %s
+NOTICE_CORE_SLOT_OPENED,Core slot opened,Hueco del Core abierto
+GAME_MENU_TITLE,Menu,Menú
+GAME_MENU_NOTICES,Notices,Avisos
+GAME_MENU_NO_NOTICES,No notices yet,Todavía no hay avisos
+DROPPED_TIME_LEFT,%d:%02d,%d:%02d

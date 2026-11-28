@@ -117,11 +117,12 @@ Main (Node)                          main.gd: arranque y cableado
 │           ├── StatsComponent       stats finales (§9.4)
 │           ├── ExperienceComponent  XP total y nivel de chasis (specs 007, 014)
 │           ├── EngramComponent      recuerdos aprendidos e instalados en los huecos del Core (spec 017, §9.4)
+│           ├── SonarComponent       pulso del sonar y su espera; no se guarda (spec 018, §9.5)
 │           └── InteractorComponent  objeto interactuable más cercano (§9.1)
 ├── CameraRig                        sigue al jugador local
 ├── ZoneLoader (Node)                carga y descarga zonas
 └── UI (CanvasLayer)
-    ├── HUD
+    ├── HUD                          batería, nivel, piezas, sonar, botones y lista de avisos (spec 018, §9.5)
     ├── TouchControls                joystick flotante y botones (spec 002)
     └── UIManager                    pila de pantallas emergentes (§9.5)
 ```
@@ -177,21 +178,28 @@ convención se llaman `*_changed`. Las **de hecho** dicen que algo pasó y sus o
 El equipo (spec 015) emite desde `robot.equipment` `equipment_changed` (estado: las ranuras cambiaron, también al
 cargar), `durability_changed(slot, durability)` (estado: una pieza se desgastó sin romperse o se reparó) y
 `piece_broken(piece_uid, slot, piece)` (hecho: una pieza se rompió y se perdió, nunca al cargar); `robot.stats`
-emite `stats_changed` (estado). Ninguna va al `EventBus`: "Pieza rota" se engancha ahí hasta la Tarea 4.1. El objeto
+emite `stats_changed` (estado). Ninguna va al `EventBus`: el aviso "Pieza rota" del HUD se engancha a `piece_broken`
+(spec 018). El objeto
 caído emite `opened` y `DroppedItemSpawner` lo reemite como `item_opened`, más `item_removed` al irse un objeto
 (caducidad, descarga, vaciado): los tres son de hecho.
 
 El nivel de chasis (spec 014) emite `level_changed(level)` (estado) y `level_up(new_level)` (hecho, nunca al
-cargar) desde `robot.experience`, el mismo componente que `xp_changed`: ahí se enganchan la notificación (Tarea
-4.1), el sonido (Tarea 4.3) y los recuerdos (spec 017). No van al `EventBus`; la spec que necesite el evento lo
+cargar) desde `robot.experience`, el mismo componente que `xp_changed`: ahí se enganchan los avisos del HUD
+(spec 018), el sonido (Tarea 4.3) y los recuerdos (spec 017). No van al `EventBus`; la spec que necesite el evento lo
 añade a la tabla con `player_uid`.
 
 Los recuerdos (spec 017) emiten desde `robot.engrams` `engrams_changed` (estado: aprendidos o instalados, también al
 cargar) y `engram_learned(engram)` (hecho, uno por recuerdo aprendido al subir de nivel, después de `level_changed` y
-de las ranuras del inventario; nunca al cargar). `engram_learned` no va al `EventBus`: la notificación de la Tarea
-4.1 se engancha ahí. El inventario que reclama loot emite `loot_claimed(item_id)` (hecho local, una vez por pila de
+de las ranuras del inventario; nunca al cargar). `engram_learned` no va al `EventBus`: el aviso del HUD (spec 018) se
+engancha ahí. El inventario que reclama loot emite `loot_claimed(item_id)` (hecho local, una vez por pila de
 origen, después de `inventory_changed`) y `Robot` lo publica como `EventBus.loot_claimed` con su `player_uid`. La XP
 de craftear, reparar y coger loot llega así, por hechos del bus con `player_uid`, como la de matar.
+
+**Avisos del HUD** (spec 018): el `Hud` enlazado escucha los hechos locales de su robot (`battery_low`,
+`piece_broken`, `level_up`, `engram_learned`) y los guarda en un `NoticeLog` de la sesión que enseña el menú de juego;
+los huecos del Core abiertos salen de la tabla de niveles en `level_up`. Como cargar solo emite señales de estado,
+cargar no añade avisos. El sonar (`robot.sonar`) emite `pulsed(battery_cost, origin, contacts)` (hecho; `Robot` cobra
+la batería y el HUD dibuja) y `cooldown_changed(remaining_s, total_s)` (estado). Ninguna va al `EventBus`.
 
 Reglas: el bus **no guarda estado**; toda señal está tipada; todo evento que afecte a un jugador lleva su
 `player_uid` (cooperativo); un evento nuevo se añade a esta tabla en el plan del spec que lo crea.
@@ -264,6 +272,10 @@ func interact(interactor: Node3D) -> void    # emite interacted si enabled
   instancia solo emite `used(user)`; `BaseStructures` lo reemite como `structure_used(structure_uid, user)` y
   `StructureUseFlow` abre la pantalla del cofre o pide `BaseStructures.collect_batteries(player, uid)`, igual que
   `BuildFlow` hace con el banco.
+- **Objetivos del sonar** (spec 018): lo que el sonar puede marcar lleva un `SonarTargetComponent` con su categoría
+  (`SonarContact.Category`: `ENEMY` en zombies y robots hostiles, con su `HealthComponent` para no marcar a los muertos;
+  `LOOT` en cajas y objetos caídos) y entra en el grupo `sonar_targets` mientras está en el árbol. El sonar busca el
+  grupo una vez por pulso y nunca nombra una clase de entidad; un enemigo u objeto nuevo solo añade el componente.
 - **Servidor**: `interact` es la petición; el anfitrión comprueba la distancia antes de aceptarla.
 
 ### 9.2 Cambios de estado y resultados
@@ -388,6 +400,14 @@ signal back_requested        # toque fuera del panel (spec 012)
 - Con una pantalla abierta, el control del robot ignora el movimiento (escucha `modal_state_changed`).
 - El HUD se engancha al jugador local con `bind(player: Robot)` y escucha sus señales. **Nada de leer estado en
   `_process`.**
+- **Menú de juego** (spec 018): el botón "•••" del HUD abre `GameMenuScreen` (`game_menu`) por `UIManager` a través de
+  `GameMenuFlow`, en todas las builds; enseña la lista de avisos de la sesión (`NoticeLog` del HUD, no se guarda) y,
+  solo en builds de depuración, la lista de `DebugHud` junto a él. La Tarea 4.2 le añade pausa y opciones.
+- **Sonar en el HUD** (spec 018): la espera y el pulso son del robot (`SonarComponent`); el HUD solo dibuja
+  (`SonarView`) lo que le llega en `pulsed` y `cooldown_changed`, y su toque va a `PlayerInput.press_sonar_pulse`,
+  el mismo camino que la acción `sonar_pulse`. El botón de consumibles va a `press_use_consumable`, como Q.
+- **Zona segura** (spec 018): los controles del HUD cuelgan de `SafeArea`, el único sitio que pregunta al
+  `DisplayServer` por la zona segura; no para toques.
 - **Servidor/cooperativo**: cada cliente enlaza su HUD a su robot local; la UI nunca asume que hay un solo
   jugador.
 

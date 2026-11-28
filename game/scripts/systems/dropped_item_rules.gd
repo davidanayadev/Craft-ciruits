@@ -13,3 +13,8 @@ static func elapsed_s(dropped_at_unix: int, now_unix: int) -> int:
 
 static func is_expired(dropped_at_unix: int, now_unix: int, lifetime_s: int) -> bool:
 	return elapsed_s(dropped_at_unix, now_unix) >= lifetime_s
+
+
+## Whole seconds before the item expires, never below 0 (R-018-36).
+static func seconds_left(dropped_at_unix: int, now_unix: int, lifetime_s: int) -> int:
+	return maxi(lifetime_s - elapsed_s(dropped_at_unix, now_unix), 0)

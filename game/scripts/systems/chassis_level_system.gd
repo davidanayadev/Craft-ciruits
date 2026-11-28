@@ -31,6 +31,24 @@ static func xp_to_next_level(total_xp: int, levels: ChassisLevelData) -> int:
 	return levels.get_xp_required(level + 1) - total_xp
 
 
+## Progress 0..1 from the threshold of level to the next one, clamped; 1.0 at
+## the last level (R-018-10). It takes the level of ExperienceComponent and
+## does not derive it from the XP, because the level never goes down (R-014-11).
+## Same invalid inputs as level_for_xp(), or level outside the table →
+## push_error and 0.
+static func level_progress(total_xp: int, level: int, levels: ChassisLevelData) -> float:
+	if not _is_valid_input(total_xp, levels):
+		return 0.0
+	if level < ChassisLevelData.FIRST_LEVEL or level > levels.get_level_count():
+		push_error("ChassisLevelSystem: level %d is outside the table." % level)
+		return 0.0
+	if level == levels.get_level_count():
+		return 1.0
+	var from_xp: int = levels.get_xp_required(level)
+	var span: int = levels.get_xp_required(level + 1) - from_xp
+	return clampf(float(total_xp - from_xp) / float(span), 0.0, 1.0)
+
+
 static func _is_valid_input(total_xp: int, levels: ChassisLevelData) -> bool:
 	if total_xp < 0:
 		push_error("ChassisLevelSystem: negative total XP (%d)." % total_xp)

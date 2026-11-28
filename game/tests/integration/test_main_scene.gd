@@ -26,6 +26,9 @@ extends GutTest
 ## Spec 016 (T-016-10): the kill of a hostile robot leaves one dropped item with
 ## its materials and its piece (R-016-18) and the piece is taken, equipped and
 ## repaired at the bench (R-016-19).
+## Spec 018: the HUD layout in the 1920x1080 landscape screen (R-018-01), its
+## controls overlap neither each other nor the joystick half, except those at the
+## top left and the storage button, which stop the touch (R-018-02).
 
 const MAIN_SCENE := preload("res://scenes/main.tscn")
 ## Any fixed time: the tests move the fake clock from here.
@@ -1522,3 +1525,138 @@ func _dropped_piece_durability(piece: PieceData) -> int:
 	var robot: EnemyData = DataRegistry.get_enemy(&"hostile_robot_basic")
 	@warning_ignore("integer_division")
 	return piece.durability_max * robot.piece_drop.durability_percent / CraftingSystem.PERCENT
+
+
+# --- Spec 018: the full HUD in the 1920x1080 landscape screen -----------------
+
+## Controls at the top left that may sit in the joystick half (R-018-02).
+const TOP_LEFT_CONTROLS: Array[StringName] = [&"GameMenuButton", &"StatusPanel", &"EditBaseButton"]
+## The storage button, at the bottom centre, crosses it too (R-018-02).
+const CENTRE_CONTROLS: Array[StringName] = [&"StorageButton"]
+
+
+## The window at the design size, as test_r_015_35 does: GUT's own window is square.
+func _use_design_size() -> Vector2i:
+	var window: Window = get_window()
+	var previous: Vector2i = window.size
+	var width: int = ProjectSettings.get_setting("display/window/size/viewport_width")
+	var height: int = ProjectSettings.get_setting("display/window/size/viewport_height")
+	window.size = Vector2i(width, height)
+	await wait_process_frames(2)
+	return previous
+
+
+func _hud_rect(node_name: String) -> Rect2:
+	return (_hud().get_node("%" + node_name) as Control).get_global_rect()
+
+
+## Visible HUD controls that take touches, not inside another one of them; the
+## interact and "Edit base" buttons are shown so they count too.
+func _touch_controls_of_hud() -> Array[Control]:
+	(_hud().get_node("%InteractButton") as Control).visible = true
+	_hud().set_edit_base_available(true)
+	var found: Array[Control] = []
+	for node: Node in _hud().find_children("*", "Control", true, false):
+		var control: Control = node as Control
+		if control.mouse_filter == Control.MOUSE_FILTER_IGNORE or not control.is_visible_in_tree():
+			continue
+		var nested: bool = false
+		for other: Control in found:
+			if other.is_ancestor_of(control):
+				nested = true
+		if not nested:
+			found.append(control)
+	return found
+
+
+func test_r_018_01_hud_layout_in_landscape() -> void:
+	var previous: Vector2i = await _use_design_size()
+	var screen: Vector2 = _main.get_viewport().get_visible_rect().size
+	assert_eq(screen, Vector2(1920.0, 1080.0), "measured on the design screen")
+	var menu: Rect2 = _hud_rect("GameMenuButton")
+	var status: Rect2 = _hud_rect("StatusPanel")
+	var sonar: Rect2 = _hud_rect("Sonar")
+	var message: Rect2 = _hud_rect("MessageLabel")
+	var attack: Rect2 = _hud_rect("AttackButton")
+	var consumables: Rect2 = _hud_rect("ConsumablesButton")
+	var interact: Rect2 = _hud_rect("InteractButton")
+	var storage: Rect2 = _hud_rect("StorageButton")
+	assert_true(menu.position.x < screen.x * 0.1 and menu.position.y < screen.y * 0.15, "menu at the top left")
+	assert_gt(status.position.x, menu.end.x, "the status right of the menu button")
+	assert_lt(status.position.y, screen.y * 0.15, "at the top")
+	assert_gt(sonar.end.x, screen.x * 0.95, "the sonar at the right")
+	assert_lt(sonar.position.y, screen.y * 0.1, "at the top")
+	assert_almost_eq(message.get_center().x, screen.x * 0.5, 1.0, "the message at the centre")
+	assert_lt(message.position.y, screen.y * 0.25, "at the top")
+	assert_gt(attack.position.x, screen.x * 0.75, "attack at the right")
+	assert_gt(attack.position.y, screen.y * 0.6, "at the bottom")
+	assert_lt(consumables.end.x, attack.position.x + 1.0, "consumables left of attack")
+	assert_gt(consumables.position.y, screen.y * 0.7, "next to it, at the bottom")
+	assert_lt(interact.end.y, attack.position.y + 1.0, "interact above attack")
+	assert_gt(interact.position.x, screen.x * 0.75, "on the right")
+	assert_almost_eq(storage.get_center().x, screen.x * 0.5, 1.0, "storage at the bottom centre")
+	assert_gt(storage.position.y, screen.y * 0.85, "at the bottom")
+	get_window().size = previous
+
+
+func test_r_018_02_controls_do_not_overlap() -> void:
+	var previous: Vector2i = await _use_design_size()
+	var controls: Array[Control] = _touch_controls_of_hud()
+	assert_gt(controls.size(), 7, "every control is measured")
+	for i: int in controls.size():
+		for j: int in range(i + 1, controls.size()):
+			var a: Rect2 = controls[i].get_global_rect()
+			var b: Rect2 = controls[j].get_global_rect()
+			assert_false(a.intersects(b), "%s and %s do not overlap" % [controls[i].name, controls[j].name])
+	get_window().size = previous
+
+
+func test_r_018_02_only_top_left_in_joystick_half() -> void:
+	var previous: Vector2i = await _use_design_size()
+	var screen: Vector2 = _main.get_viewport().get_visible_rect().size
+	for control: Control in _touch_controls_of_hud():
+		var rect: Rect2 = control.get_global_rect()
+		if rect.position.x >= screen.x * 0.5:
+			continue
+		var top_left: bool = TOP_LEFT_CONTROLS.has(control.name) and rect.end.y < screen.y * 0.25
+		var centre: bool = CENTRE_CONTROLS.has(control.name)
+		assert_true(top_left or centre, "%s may sit in the joystick half" % control.name)
+	get_window().size = previous
+
+
+func _touch(position: Vector2, pressed: bool) -> void:
+	var touch: InputEventScreenTouch = InputEventScreenTouch.new()
+	touch.index = 0
+	touch.pressed = pressed
+	touch.position = position
+	_push(touch)
+
+
+func _joystick_ready_for_touch() -> FloatingJoystick:
+	var joystick: FloatingJoystick = (_main.get_node("%TouchControls") as TouchControls).joystick
+	(_main.get_node("%TouchControls") as TouchControls).visible = true
+	joystick.set_process_unhandled_input(true)
+	watch_signals(joystick)
+	return joystick
+
+
+func test_r_018_02_touch_on_status_panel_does_not_start_joystick() -> void:
+	var previous: Vector2i = await _use_design_size()
+	var joystick: FloatingJoystick = _joystick_ready_for_touch()
+	for node_name: String in ["StatusPanel", "GameMenuButton", "StorageButton"]:
+		var centre: Vector2 = _hud_rect(node_name).get_center()
+		_touch(centre, true)
+		_touch(centre, false)
+		_ui_manager().close_all()
+	assert_signal_not_emitted(joystick, "released", "no finger was taken by the joystick")
+	get_window().size = previous
+
+
+func test_r_018_02_touch_outside_controls_starts_joystick() -> void:
+	var previous: Vector2i = await _use_design_size()
+	var joystick: FloatingJoystick = _joystick_ready_for_touch()
+	var free_spot: Vector2 = _main.get_viewport().get_visible_rect().size * Vector2(0.25, 0.6)
+	_touch(free_spot, true)
+	_touch(free_spot, false)
+	assert_signal_emit_count(joystick, "released", 1, "the SafeArea let the touch through")
+	get_window().size = previous

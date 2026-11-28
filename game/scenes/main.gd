@@ -26,6 +26,8 @@ extends Node
 ## anything starts; Main then gives the death controller the World's ruleset
 ## and travels to the saved location, or to the base. A save of a newer
 ## version blocks the game: World stays frozen and nothing travels.
+## Spec 018: the HUD sonar and consumables buttons press through the robot's
+## PlayerInput, like their actions; the game menu "•••" is GameMenuFlow's.
 
 @onready var _robot: Robot = %Robot
 @onready var _camera_rig: CameraRig = %CameraRig
@@ -45,6 +47,7 @@ extends Node
 @onready var _save_flow: SaveFlow = %SaveFlow
 @onready var _structure_use_flow: StructureUseFlow = %StructureUseFlow
 @onready var _dropped_item_flow: DroppedItemFlow = %DroppedItemFlow
+@onready var _game_menu_flow: GameMenuFlow = %GameMenuFlow
 
 ## The transfer ended and the robot comes back when the travel to the base ends.
 var _respawn_pending: bool = false
@@ -65,12 +68,15 @@ func _ready() -> void:
 	_touch_controls.joystick.sample_changed.connect(_on_joystick_sample_changed)
 	_touch_controls.joystick.released.connect(_on_joystick_released)
 	_hud.attack_held_changed.connect(_robot.player_input.set_attack_button_held)
+	_hud.sonar_pressed.connect(_robot.player_input.press_sonar_pulse)
+	_hud.consumable_pressed.connect(_robot.player_input.press_use_consumable)
 	_combat_feedback.bind(_robot, _camera_rig, _hud)
 	_debug_hud.bind(_robot)
 	_debug_hud.bind_base_structures(_base_structures)
 	_build_flow.bind(_robot, _hud, _zone_loader)
 	_structure_use_flow.bind(_robot, _hud)
 	_dropped_item_flow.bind(_robot)
+	_game_menu_flow.bind(_hud, _debug_hud)
 	_wire_battery_bonus()
 	_dropped_items.time_service = GameManager.get_time_service()
 	_robot.throw_requested.connect(_on_throw_requested)

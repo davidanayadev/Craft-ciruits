@@ -9,9 +9,13 @@ extends Node3D
 ## setup() starts a new use and reset() leaves nothing of the previous one. It
 ## knows neither the pool, the clock nor the UI: DroppedItemSpawner owns the
 ## first two and DroppedItemFlow opens the screen.
+## Spec 018: it shows above itself the time left before it expires, which the
+## spawner hands it on every expiry check (R-018-36).
 
 ## Fact: someone interacted with it (R-015-45). Every interaction while it exists.
 signal opened(item: DroppedItem, opener: Node3D)
+
+const TIME_LEFT_KEY := &"DROPPED_TIME_LEFT"
 
 ## Identity for saves and the network (architecture §10.3).
 var uid: String = ""
@@ -23,6 +27,7 @@ var dropped_at_unix: int = 0
 
 @onready var _interactable: InteractableComponent = %Interactable
 @onready var _contents: InventoryComponent = %Contents
+@onready var _time_left: Label3D = %TimeLeft
 
 
 func _ready() -> void:
@@ -54,10 +59,17 @@ func reset() -> void:
 	zone_id = Vector2i.ZERO
 	local_position = Vector3.ZERO
 	dropped_at_unix = 0
+	_time_left.text = ""
 
 
 func get_contents() -> InventoryComponent:
 	return _contents
+
+
+## Minutes and seconds left before it expires (R-018-36); negative counts as 0.
+func show_time_left(seconds: int) -> void:
+	var left: int = maxi(seconds, 0)
+	_time_left.text = tr(TIME_LEFT_KEY) % [left / 60, left % 60]
 
 
 ## Its state in JSON types only, as spec 010 saves it (R-010-29). Each stack

@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://scripts/components/hit_flash_component.gd" id="4_flash"]
 [ext_resource type="Material" path="res://resources/materials/hit_flash.tres" id="5_flash_material"]
 [ext_resource type="Resource" path="res://resources/config/combat_feedback.tres" id="6_feedback"]
+[ext_resource type="Script" path="res://scripts/components/sonar_target_component.gd" id="9_sonar"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.45
@@ -272,3 +273,8 @@ script = ExtResource("4_flash")
 meshes = [NodePath("../Model/TrackLeft"), NodePath("../Model/TrackRight"), NodePath("../Model/Body"), NodePath("../Model/Head"), NodePath("../Model/Visor"), NodePath("../Model/ArmLeft"), NodePath("../Model/ArmRight")]
 material = ExtResource("5_flash_material")
 feedback = ExtResource("6_feedback")
+
+[node name="SonarTarget" type="Node3D" parent="." node_paths=PackedStringArray("health")]
+script = ExtResource("9_sonar")
+category = 0
+health = NodePath("../Health")
