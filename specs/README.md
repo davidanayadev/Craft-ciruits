@@ -96,7 +96,8 @@ plan a *Planificado*.
 | [016](016-hostile-robot/spec.md) | Robot hostil y drops | 3.3 | Hecho. Condición de entrada (plan 011 §7): las piezas del loot se crean con `uid` y durabilidad (`CraftingSystem.create_result` o un equivalente al 50 %), nunca con `ItemStack.new(item, n)`, que `add_stacks` rechaza para una pieza (R-016-16) |
 | [017](017-memories-core-slots/spec.md) | Recuerdos, huecos del Core y fuentes nuevas de XP | 3.4 | Hecho (2026-11-28). Preguntas cerradas; la XP por "vaciar un sitio de cajas" se cambia por XP por cada pila de loot original (cajas y drops de enemigos) |
 | [018](018-full-hud/spec.md) | HUD completo: sonar, estado de piezas, consumibles y avisos | 4.1 | Hecho (2026-11-28; aprobada tras reabrirla el mismo día: el radar pasa a sonar). R-018-02 admite el botón de almacenamiento en la mitad izquierda (plan §7). Preguntas cerradas: sonar de corto alcance que se lanza tocándolo y cuesta batería; los avisos van a la lista del menú "•••" con contador |
-| 019+ | Fases 4-6 (menús, audio, feedback, guía, export) | 4.2-6.x | Por crear |
+| [019](019-notice-priority/spec.md) | Avisos con prioridad y toasts | 4.1 (revisión) | Hecho (2026-11-29; M1 en PC y M2 en Android correctas). Reabre la pregunta 7 de la spec 018: alertas y subida de nivel salen como toast; recuerdo y hueco del Core, solo en la lista |
+| 020+ | Fases 4-6 (menús, audio, feedback, guía, export) | 4.2-6.x | Por crear |
 
 La numeración de "Por crear" es orientativa; se fija al crear cada spec. La spec 013 (2026-11-21) corrió una
 posición las siguientes (nivel de chasis 014, piezas 015, robot hostil 016) y las referencias de specs, docs y

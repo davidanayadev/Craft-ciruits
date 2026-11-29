@@ -15,7 +15,8 @@ Tareas 2.5, 2.6) is done. Spec 013 (loot boxes on sites that change per visit an
 revision of ACTION_PLAN Tareas 1.1 and 2.6) is done. Spec 014 (chassis level, ACTION_PLAN Tarea 2.7) is done. Spec 015
 (pieces, slots and degradation, ACTION_PLAN Tareas 3.1, 3.2) is done. Spec 016 (hostile robot and its drops, ACTION_PLAN
 Tarea 3.3) is done. Spec 017 (memories, Core slots and new XP sources, ACTION_PLAN Tarea 3.4) is done. Spec 018 (full
-HUD: sonar, piece status, consumables and notices, ACTION_PLAN Tarea 4.1) is done.
+HUD: sonar, piece status, consumables and notices, ACTION_PLAN Tarea 4.1) is done. Spec 019 (notices with priority and
+toasts, a revision of ACTION_PLAN Tarea 4.1) is done.
 `game/` has its
 settings, i18n, InputMap, GUT 9.7.1 (ADR
 `specs/decisions/0002-test-framework-gut.md`), export presets, CI, and a playable prototype
@@ -112,10 +113,16 @@ next to attack. The robot's `SonarComponent` (not persistent, `sonar.tres`) puls
 `sonar_pulse` action (R), both through `PlayerInput`; it queries the `sonar_targets` group once per pulse
 (`SonarTargetComponent` with its `SonarContact.Category` on zombies, hostile robots, boxes and dropped items), the
 robot pays the cost with `BatteryComponent.consume`, and `SonarView` draws the sweep and fading marks (pure
-`SonarRules`). The HUD turns the robot's facts (`battery_low`, `piece_broken`, `level_up` with the Core slots it
-opened, `engram_learned`) into a session-only `NoticeLog`; `GameMenuFlow` opens the `GameMenuScreen` with it
+`SonarRules`). Every notice goes through `Hud.show_notice` (spec 019): the robot's facts
+(`battery_low`, `piece_broken`, `level_up` with the Core slots it opened, `engram_learned`), inventory full,
+`use_refused`, the generator and the save notices. Its severity (`NoticeCatalogData` in `resources/ui/notices.tres`:
+`FEEDBACK`, `INFO`, `SUCCESS`, `WARNING`) and the pure `NoticeRules` decide whether it enters the session-only
+`NoticeLog` and whether it shows as a toast in `%ToastStack` (pure `ToastQueue`: at most 3 shown, `WARNING` ahead in
+the queue, repeats merged with "×N"; styles and durations in `toasts.tres`, the alert colour shared with the battery
+bar in `alert_fill.tres`). No fact toast while the menu list is on screen (`NoticeLog.is_reading()`); `Main` clears
+the toasts on death and on a travel from a loaded zone. `GameMenuFlow` opens the `GameMenuScreen` with the list
 through `UIManager`, and `DebugHud` shows its list beside it only in debug builds (`apply_build`, `set_menu_open`).
-The short message keeps inventory full, `use_refused`, the generator and the save notices. A dropped item shows its
+A dropped item shows its
 time left in a `Label3D`, fed by the spawner on each expiry check. The next spec is not chosen yet: ACTION_PLAN Tarea 4.2
 or the inventory screen with the fixed action card (spec 018, question 10).
 
