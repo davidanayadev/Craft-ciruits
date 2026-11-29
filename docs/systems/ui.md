@@ -5,8 +5,8 @@
 > dueña del estado.
 > Specs: [002](../../specs/002-iso-scene-player-movement/spec.md), [003](../../specs/003-battery/spec.md),
 > [005](../../specs/005-inventory/spec.md), [007](../../specs/007-melee-combat/spec.md),
-> [008](../../specs/008-death-recovery/spec.md), [009](../../specs/009-base-placement-charging/spec.md), [010](../../specs/010-save-profile-world/spec.md), [011](../../specs/011-crafting-repair/spec.md), [012](../../specs/012-wind-generator-chests/spec.md), [013](../../specs/013-loot-box-sites-container-ui/spec.md), [015](../../specs/015-pieces-slots-degradation/spec.md), [017](../../specs/017-memories-core-slots/spec.md), [018](../../specs/018-full-hud/spec.md) ·
-> Última actualización: spec 018 (HUD completo, menú de juego, lista de avisos); antes, spec 017 (pestaña Recuerdos del banco); antes, spec 015 (`UIManager.close`, `Kind.DROPPED`, panel de equipo, aviso "Pieza rota", barra naranja)
+> [008](../../specs/008-death-recovery/spec.md), [009](../../specs/009-base-placement-charging/spec.md), [010](../../specs/010-save-profile-world/spec.md), [011](../../specs/011-crafting-repair/spec.md), [012](../../specs/012-wind-generator-chests/spec.md), [013](../../specs/013-loot-box-sites-container-ui/spec.md), [015](../../specs/015-pieces-slots-degradation/spec.md), [017](../../specs/017-memories-core-slots/spec.md), [018](../../specs/018-full-hud/spec.md), [019](../../specs/019-notice-priority/spec.md) ·
+> Última actualización: spec 019 (avisos con severidad y toasts); antes, spec 018 (HUD completo, menú de juego, lista de avisos); antes, spec 017 (pestaña Recuerdos del banco); antes, spec 015 (`UIManager.close`, `Kind.DROPPED`, panel de equipo, aviso "Pieza rota", barra naranja)
 
 ## Piezas
 
@@ -16,12 +16,21 @@
 | `UIScreen` | Clase base | `game/scenes/ui/ui_screen.gd` | `setup(context)`, `close_requested`, `handle_back() -> bool`, `on_closed()` y, de la spec 012, `closed`, `back_requested` y `closes_on_outside_tap` |
 | `UIScreenCatalog` | Recurso | `game/scripts/data/ui_screen_catalog.gd` | Diccionario id → `PackedScene` |
 | `screens.tres` | `.tres` | `game/resources/ui/screens.tres` | Registra `inventory`, `container` (antes `loot`), `bench`, `placement`, `notice` y `game_menu` |
-| `Hud` | Escena | `game/scenes/ui/hud.gd` | Presentación pura enlazada con `bind(robot)`: batería (naranja si `is_low()`), nivel y progreso, un `PieceIndicator` por ranura, sonar, botones Interact, almacenamiento, atacar, consumibles, "•••" y "Editar base" (solo con la base cargada), mensaje corto (`show_notice`), borde rojo y la lista de avisos (`get_notice_log()`) |
+| `Hud` | Escena | `game/scenes/ui/hud.gd` | Presentación pura enlazada con `bind(robot)`: batería (naranja si `is_low()`), nivel y progreso, un `PieceIndicator` por ranura, sonar, botones Interact, almacenamiento, atacar, consumibles, "•••" y "Editar base" (solo con la base cargada), `show_notice` (única entrada de avisos, spec 019), `clear_toasts()`, borde rojo y la lista de avisos (`get_notice_log()`) |
 | `SafeArea` | `Control` | `game/scenes/ui/safe_area.gd` | Hijo de `Hud` y padre de todos sus controles menos `DamageFlash`; se ajusta a la zona segura con `fit_rect` (puro); ignora el toque |
 | `PieceIndicator` | `VBoxContainer` | `game/scenes/ui/piece_indicator.gd`, `.tscn` | Icono de la pieza y su `DurabilityBar`; sin pieza, contorno de la ranura atenuado y sin barra |
 | `DurabilityBar` | `ProgressBar` | `game/scenes/ui/durability_bar.gd`, `.tscn` | Única copia de la regla de colores por franja de durabilidad (`show_durability`, `get_band`); la usan `EquipmentPanel` y `PieceIndicator` |
 | `SonarView` | `Control` | `game/scenes/ui/sonar_view.gd` | Dibujo y toque del sonar; ver [sonar.md](sonar.md) |
-| `NoticeLog` | `RefCounted` | `game/scripts/systems/notice_log.gd` | Lista de avisos de la sesión, más nuevo primero, con contador de no leídos y `set_reading`; `NoticeEntry` (`key`, `args`, `read`) es una entrada; no se guarda |
+| `NoticeLog` | `RefCounted` | `game/scripts/systems/notice_log.gd` | Lista de avisos de la sesión, más nuevo primero, con contador de no leídos, `set_reading` e `is_reading` (spec 019); `NoticeEntry` (`key`, `args`, `read`) es una entrada; no se guarda |
+| `NoticeCatalogData` | Recurso | `game/scripts/data/notice_catalog_data.gd` | Enum `Severity` (`FEEDBACK`, `INFO`, `SUCCESS`, `WARNING`) y clave de traducción → severidad (`get_severity`); clave sin fila: `push_error` y `FEEDBACK` |
+| `notices.tres` | `.tres` | `game/resources/ui/notices.tres` | La severidad de cada clave que emite el juego |
+| `NoticeRules` | Clase pura | `game/scripts/systems/notice_rules.gd` | `goes_to_list(severidad)` y `shows_toast(severidad, lista_en_pantalla)`: qué hace cada severidad |
+| `ToastQueue` | `RefCounted` | `game/scripts/systems/toast_queue.gd` | Toasts visibles y en espera, prioridad de `WARNING`, fusión de repetidos y caducidad; el tiempo entra por `advance` |
+| `ToastEntry` | `RefCounted` | `game/scripts/data/toast_entry.gd` | Un toast: clave, argumentos, severidad, repeticiones y tiempo |
+| `ToastStack` | `VBoxContainer` | `game/scenes/ui/toast_stack.gd`, `.tscn` | Dueño de la `ToastQueue`; crea `max_visible` `ToastView` una vez y las repinta; solo procesa con toasts |
+| `ToastView` | `PanelContainer` | `game/scenes/ui/toast_view.gd`, `.tscn` | Un toast: acento, icono con nombre de accesibilidad, texto y "×N"; se retraduce al cambiar el idioma |
+| `ToastConfigData`, `ToastStyleData` | Recursos | `game/scripts/data/toast_config_data.gd`, `toast_style_data.gd` | Visibles, ancho, separación y letra; duración, icono, nombre de accesibilidad y acento por severidad |
+| `toasts.tres`, `alert_fill.tres` | `.tres` | `game/resources/ui/` | Valores de UI de los toasts; el naranja de alerta que comparten la barra de batería y el acento `WARNING` |
 | `GameMenuScreen` | `UIScreen` | `game/scenes/ui/game_menu_screen.gd`, `.tscn` | Menú de juego (`SCREEN_ID = &"game_menu"`): enseña la lista de avisos; se cierra tocando fuera |
 | `GameMenuFlow` | `Node` (hijo de `Main`) | `game/scenes/ui/game_menu_flow.gd` | `bind(hud, debug_hud)`: abre o cierra el menú con `Hud.menu_pressed` y avisa a `DebugHud.set_menu_open` |
 | `LoadingScreen` | `Control` | `game/scenes/ui/loading_screen.gd` | Cubre el juego durante un viaje; fuera de `UIManager` ([travel.md](travel.md)) |
@@ -61,9 +70,9 @@ el centro), que sirve para cerrarla; `test_main_scene.gd` lo mide con el inventa
 5. **HUD.** `Hud.bind(robot)` conecta `battery_changed`, `target_changed` del interactor, `overflowed` del
    inventario y `blocked_changed` de `PlayerInput` (el botón Interact se oculta con cualquier motivo de bloqueo:
    pantalla, muerte o viaje; `set_modal_open` ya no existe), y pinta el estado inicial con los mismos manejadores.
-   `show_notice(clave)` pone una clave de traducción en la etiqueta del mensaje corto (bajo los indicadores), con su temporizador, y sustituye al
-   que se vea; lo usan el inventario lleno, las negativas de usar (`use_refused`), el generador, `SaveManager.save_notice` (conectado por `SaveFlow`) y `MSG_GAME_SAVED`,
-   que sale solo cuando `game_saved` trae la razón de la estación de carga ([save.md](save.md)).
+   `show_notice(clave, args)` es la **única** entrada de avisos (spec 019, ver paso 18); la usan el inventario lleno, `use_refused`,
+   el generador, `SaveManager.save_notice` (conectado por `SaveFlow`), `MSG_GAME_SAVED` (solo con la razón de la estación de
+   carga, [save.md](save.md)) y los hechos del robot.
    Emite `interact_pressed`, `storage_pressed` (botón o acción `open_storage`) y `edit_base_pressed`; `main.gd` y
    `BuildFlow` las enrutan. `set_edit_base_available` muestra el botón solo con la base cargada. No lee estado en
    `_process`.
@@ -129,7 +138,7 @@ el centro), que sirve para cerrarla; `test_main_scene.gd` lo mide con el inventa
     entre ambos no cuenta como "fuera"). Solo pide `Robot.equip` / `unequip`; ver [equipment.md](equipment.md).
 17. **HUD completo** (018). `hud.tscn` cuelga todo de `%SafeArea`. Arriba a la izquierda "•••" con su contador, `%StatusPanel`
     (batería, nivel y barra, tres `PieceIndicator`; el panel para el toque, sus hijos son decoración) y "Editar base"; arriba
-    al centro el mensaje corto; arriba a la derecha el sonar; abajo a la derecha Interactuar, atacar y consumibles; abajo
+    al centro la `ToastStack`; arriba a la derecha el sonar; abajo a la derecha Interactuar, atacar y consumibles; abajo
     al centro el almacenamiento. Los controles solo con icono llevan `accessibility_name` desde `ACCESSIBILITY_KEYS`.
     - **Piezas.** `bind` pinta `equipment_changed` y `durability_changed` en los indicadores (el mismo manejador para el
       estado inicial).
@@ -139,14 +148,29 @@ el centro), que sirve para cerrarla; `test_main_scene.gd` lo mide con el inventa
       `modulate` pero no se desactiva, así la pulsación llega y sale la negativa. `consumable_pressed` llama a
       `PlayerInput.press_use_consumable` (mismo camino que Q, [movement.md](movement.md)).
     - **Sonar.** `sonar_pressed` llama a `PlayerInput.press_sonar_pulse`; el HUD pinta `pulsed` y `cooldown_changed` ([sonar.md](sonar.md)).
-18. **Avisos y menú de juego** (018). Dos canales: el mensaje corto (`show_notice`) para las respuestas a una acción del
-    jugador y los avisos de guardado; la lista (`NoticeLog`) para los hechos que nadie pidió, que el `Hud` añade desde las
-    señales del robot enlazado: `battery_low`, `piece_broken` (con el nombre ya traducido), `level_up` (primero un aviso por
-    hueco de Core abierto, con `ChassisLevelData.get_core_slots_opened(anterior, nuevo)`, y después el del nivel, para que
-    el nivel quede encima) y `engram_learned`. Ningún hecho se emite al cargar, así que cargar no añade avisos.
-    `GameMenuFlow` abre `GameMenuScreen` con `CONTEXT_NOTICES`; `setup` pone `set_reading(true)` y `mark_all_read()`, y
-    `on_closed` lo deshace. Un segundo toque en "•••" cierra el menú. Cualquier cierre (fuera, atrás, muerte con `close_all`)
-    llega a `GameMenuFlow._on_menu_closed`, que apaga la lista de `DebugHud`.
+18. **Avisos, toasts y menú de juego** (018, 019). Un solo canal. `Hud.show_notice(clave, args)`:
+    1. `notice_catalog.get_severity(clave)` da la severidad (de `notices.tres`).
+    2. `NoticeRules.goes_to_list` decide si entra en `NoticeLog`: `INFO`, `SUCCESS` y `WARNING` sí, `FEEDBACK` nunca.
+    3. `NoticeRules.shows_toast(severidad, NoticeLog.is_reading())` decide el toast: `FEEDBACK` siempre; `SUCCESS` y `WARNING`
+       salvo con el menú abierto (R-019-09); `INFO` nunca (no tiene estilo en `toasts.tres`).
+    4. `ToastStack.show_toast` busca el `ToastStyleData` y empuja a la `ToastQueue`.
+
+    Los hechos del robot enlazado (`battery_low`, `piece_broken` con el nombre ya traducido, `level_up`, `engram_learned`)
+    llaman a `show_notice`; en `level_up` primero un aviso por hueco de Core abierto
+    (`ChassisLevelData.get_core_slots_opened(anterior, nuevo)`) y después el del nivel. Ningún hecho se emite al cargar, así
+    que cargar no da toasts ni avisos (R-019-10).
+    - **Reglas de `ToastQueue`.** Hasta `max_visible` a la vez, apilados en orden de llegada. Misma clave y mismos argumentos
+      que uno visible: `count += 1` y su tiempo vuelve a empezar; que uno en espera: suma sin tiempo y sale ya con su "×N".
+      Sin sitio, espera; un `WARNING` se pone detrás del último `WARNING` en espera y delante del resto. Al caducar un
+      visible, el primero en espera entra con su duración entera. La lista recibe una entrada por aviso aunque el toast se funda.
+    - **`ToastStack`** va en `%SafeArea` donde estaba el mensaje corto. Todo el árbol de toasts tiene `mouse_filter`
+      de ignorar: un toque llega al joystick y nunca es un ataque (R-019-08).
+    - **Muerte y viaje.** `Main` llama a `Hud.clear_toasts()` en `_on_player_died` (solo el jugador local) y en
+      `_on_travel_started` **solo si ya hay una zona cargada**: la colocación inicial no es un viaje y así no se pierden los
+      avisos de partida dañada que `SaveManager` emite al cargar (interpretación de R-019-11, [plan 019 D12](../../specs/019-notice-priority/plan.md)). La lista no se toca.
+    - **Menú.** `GameMenuFlow` abre `GameMenuScreen` con `CONTEXT_NOTICES`; `setup` pone `set_reading(true)` y
+      `mark_all_read()`, y `on_closed` lo deshace. Un segundo toque en "•••" cierra el menú. Cualquier cierre llega a
+      `GameMenuFlow._on_menu_closed`, que apaga la lista de `DebugHud`. Los toasts que ya se veían al abrir siguen hasta caducar.
 19. **Cuenta atrás de lo caído** (018). La pinta `DroppedItem`, no la UI; ver [death.md](death.md).
 15. **Táctil.** `TouchControls` es el único sitio que pregunta por la pantalla táctil (o `force_touch_debug`);
    oculta la capa y desactiva el joystick si no hay. Las pantallas son un fondo oscuro a pantalla completa que
@@ -154,9 +178,22 @@ el centro), que sirve para cerrarla; `test_main_scene.gd` lo mide con el inventa
 
 ## Datos
 
-`screens.tres` no es balance. Tamaños de celda, márgenes, radio del joystick, el `MessageTimer` del HUD, la posición y tamaño de
+`screens.tres` no es balance. Tamaños de celda, márgenes, radio del joystick, la posición y tamaño de
 cada control del HUD, `SonarView.sweep_s`, los colores y `mark_radius` del sonar, `empty_consumables_tint` y `row_font_size` son
-maquetación o tiempo de UI, no de [BALANCE.md](../../BALANCE.md). El tamaño de la lista de avisos es `ControlConfigData.max_notices` ([BALANCE §11](../../BALANCE.md)); el `Hud` lo recibe por `@export control_config`. Los valores del joystick están en
+maquetación o tiempo de UI, no de [BALANCE.md](../../BALANCE.md). El tamaño de la lista de avisos es `ControlConfigData.max_notices` ([BALANCE §11](../../BALANCE.md)); el `Hud` lo recibe por `@export control_config`.
+
+Los toasts no son balance: sus valores están en `toasts.tres` (`ToastConfigData`) y se ajustan en la prueba manual M2 del
+[plan 019 §6](../../specs/019-notice-priority/plan.md). Valores actuales:
+
+| Campo | Valor |
+|---|---|
+| `max_visible`, `width`, `separation`, `font_size` | 3, 960, 12, 40 |
+| `FEEDBACK` | 1,5 s, icono `notice_feedback.svg`, acento gris azulado |
+| `SUCCESS` | 2,5 s, icono `notice_success.svg`, acento verde |
+| `WARNING` | 4 s, icono `notice_warning.svg`, acento de `alert_fill.tres`, el mismo recurso que la barra de batería baja |
+
+`INFO` no tiene estilo. Cada clave y su severidad: `notices.tres`. El aspecto fijo del toast (fondo, radio, icono de 48×48)
+es de `toast_view.tscn`. Los valores del joystick están en
 `ControlConfigData` (ver [movement.md](movement.md)).
 
 ## Decisiones
@@ -194,7 +231,15 @@ maquetación o tiempo de UI, no de [BALANCE.md](../../BALANCE.md). El tamaño de
 | La pantalla de inventario (Tab) no adopta la ficha fija | Queda para la UI de la Fase 4 | [spec 013 pregunta 8](../../specs/013-loot-box-sites-container-ui/spec.md) |
 | `UIManager.close(pantalla)` público | Nadie emite señales de otro nodo: el flujo pide el cierre | [plan 015 D13](../../specs/015-pieces-slots-degradation/plan.md) |
 | Panel de equipo dentro de la pantalla de inventario, sin pantalla propia | Se equipa en cualquier sitio, con los stats junto a la rejilla | R-015-35, [plan 015 D17](../../specs/015-pieces-slots-degradation/plan.md) |
-| Los hechos van a una lista de avisos y el mensaje corto queda para respuestas | Sin sistema de avisos, "Pieza rota" usaba el mensaje corto (R-015-24); la spec 018 lo sustituye | [plan 018 D13, D14](../../specs/018-full-hud/plan.md) |
+| Los hechos van a una lista de avisos y el mensaje corto queda para respuestas | Sustituida por la spec 019: un solo canal con severidad | [plan 018 D13, D14](../../specs/018-full-hud/plan.md), plan 019 D1 |
+| Un solo canal `show_notice`; la severidad en `notices.tres`, no junto a quien avisa | Cada emisor con su severidad duplicaría la tabla | R-019-02, [plan 019 §1, D1](../../specs/019-notice-priority/plan.md) |
+| La tabla de severidades en `NoticeRules` (código) y el enum en la capa de datos | La tabla es la regla, no un valor ajustable; los recursos no dependen de los sistemas | [plan 019 D2](../../specs/019-notice-priority/plan.md) |
+| Clave sin fila: `push_error` y `FEEDBACK` | Se ve, no ensucia la lista y el error delata la fila que falta | [plan 019 D3](../../specs/019-notice-priority/plan.md) |
+| Repetido se funde también con uno en espera | Evita una ristra de toasts iguales | R-019-07, [spec 019 pregunta 7](../../specs/019-notice-priority/spec.md) |
+| `ToastQueue` pura con `advance`, `ToastView` reutilizadas, sin `Timer` por toast | Se prueba sin esperar y sin instanciar nodos por aviso | [plan 019 D4, D5, §8](../../specs/019-notice-priority/plan.md) |
+| `WARNING` comparte `alert_fill.tres` con la barra de batería | Un solo color de alerta | R-019-05, [plan 019 D8](../../specs/019-notice-priority/plan.md) |
+| El menú lo sabe `NoticeLog.is_reading()`, no `GameMenuFlow` | El `Hud` no conoce el flujo; la lista ya guardaba el estado | R-019-09, [plan 019 D10](../../specs/019-notice-priority/plan.md) |
+| Toasts sin filtro de toques | El toque llega a lo de debajo y no casa con `attack` | R-019-08, [plan 019 D13](../../specs/019-notice-priority/plan.md) |
 | `NoticeLog` en memoria, creado por el `Hud`, sin guardar | Los avisos son de la sesión | [plan 018 D12](../../specs/018-full-hud/plan.md) |
 | `DurabilityBar` común, sacada del `EquipmentPanel` | La regla de colores no se copia | [plan 018 D10](../../specs/018-full-hud/plan.md) |
 | Botón de consumibles atenuado, no `disabled` | Un botón desactivado no emite `pressed` y hace falta la negativa | [plan 018 D9](../../specs/018-full-hud/plan.md) |
@@ -218,7 +263,11 @@ maquetación o tiempo de UI, no de [BALANCE.md](../../BALANCE.md). El tamaño de
   ([plan 010 §1.1 D11](../../specs/010-save-profile-world/plan.md)).
 - `open()` de un id ya abierto es un error (devuelve `null`), no una segunda pantalla. Las llamadas que ignoran el retorno siguen valiendo.
 - Los botones del HUD (atacar, interactuar, almacén) se dibujan sobre las pantallas: un toque fuera que cae en ellos no cierra la pantalla (aceptado en el plan 012 §7).
-- El texto de `show_notice` con argumentos se traduce al mostrarse: no cambia si cambia el idioma con el aviso visible.
+- El texto y el "×N" de un toast se retraducen al cambiar el idioma, pero sus argumentos ya llegan traducidos (nombre de pieza o de recuerdo) y se quedan en el idioma en que llegaron, como en la lista.
+- `INFO` (recuerdo, hueco del Core) solo va a la lista; no hay estilo para él. Un `SUCCESS` o `WARNING` con el menú abierto entra ya leído y no deja toast pendiente.
+- Una clave nueva necesita su fila en `notices.tres`; sin ella sale como `FEEDBACK` y `push_error` (falla cualquier test de GUT que pase por ahí).
+- El HUD se dibuja sobre las pantallas: un toast puede tapar unos segundos la cabecera del banco o del contenedor (plan 019 §8).
+- Ya no existen `%MessageLabel`, `%MessageTimer` ni `Hud._on_message_timer_timeout`.
 - Que un toque en Android llegue una sola vez al fondo y no al joystick está probado con `push_input`; falta confirmarlo en el móvil (M3 del plan 012).
 - `UIManager` solo reacciona a `pause` si hay pantalla abierta; sin ella, esa acción queda libre.
 - `%ActionCard` fija ancho y alto con `custom_minimum_size` (plan 013 D16), y sus filas reservan la altura de
@@ -236,7 +285,7 @@ maquetación o tiempo de UI, no de [BALANCE.md](../../BALANCE.md). El tamaño de
 - Un dedo que estaba pulsado al morir no llega a soltar (la transferencia traga la suelta): por eso `main.gd`
   cancela el joystick y el botón de atacar. Se comprueba a mano en el móvil.
 - Atrás en Android y Tab dependen del motor y se verifican a mano en el móvil.
-- Sin pausa ni ajustes todavía: el menú de juego solo lista avisos (ACTION_PLAN 4.2).
+- Sin vibración ni sonido con los avisos (spec 019 §4: tareas 4.2 y 4.3). Sin pausa ni ajustes todavía: el menú de juego solo lista avisos (ACTION_PLAN 4.2).
 
 ## Cómo extenderlo
 
@@ -251,13 +300,16 @@ maquetación o tiempo de UI, no de [BALANCE.md](../../BALANCE.md). El tamaño de
 |---|---|
 | `tests/unit/test_ui_manager.gd` | Pila, ids desconocidos/repetidos, `modal_state_changed`, `close_top`/`close_all`/`close(pantalla)`, `pause` y atrás, `handle_back` que mantiene la pantalla, `on_closed` en cada cierre, `is_open`; tocar fuera (solo la de arriba, vía `handle_back`, evento aceptado) |
 | `tests/unit/test_container_screen.gd` | Cabeceras por tipo, ficha fija (tamaño y sin selección), tocar solo selecciona, botón con destino, modo colocar, atrás y toque fuera salen del modo, coger todo, rechazos, resaltado, sin comprobaciones de plataforma, no se cierra vacía |
-| `tests/unit/test_hud.gd` | Barra y número de batería, barra naranja por debajo del umbral, aviso "Pieza rota", botón Interact con/sin bloqueo, mensaje de inventario lleno, `use_refused`, avisos con argumentos, botón de atacar, borde rojo, botón "Editar base" solo en la base |
+| `tests/unit/test_hud.gd` | Barra y número de batería, barra naranja por debajo del umbral, aviso "Pieza rota", botón Interact con/sin bloqueo, mensaje de inventario lleno, `use_refused`, avisos con argumentos, severidad por catálogo, lista y toasts, `clear_toasts`, botón de atacar, borde rojo, botón "Editar base" solo en la base |
 | `tests/unit/test_loading_screen.gd` | Oculta hasta `show_loading()`, textos como claves, traga toques |
 | `tests/unit/test_transfer_screen.gd` | Título traducido, oculta hasta `play()`, traga toques, duración desde la config, `finished` una vez |
 | `tests/unit/test_quantity_selector.gd` | Rango 1..máximo, empieza en el máximo, − / + y deslizador, `set_editable` |
 | `tests/unit/test_debug_hud.gd` | Muestra la XP, la semilla y `new_world_requested`; lista cerrada, `set_menu_open` y `apply_build` en *release* |
 | `tests/unit/test_notice_log.gd`, `test_game_menu_screen.gd`, `test_durability_bar.gd`, `test_piece_indicator.gd`, `test_safe_area.gd`, `test_sonar_view.gd` | Lista de avisos (orden, tope, leídos), pantalla del menú, barra y franjas, indicador con y sin pieza, `fit_rect`, vista del sonar |
-| `tests/integration/test_hud_notices.gd`, `test_game_menu_flow.gd` | Qué hechos dan aviso y en qué orden; abrir y cerrar el menú y su efecto en `DebugHud` |
+| `tests/integration/test_hud_notices.gd`, `test_game_menu_flow.gd` | Qué hechos dan aviso y en qué orden; abrir y cerrar el menú, su efecto en `DebugHud` y que con él abierto no salen toasts de hechos; cargar no saca toasts |
+| `tests/unit/test_notice_rules.gd`, `test_notice_catalog_data.gd`, `test_toast_config_data.gd` | Tabla de severidades, una fila por cada clave que emite el juego, un estilo por severidad con toast |
+| `tests/unit/test_toast_queue.gd`, `test_toast_stack.gd`, `test_toast_view.gd` | Tope, espera, prioridad de `WARNING`, fusión, tiempos; vistas según la config y sin entrada; icono, acento, contador y retraducción |
+| `tests/support/toast_test_support.gd` | Ayuda para leer los toasts visibles de un `Hud` y dejar correr su reloj |
 | `tests/unit/test_notice_screen.gd` | Texto como clave y que no se cierra |
 | `tests/integration/test_hud_attack_input.gd` | Un clic en un botón del HUD no es un golpe |
 | `tests/unit/test_floating_joystick.gd` | Joystick táctil y modo ratón de depuración |
