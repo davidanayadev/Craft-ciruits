@@ -475,7 +475,7 @@ Si pieza.durabilidad <= 0 → Pieza rota; el siguiente golpe degrada la siguient
 | **Cámara: distancia física** | 20.0 m | Solo afecta a near/far y sombras; con cámara ortográfica no cambia el encuadre |
 | **Velocidad de giro del robot** | 10.0 rad/s | Media vuelta en ~0.3 s (plan 002). Ajustar en el móvil (T-002-08) |
 | **Radio de interacción** | 2.0 m | Distancia a la que aparece el botón "Interactuar" para el objeto más cercano (spec 004, decisión nov 2026). Ajustar en el móvil |
-| **Rango de la sensibilidad en Opciones** | Por definir | Se fija con la Tarea 4.2 |
+| **Rango de la sensibilidad en Opciones** | Ver "Opciones" | Decisión 29 nov 2026, spec 020 |
 | **Resaltado de la ranura destino** | 0.4 s | Pantalla de contenedor: tras mover una pila, la ranura o ranuras que la reciben se iluminan (decisión nov 2026, spec 013) |
 
 **HUD** (valores iniciales, decisión nov 2026, spec 018; ajustar en el móvil):
@@ -487,6 +487,18 @@ Si pieza.durabilidad <= 0 → Pieza rota; el siguiente golpe degrada la siguient
 | **Espera del sonar** | 8 s | Estimación: entre pulso y pulso, para que no se mire el sonar a cada momento |
 | **Desvanecido de las marcas del sonar** | 3 s | Estimación: las marcas se quedan donde estaba cada cosa al pulsar y se apagan en este tiempo |
 | **Avisos en la lista del menú** | 20 | Los últimos; al llegar uno con la lista llena, sale el más antiguo. No se guardan en la partida |
+
+**Opciones** (valores iniciales, decisión 29 nov 2026, spec 020; estimaciones a medir en Android). Son los valores por defecto y los límites; lo que elige el jugador va a `user://settings.cfg`:
+
+| Parámetro | Valor | Notas |
+|---|---|---|
+| **Sensibilidad del joystick (umbral de correr)** | 50 % a 95 % del radio, en pasos de 5; por defecto 80 % | Cambia el "Umbral de correr" de arriba. Solo el joystick táctil; Shift no cambia |
+| **Margen para volver a andar** | 10 puntos por debajo del umbral de correr | Con el valor por defecto da el 70 % de arriba. Nunca por debajo de la zona muerta (15 %) |
+| **Volumen (general, música, SFX)** | 0 % a 100 %, en pasos de 10; por defecto 100 % los tres | 0 % silencia el bus |
+| **Calidad gráfica por defecto** | Media | |
+| **Calidad Baja** | Sin sombras, sin MSAA, escala 3D 0,75 | Escala 3D y MSAA en el renderer Compatibility: verificar en la documentación de Godot 4.7 (plan 020) |
+| **Calidad Media** | Sombras 2048, sin MSAA, escala 3D 1,0 | Sombras = tamaño del atlas de la luz direccional |
+| **Calidad Alta** | Sombras 4096, MSAA 2x, escala 3D 1,0 | |
 
 **Combate** (valores iniciales, decisión nov 2026, spec 007; ajustar en el móvil):
 
