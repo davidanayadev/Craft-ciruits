@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="NoticeCatalogData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/notice_catalog_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+severities = Dictionary[StringName, int]({
+&"MSG_INVENTORY_FULL": 0,
+&"ERR_BATTERY_FULL": 0,
+&"ERR_NO_PORTABLE_BATTERY": 0,
+&"MSG_GENERATOR_EMPTY": 0,
+&"MSG_GAME_SAVED": 0,
+&"ERR_SAVE_FAILED": 0,
+&"MSG_WORLD_DAMAGED": 0,
+&"MSG_PROFILE_DAMAGED": 0,
+&"NOTICE_ENGRAM_LEARNED": 1,
+&"NOTICE_CORE_SLOT_OPENED": 1,
+&"NOTICE_LEVEL_UP": 2,
+&"NOTICE_BATTERY_LOW": 3,
+&"MSG_PIECE_BROKEN": 3
+})

@@ -4,7 +4,7 @@ extends Control
 ## button "•••" with its unread badge and a status panel with the battery bar
 ## and number (spec 003), the chassis level and its progress (R-018-10) and one
 ## indicator per equipment slot (R-018-08); the sonar at the top right
-## (R-018-15); the short message at the top centre; the attack button large at
+## (R-018-15); the toasts at the top centre (spec 019); the attack button large at
 ## the bottom right (spec 007) with the consumables button next to it
 ## (R-018-11) and the "Interact" button above them, shown only while the local
 ## player has an interaction target and its input is not blocked (spec 004,
@@ -12,11 +12,12 @@ extends Control
 ## edges flash red when the player is hit (spec 007). An "Edit base" button
 ## under the menu button shows only while the base is loaded (spec 009,
 ## R-009-59). Every control sits inside the device's safe area (R-018-05).
-## The facts of the game it was not asked for (battery low, a piece broke, a
-## level, a memory, a Core slot) go to the notice list of the game menu
-## (R-018-26 to R-018-30); the short message keeps the answers to the player's
-## own actions and the save notices (R-018-34). The battery bar turns orange
-## while the battery is low, following battery_changed (R-015-43).
+## Every notice goes through show_notice (spec 019): the facts of the game
+## (battery low, a piece broke, a level, a memory, a Core slot; R-018-26 to
+## R-018-30), the answers to the player's own actions and the save notices.
+## Its severity, from notice_catalog, decides whether it enters the notice list
+## of the game menu and whether it shows as a toast. The battery bar turns
+## orange while the battery is low, following battery_changed (R-015-43).
 ## It only listens to the signals of the local player it is bound to and never
 ## reads state in _process (architecture §9.5, R-018-04).
 
@@ -55,7 +56,10 @@ const ACCESSIBILITY_KEYS: Dictionary[StringName, StringName] = {
 }
 
 ## Fill of the battery bar while the battery is low (R-015-43); presentation.
+## The same resource as the WARNING toast accent (plan 019 D8).
 @export var low_battery_fill: StyleBox
+## The severity of every notice (R-019-02).
+@export var notice_catalog: NoticeCatalogData
 ## The size of the notice list (R-018-24).
 @export var control_config: ControlConfigData
 ## Tint of the consumables button with nothing to use (R-018-12); presentation.
@@ -82,8 +86,7 @@ var _total_xp: int = 0
 @onready var _storage_button: Button = %StorageButton
 @onready var _consumables_button: Button = %ConsumablesButton
 @onready var _consumables_count: Label = %ConsumablesCount
-@onready var _message_label: Label = %MessageLabel
-@onready var _message_timer: Timer = %MessageTimer
+@onready var _toast_stack: ToastStack = %ToastStack
 @onready var _attack_button: AttackButton = %AttackButton
 @onready var _damage_flash: DamageFlash = %DamageFlash
 @onready var _edit_base_button: Button = %EditBaseButton
@@ -100,7 +103,8 @@ func _ready() -> void:
 	_menu_button.pressed.connect(menu_pressed.emit)
 	_sonar_view.pressed.connect(sonar_pressed.emit)
 	_consumables_button.pressed.connect(consumable_pressed.emit)
-	_message_timer.timeout.connect(_on_message_timer_timeout)
+	if notice_catalog == null:
+		push_error("Hud '%s': notice_catalog must be assigned; every notice is FEEDBACK." % name)
 	EventBus.game_saved.connect(_on_game_saved)
 	_apply_accessibility_names()
 
@@ -141,14 +145,20 @@ func get_notice_log() -> NoticeLog:
 	return _notices
 
 
-## Shows a translation key in the short message for its usual time (spec 005);
-## a new one replaces the one showing. With args it shows tr(key) % args
-## (spec 012, plan D18), translated now.
+## The one entry of every notice (spec 019, plan D1): its severity decides the
+## list (R-019-03) and the toast (R-019-04, R-019-09). Args come translated by
+## the caller (plan 012 D18); the toast shows tr(key) % args.
 func show_notice(message_key: StringName, args: Array = []) -> void:
-	# Without args, a translation key: the label translates its own text.
-	_message_label.text = String(message_key) if args.is_empty() else tr(message_key) % args
-	_message_label.visible = true
-	_message_timer.start()
+	var severity: NoticeCatalogData.Severity = _severity_of(message_key)
+	if NoticeRules.goes_to_list(severity):
+		_notices.add(message_key, args)
+	if NoticeRules.shows_toast(severity, _notices.is_reading()):
+		_toast_stack.show_toast(message_key, args, severity)
+
+
+## Drops shown and waiting toasts; the list keeps its notices (R-019-11).
+func clear_toasts() -> void:
+	_toast_stack.clear()
 
 
 ## The button exists only while the base is the loaded zone (R-009-59).
@@ -167,6 +177,12 @@ static func display_value(current: float) -> int:
 	return ceili(current)
 
 
+func _severity_of(key: StringName) -> NoticeCatalogData.Severity:
+	if notice_catalog == null:
+		return NoticeCatalogData.Severity.FEEDBACK
+	return notice_catalog.get_severity(key)
+
+
 func _max_notices() -> int:
 	if control_config == null:
 		push_error("Hud '%s': control_config must be assigned." % name)
@@ -176,7 +192,7 @@ func _max_notices() -> int:
 
 func _bind_battery(battery: BatteryComponent) -> void:
 	battery.battery_changed.connect(_on_battery_changed)
-	battery.battery_low.connect(_notices.add.bind(NOTICE_BATTERY_LOW))
+	battery.battery_low.connect(show_notice.bind(NOTICE_BATTERY_LOW))
 	_on_battery_changed(battery.get_current(), battery.get_maximum())
 
 
@@ -227,9 +243,9 @@ func _on_durability_changed(slot: PieceData.SlotType, durability: int) -> void:
 
 
 ## The name of a piece that no longer exists comes with the signal (plan 015
-## D10); it goes to the list, not to the short message (R-018-27).
+## D10).
 func _on_piece_broken(_piece_uid: String, _slot: PieceData.SlotType, piece: PieceData) -> void:
-	_notices.add(MSG_PIECE_BROKEN, [tr(piece.name_key)])
+	show_notice(MSG_PIECE_BROKEN, [tr(piece.name_key)])
 
 
 func _on_level_changed(level: int) -> void:
@@ -255,12 +271,12 @@ func _show_level() -> void:
 func _on_level_up(new_level: int) -> void:
 	var opened: int = _player.chassis_levels.get_core_slots_opened(_level_before, new_level)
 	for i: int in opened:
-		_notices.add(NOTICE_CORE_SLOT_OPENED)
-	_notices.add(NOTICE_LEVEL_UP, [new_level])
+		show_notice(NOTICE_CORE_SLOT_OPENED)
+	show_notice(NOTICE_LEVEL_UP, [new_level])
 
 
 func _on_engram_learned(engram: EngramData) -> void:
-	_notices.add(NOTICE_ENGRAM_LEARNED, [tr(engram.name_key)])
+	show_notice(NOTICE_ENGRAM_LEARNED, [tr(engram.name_key)])
 
 
 ## How many consumables the inventory holds; dimmed at 0 but still pressable,
@@ -322,7 +338,3 @@ func _on_use_refused(error_key: StringName) -> void:
 func _on_game_saved(reason: StringName) -> void:
 	if reason == SaveManager.REASON_RECHARGED:
 		show_notice(MSG_GAME_SAVED)
-
-
-func _on_message_timer_timeout() -> void:
-	_message_label.visible = false

@@ -19,3 +19,6 @@ without a row here cannot ship (MVP budget: free CC0/CC assets only).
 | `textures/icons/hud/slot_arms.svg` | Own work (HUD icon made for spec 018) | CC0 1.0 |
 | `textures/icons/hud/slot_legs.svg` | Own work (HUD icon made for spec 018) | CC0 1.0 |
 | `textures/icons/hud/slot_core.svg` | Own work (HUD icon made for spec 018) | CC0 1.0 |
+| `textures/icons/hud/notice_feedback.svg` | Own work (HUD icon made for spec 019) | CC0 1.0 |
+| `textures/icons/hud/notice_success.svg` | Own work (HUD icon made for spec 019) | CC0 1.0 |
+| `textures/icons/hud/notice_warning.svg` | Own work (HUD icon made for spec 019) | CC0 1.0 |

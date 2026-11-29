@@ -27,8 +27,7 @@ const SETTLE_FRAMES := 2
 const CONSUMED := 30.0
 ## The robot drains a little between the event and the end of the frame.
 const BATTERY_TOLERANCE := 1.0
-## Well inside the HUD message time.
-const NOTICE_STILL_UP_S := 1.0
+const TOASTS_PATH := "res://resources/ui/toasts.tres"
 
 var _main: Node
 var _store: MemorySaveStore
@@ -219,16 +218,17 @@ func test_r_010_39_recharge_saves_after_recharge() -> void:
 func test_r_010_62_recharge_shows_game_saved_in_main() -> void:
 	_place_station()
 	await _settle()
-	var message: Label = _main.get_node("%Hud").get_node("%MessageLabel") as Label
+	var hud: Hud = _main.get_node("%Hud") as Hud
+	# Half the FEEDBACK time: well inside it, whatever toasts.tres says.
+	var config: ToastConfigData = load(TOASTS_PATH) as ToastConfigData
+	var still_up_s: float = config.get_style(NoticeCatalogData.Severity.FEEDBACK).duration_s * 0.5
 	var base: BaseZone = _loader.get_current_zone() as BaseZone
 	var station: Node = base.get_structures_root().get_child(0)
 	(station.get_node("%Interactable") as InteractableComponent).interact(_robot)
 	await _settle()
-	assert_true(message.visible, "the notice shows after the recharge")
-	assert_eq(message.text, String(Hud.MSG_GAME_SAVED), "and it is the saved one")
-	await wait_seconds(NOTICE_STILL_UP_S)
-	assert_true(message.visible, "and it is still up a moment later")
-	assert_eq(message.text, String(Hud.MSG_GAME_SAVED), "with the same text")
+	assert_true(ToastTestSupport.texts(hud).has(tr(Hud.MSG_GAME_SAVED)), "the saved notice shows after the recharge")
+	await wait_seconds(still_up_s)
+	assert_true(ToastTestSupport.texts(hud).has(tr(Hud.MSG_GAME_SAVED)), "and it is still up a moment later")
 
 
 # --- R-010-42 -----------------------------------------------------------------

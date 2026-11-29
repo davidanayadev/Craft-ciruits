@@ -1,4 +1,4 @@
-[gd_scene load_steps=20 format=3]
+[gd_scene load_steps=23 format=3]
 
 [ext_resource type="Script" path="res://scenes/ui/hud.gd" id="1_hud"]
 [ext_resource type="Script" path="res://scenes/ui/attack_button.gd" id="2_attack"]
@@ -14,9 +14,10 @@
 [ext_resource type="Texture2D" path="res://assets/textures/icons/hud/slot_arms.svg" id="12_slot_arms"]
 [ext_resource type="Texture2D" path="res://assets/textures/icons/hud/slot_legs.svg" id="13_slot_legs"]
 [ext_resource type="Texture2D" path="res://assets/textures/icons/hud/slot_core.svg" id="14_slot_core"]
-
-[sub_resource type="StyleBoxFlat" id="low_battery_fill"]
-bg_color = Color(1, 0.55, 0.1, 1)
+[ext_resource type="StyleBox" path="res://resources/ui/alert_fill.tres" id="15_alert_fill"]
+[ext_resource type="Resource" path="res://resources/ui/notices.tres" id="16_notices"]
+[ext_resource type="PackedScene" path="res://scenes/ui/toast_stack.tscn" id="17_toast_stack"]
+[ext_resource type="Resource" path="res://resources/ui/toasts.tres" id="18_toasts"]
 
 [sub_resource type="Gradient" id="damage_gradient"]
 offsets = PackedFloat32Array(0.6, 1)
@@ -55,7 +56,8 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("1_hud")
-low_battery_fill = SubResource("low_battery_fill")
+low_battery_fill = ExtResource("15_alert_fill")
+notice_catalog = ExtResource("16_notices")
 control_config = ExtResource("7_controls")
 
 [node name="DamageFlash" type="TextureRect" parent="."]
@@ -207,24 +209,16 @@ focus_mode = 0
 theme_override_font_sizes/font_size = 36
 text = "HUD_EDIT_BASE"
 
-[node name="MessageLabel" type="Label" parent="SafeArea"]
+[node name="ToastStack" parent="SafeArea" instance=ExtResource("17_toast_stack")]
 unique_name_in_owner = true
-visible = false
 layout_mode = 1
 anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
-offset_left = -480.0
 offset_top = 144.0
-offset_right = 480.0
-offset_bottom = 204.0
+offset_bottom = 144.0
 grow_horizontal = 2
-mouse_filter = 2
-theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
-theme_override_constants/outline_size = 8
-theme_override_font_sizes/font_size = 40
-horizontal_alignment = 1
-vertical_alignment = 1
+config = ExtResource("18_toasts")
 
 [node name="Sonar" type="Control" parent="SafeArea"]
 unique_name_in_owner = true
@@ -336,8 +330,3 @@ focus_mode = 0
 icon = ExtResource("11_storage_icon")
 icon_alignment = 1
 expand_icon = true
-
-[node name="MessageTimer" type="Timer" parent="."]
-unique_name_in_owner = true
-wait_time = 3.0
-one_shot = true

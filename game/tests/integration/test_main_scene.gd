@@ -453,9 +453,10 @@ func test_r_005_20_full_inventory_keeps_rest_in_box() -> void:
 		return
 	(screens[0].get_node("%TakeAllButton") as Button).pressed.emit()
 	assert_eq(_held(box.get_contents()), loot, "what does not fit stays in the box")
-	var message: Label = _hud().get_node("%MessageLabel") as Label
-	assert_true(message.visible, "the HUD says the inventory is full")
-	assert_eq(message.text, String(InventoryComponent.MSG_INVENTORY_FULL), "with its key")
+	assert_true(
+		ToastTestSupport.texts(_hud()).has(tr(InventoryComponent.MSG_INVENTORY_FULL)),
+		"the HUD says the inventory is full"
+	)
 	assert_true(_ui_manager().is_modal_open(), "the screen stays open: the box is not empty")
 	var interactable: InteractableComponent = box.get_node("%Interactable") as InteractableComponent
 	assert_true(interactable.enabled, "the box stays interactable")
@@ -798,9 +799,10 @@ func test_r_015_46_take_all_full_inventory_shows_notice() -> void:
 	if screens.size() != 1:
 		return
 	(screens[0].get_node("%TakeAllButton") as Button).pressed.emit()
-	var message: Label = _hud().get_node("%MessageLabel") as Label
-	assert_true(message.visible, "the HUD says the inventory is full")
-	assert_eq(message.text, String(InventoryComponent.MSG_INVENTORY_FULL), "with its key")
+	assert_true(
+		ToastTestSupport.texts(_hud()).has(tr(InventoryComponent.MSG_INVENTORY_FULL)),
+		"the HUD says the inventory is full"
+	)
 	await wait_process_frames(2)
 	var expected: Dictionary[StringName, int] = {&"scrap": 3}
 	assert_eq(_held_on_ground(), expected, "what did not fit stays on the ground")
@@ -1576,7 +1578,7 @@ func test_r_018_01_hud_layout_in_landscape() -> void:
 	var menu: Rect2 = _hud_rect("GameMenuButton")
 	var status: Rect2 = _hud_rect("StatusPanel")
 	var sonar: Rect2 = _hud_rect("Sonar")
-	var message: Rect2 = _hud_rect("MessageLabel")
+	var toasts: Rect2 = _hud_rect("ToastStack")
 	var attack: Rect2 = _hud_rect("AttackButton")
 	var consumables: Rect2 = _hud_rect("ConsumablesButton")
 	var interact: Rect2 = _hud_rect("InteractButton")
@@ -1586,8 +1588,8 @@ func test_r_018_01_hud_layout_in_landscape() -> void:
 	assert_lt(status.position.y, screen.y * 0.15, "at the top")
 	assert_gt(sonar.end.x, screen.x * 0.95, "the sonar at the right")
 	assert_lt(sonar.position.y, screen.y * 0.1, "at the top")
-	assert_almost_eq(message.get_center().x, screen.x * 0.5, 1.0, "the message at the centre")
-	assert_lt(message.position.y, screen.y * 0.25, "at the top")
+	assert_almost_eq(toasts.get_center().x, screen.x * 0.5, 1.0, "the toasts at the centre (R-019-04)")
+	assert_lt(toasts.position.y, screen.y * 0.25, "at the top")
 	assert_gt(attack.position.x, screen.x * 0.75, "attack at the right")
 	assert_gt(attack.position.y, screen.y * 0.6, "at the bottom")
 	assert_lt(consumables.end.x, attack.position.x + 1.0, "consumables left of attack")
@@ -1660,3 +1662,105 @@ func test_r_018_02_touch_outside_controls_starts_joystick() -> void:
 	_touch(free_spot, false)
 	assert_signal_emit_count(joystick, "released", 1, "the SafeArea let the touch through")
 	get_window().size = previous
+
+
+# --- Spec 019: toasts on the HUD ----------------------------------------------
+
+## Distinct FEEDBACK keys of notices.tres (distinct, so the queue does not merge them).
+const FEEDBACK_KEYS: Array[StringName] = [
+	&"MSG_INVENTORY_FULL",
+	&"ERR_BATTERY_FULL",
+	&"ERR_NO_PORTABLE_BATTERY",
+	&"MSG_GENERATOR_EMPTY",
+	&"MSG_GAME_SAVED",
+]
+
+
+## Pushes `count` distinct FEEDBACK toasts.
+func _show_feedback_toasts(count: int) -> void:
+	for i: int in count:
+		_hud().show_notice(FEEDBACK_KEYS[i])
+
+
+func _toast_stack_rect() -> Rect2:
+	return _hud_rect("ToastStack")
+
+
+func test_r_019_04_full_stack_covers_no_control() -> void:
+	var previous: Vector2i = await _use_design_size()
+	_hud().set_edit_base_available(true)
+	var toasts: ToastStack = _hud().get_node("%ToastStack") as ToastStack
+	_show_feedback_toasts(toasts.config.max_visible)
+	await wait_process_frames(2)
+	assert_eq(ToastTestSupport.entries(_hud()).size(), toasts.config.max_visible, "the stack is full")
+	var stack: Rect2 = _toast_stack_rect()
+	assert_gt(stack.size.y, 0.0, "the stack has a size")
+	for node_name: String in ["GameMenuButton", "StatusPanel", "EditBaseButton", "Sonar"]:
+		assert_false(stack.intersects(_hud_rect(node_name)), "the toasts do not cover %s" % node_name)
+	get_window().size = previous
+
+
+func test_r_019_08_touch_on_toast_starts_joystick() -> void:
+	var previous: Vector2i = await _use_design_size()
+	var joystick: FloatingJoystick = _joystick_ready_for_touch()
+	_show_feedback_toasts(1)
+	await wait_process_frames(2)
+	var stack: Rect2 = _toast_stack_rect()
+	var on_toast: Vector2 = Vector2(stack.position.x + stack.size.x * 0.25, stack.position.y + 8.0)
+	var screen: Vector2 = _main.get_viewport().get_visible_rect().size
+	assert_lt(on_toast.x, screen.x * 0.5, "the point is in the joystick half")
+	_touch(on_toast, true)
+	_touch(on_toast, false)
+	assert_signal_emit_count(joystick, "released", 1, "the toast let the touch through to the joystick")
+	get_window().size = previous
+
+
+func test_r_019_11_death_drops_toasts() -> void:
+	_show_feedback_toasts(FEEDBACK_KEYS.size())
+	_hud().show_notice(Hud.NOTICE_BATTERY_LOW)
+	assert_gt(ToastTestSupport.entries(_hud()).size(), 0, "toasts are shown before the death")
+	var listed: int = _hud().get_notice_log().get_entries().size()
+	assert_gt(listed, 0, "the list has the fact")
+	await _die()
+	assert_true(ToastTestSupport.entries(_hud()).is_empty(), "no toast shown after the death")
+	ToastTestSupport.expire_all(_hud())
+	assert_true(ToastTestSupport.entries(_hud()).is_empty(), "and none was waiting")
+	assert_gte(_hud().get_notice_log().get_entries().size(), listed, "the list keeps its entries")
+
+
+func test_r_019_11_travel_drops_toasts() -> void:
+	await _await_travel()
+	_show_feedback_toasts(FEEDBACK_KEYS.size())
+	_hud().show_notice(Hud.NOTICE_BATTERY_LOW)
+	assert_gt(ToastTestSupport.entries(_hud()).size(), 0, "toasts are shown before the travel")
+	var listed: int = _hud().get_notice_log().get_entries().size()
+	assert_not_null(_loader().get_current_zone(), "a zone is loaded: this is not the first placement")
+	_loader().travel_to(DataRegistry.get_base_zone().zone_id)
+	assert_true(ToastTestSupport.entries(_hud()).is_empty(), "no toast shown once the travel starts")
+	ToastTestSupport.expire_all(_hud())
+	assert_true(ToastTestSupport.entries(_hud()).is_empty(), "and none was waiting")
+	assert_eq(_hud().get_notice_log().get_entries().size(), listed, "the list keeps its entries")
+	await wait_for_signal(_loader().travel_finished, TRAVEL_TIMEOUT_S)
+
+
+## The first placement has no zone loaded yet, so it must not drop a notice shown
+## while the World loads. A World whose files are both damaged makes SaveFlow show
+## MSG_WORLD_DAMAGED (FEEDBACK) in Main's _ready, before the first travel starts.
+func test_r_019_11_start_keeps_load_notices() -> void:
+	_main.queue_free()
+	await wait_process_frames(2)
+	var store: MemorySaveStore = SaveTestSupport.reset()
+	store.put("world_damaged", ISaveStore.Copy.MAIN, "{broken".to_utf8_buffer())
+	store.put("world_damaged", ISaveStore.Copy.BACKUP, "also broken".to_utf8_buffer())
+	var fresh: Node = MAIN_SCENE.instantiate()
+	add_child_autofree(fresh)
+	var hud: Hud = fresh.get_node("%Hud") as Hud
+	var loader: ZoneLoader = fresh.get_node("%ZoneLoader") as ZoneLoader
+	assert_true(loader.is_travelling(), "the first placement has started")
+	assert_null(loader.get_current_zone(), "with no zone loaded yet")
+	var keys: Array[StringName] = []
+	for entry: ToastEntry in ToastTestSupport.entries(hud):
+		keys.append(entry.key)
+	assert_true(keys.has(SaveManager.MSG_WORLD_DAMAGED), "the load notice is still shown")
+	await wait_for_signal(loader.travel_finished, TRAVEL_TIMEOUT_S)
+	assert_push_error_count(1)

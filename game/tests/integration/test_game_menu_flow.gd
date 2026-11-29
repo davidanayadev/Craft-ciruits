@@ -77,3 +77,23 @@ func test_r_018_33_debug_list_follows_menu() -> void:
 	assert_true(_debug_list().visible, "shown with the menu")
 	_ui_manager.close_all()
 	assert_false(_debug_list().visible, "hidden by any path that closes the menu")
+
+
+# --- Spec 019: with the list on screen the facts raise no toast ---------------
+
+
+func test_r_019_09_menu_open_hides_fact_toasts() -> void:
+	_hud.menu_pressed.emit()
+	assert_true(_hud.get_notice_log().is_reading(), "the menu shows the list")
+	_hud.show_notice(Hud.NOTICE_BATTERY_LOW)
+	_hud.show_notice(Hud.NOTICE_LEVEL_UP, [2])
+	assert_true(ToastTestSupport.entries(_hud).is_empty(), "no fact toast with the menu open")
+	assert_eq(_hud.get_notice_log().get_entries().size(), 2, "both are in the list")
+	assert_eq(_hud.get_notice_log().get_unread_count(), 0, "already read")
+	_hud.show_notice(&"MSG_INVENTORY_FULL")
+	assert_eq(ToastTestSupport.entries(_hud).size(), 1, "a FEEDBACK notice still shows")
+	assert_eq(ToastTestSupport.severities(_hud)[0], NoticeCatalogData.Severity.FEEDBACK, "as a FEEDBACK toast")
+	_ui_manager.close_all()
+	ToastTestSupport.expire_all(_hud)
+	assert_true(ToastTestSupport.entries(_hud).is_empty(), "closing the menu brings no toast for the earlier facts")
+	assert_eq(_hud.get_notice_log().get_unread_count(), 0, "and nothing turns unread")

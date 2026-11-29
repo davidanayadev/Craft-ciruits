@@ -122,7 +122,7 @@ Main (Node)                          main.gd: arranque y cableado
 ├── CameraRig                        sigue al jugador local
 ├── ZoneLoader (Node)                carga y descarga zonas
 └── UI (CanvasLayer)
-    ├── HUD                          batería, nivel, piezas, sonar, botones y lista de avisos (spec 018, §9.5)
+    ├── HUD                          batería, nivel, piezas, sonar, botones, toasts y lista de avisos (specs 018, 019, §9.5)
     ├── TouchControls                joystick flotante y botones (spec 002)
     └── UIManager                    pila de pantallas emergentes (§9.5)
 ```
@@ -195,10 +195,13 @@ engancha ahí. El inventario que reclama loot emite `loot_claimed(item_id)` (hec
 origen, después de `inventory_changed`) y `Robot` lo publica como `EventBus.loot_claimed` con su `player_uid`. La XP
 de craftear, reparar y coger loot llega así, por hechos del bus con `player_uid`, como la de matar.
 
-**Avisos del HUD** (spec 018): el `Hud` enlazado escucha los hechos locales de su robot (`battery_low`,
-`piece_broken`, `level_up`, `engram_learned`) y los guarda en un `NoticeLog` de la sesión que enseña el menú de juego;
-los huecos del Core abiertos salen de la tabla de niveles en `level_up`. Como cargar solo emite señales de estado,
-cargar no añade avisos. El sonar (`robot.sonar`) emite `pulsed(battery_cost, origin, contacts)` (hecho; `Robot` cobra
+**Avisos del HUD** (specs 018 y 019): el `Hud` enlazado escucha los hechos locales de su robot (`battery_low`,
+`piece_broken`, `level_up`, `engram_learned`; los huecos del Core abiertos salen de la tabla de niveles en `level_up`)
+y, como las respuestas a las acciones y los avisos del guardado, los pasa por `Hud.show_notice`. La severidad de cada
+clave (`NoticeCatalogData`, `resources/ui/notices.tres`) decide, con la regla pura `NoticeRules`, si entra en el
+`NoticeLog` de la sesión que enseña el menú de juego y si sale como toast (`ToastStack` con su `ToastQueue` pura).
+Como cargar solo emite señales de estado, cargar no añade avisos ni toasts; `Main` borra los toasts al morir y al
+viajar desde una zona cargada. El sonar (`robot.sonar`) emite `pulsed(battery_cost, origin, contacts)` (hecho; `Robot` cobra
 la batería y el HUD dibuja) y `cooldown_changed(remaining_s, total_s)` (estado). Ninguna va al `EventBus`.
 
 Reglas: el bus **no guarda estado**; toda señal está tipada; todo evento que afecte a un jugador lleva su
@@ -402,7 +405,8 @@ signal back_requested        # toque fuera del panel (spec 012)
   `_process`.**
 - **Menú de juego** (spec 018): el botón "•••" del HUD abre `GameMenuScreen` (`game_menu`) por `UIManager` a través de
   `GameMenuFlow`, en todas las builds; enseña la lista de avisos de la sesión (`NoticeLog` del HUD, no se guarda) y,
-  solo en builds de depuración, la lista de `DebugHud` junto a él. La Tarea 4.2 le añade pausa y opciones.
+  solo en builds de depuración, la lista de `DebugHud` junto a él. Mientras la lista está en pantalla
+  (`NoticeLog.is_reading()`), los hechos no salen como toast (spec 019). La Tarea 4.2 le añade pausa y opciones.
 - **Sonar en el HUD** (spec 018): la espera y el pulso son del robot (`SonarComponent`); el HUD solo dibuja
   (`SonarView`) lo que le llega en `pulsed` y `cooldown_changed`, y su toque va a `PlayerInput.press_sonar_pulse`,
   el mismo camino que la acción `sonar_pulse`. El botón de consumibles va a `press_use_consumable`, como Q.

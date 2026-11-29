@@ -44,6 +44,12 @@ func set_reading(reading: bool) -> void:
 	_reading = reading
 
 
+## True while the game menu shows the list (R-018-25); the HUD then shows no
+## toast for a fact (R-019-09).
+func is_reading() -> bool:
+	return _reading
+
+
 ## Newest first.
 func get_entries() -> Array[NoticeEntry]:
 	var entries: Array[NoticeEntry] = _entries.duplicate()

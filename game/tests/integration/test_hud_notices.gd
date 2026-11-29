@@ -70,3 +70,10 @@ func test_r_018_32_notices_not_saved_and_empty_at_start() -> void:
 	assert_false(hud.is_in_group(&"persistent"), "the HUD is not saved")
 	for node: Node in get_tree().get_nodes_in_group(&"persistent"):
 		assert_false(hud.is_ancestor_of(node), "%s under the HUD is not saved" % node.name)
+
+
+## Loading is state only (R-019-10): no SUCCESS, WARNING or INFO toast comes from
+## the same setup as R-018-31. FEEDBACK toasts are not expected here, so none shows.
+func test_r_019_10_loading_shows_no_toast() -> void:
+	var second: Node = await _reload_with_progress()
+	assert_true(ToastTestSupport.entries(_hud(second)).is_empty(), "loading raised no toast")

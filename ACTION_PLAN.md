@@ -382,7 +382,7 @@ Depende de la Tarea 1.2 (inventario) y la Tarea 2.3 (guardado). Antes no existí
 - [x] Lógica pura (`scripts/systems/`): calcular el nivel a partir de la XP total
 - [x] Al ganar XP: si se supera el siguiente umbral, subir de nivel (también varios niveles de golpe) y emitir la señal `level_up(new_level)`
 - [x] Al subir: ampliar los slots del `InventoryComponent` del jugador
-- [ ] Conectar `level_up` a la notificación "Nivel up" (Tarea 4.1) y al SFX de nivel (Tarea 4.3)
+- [ ] Conectar `level_up` a la notificación "Nivel up" (Tarea 4.1: hecho en la spec 019, toast `SUCCESS` y lista "•••") y al SFX de nivel (Tarea 4.3: pendiente)
 - [x] Solo la XP se guarda con la Tarea 2.3; al cargar, recalcular el nivel desde la XP y los slots desde el nivel, antes de que el inventario lea sus slots (decisión nov 2026, spec 014: el nivel es un valor derivado, R-010-24)
 - [x] Test: con 499 XP nivel 4 y 5 slots; con 500 XP nivel 5 y 6 slots; con 1000 XP nivel 7 y 8 slots; con 2000 XP nivel 10 y 8 slots; ganar XP de sobra no pasa del nivel 10
 - [x] Bajar el `stack_max` de chatarra, cables y hierro a 20 / 10 / 10 en sus `.tres` (BALANCE.md §2, decisión nov 2026) y actualizar el test del catálogo que los guarda
@@ -518,9 +518,10 @@ Decisión nov 2026 (PMV.md §6.3, BALANCE.md §6.1-§6.3). Depende de la Tarea 2
   - [ ] Círculo 2D de corto alcance con el jugador en el centro (verde), sin segundo render de la escena
   - [ ] Tocarlo lanza un pulso que cuesta batería y tiene espera (BALANCE.md §11); es función del chasis, no habilidad activa
   - [ ] El pulso marca enemigos (rojo) y cajas/objetos (amarillo) donde estaban, y las marcas se apagan en unos segundos
-- [ ] Notificaciones (decisión nov 2026, spec 018):
-  - [ ] Los hechos del juego ("Pieza rota", "Batería baja", "Nivel up", recuerdo aprendido, hueco abierto) van a la lista del menú "•••" con contador de no leídos, no a la pantalla
-  - [ ] Las respuestas a una acción ("Inventario lleno", "Partida guardada") siguen como mensaje corto en pantalla (3 segundos)
+- [ ] Notificaciones (decisión nov 2026, spec 018; revisada en la spec 019 con severidades):
+  - [ ] Los hechos del juego ("Pieza rota", "Batería baja", "Nivel up", recuerdo aprendido, hueco abierto) van a la lista del menú "•••" con contador de no leídos
+  - [ ] "Batería baja" y "Pieza rota" (`WARNING`) y "Nivel up" (`SUCCESS`) salen además como toast; recuerdo aprendido y hueco abierto (`INFO`), solo en la lista
+  - [ ] Las respuestas a una acción ("Inventario lleno", "Partida guardada") salen como toast `FEEDBACK` y no entran en la lista; los repetidos se juntan con "×N"
 - [ ] Test: HUD muestra toda la información necesaria
 
 **Entregable**: HUD completo con minimapa y notificaciones.

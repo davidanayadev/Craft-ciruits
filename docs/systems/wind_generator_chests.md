@@ -38,7 +38,7 @@ un estado ya liberado.
 2. `StructureUseFlow` (solo para el robot local) llama a `BaseStructures.collect_batteries(player, uid)`.
 3. `WindGeneratorComponent.collect` asienta y hace `inventory.add(battery_item.id, stored)`; lo que no cabe se queda.
    Si algo se movió, `EventBus.batteries_collected` (guarda el Mundo). Nada cabe: `MSG_INVENTORY_FULL` (el aviso lo
-   da `overflowed` del inventario). Vacío: `MSG_GENERATOR_EMPTY`, y el flujo muestra `Hud.show_notice` con el tiempo.
+   da `overflowed` del inventario). Vacío: `MSG_GENERATOR_EMPTY`, y el flujo muestra `Hud.show_notice` con el tiempo (severidad `FEEDBACK`, sale como toast, [ui.md](ui.md)).
 4. Si estaba lleno, el periodo siguiente empieza al recoger; si no, el periodo en curso sigue.
 
 **Batería máxima.** `BaseStructures._update_bonus` publica la mayor `max_battery_bonus` de los generadores

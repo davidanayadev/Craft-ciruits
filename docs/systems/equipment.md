@@ -17,7 +17,7 @@
 | `EquipmentPanel` | `PanelContainer` | `game/scenes/ui/equipment_panel.gd`, `.tscn` | Dos columnas: las tres celdas (icono, nombre o "sin pieza", `DurabilityBar`) y la lista de stats; emite `slot_pressed`. Desde la spec 018 ya no tiene `display` ni `band_colors`: los lleva cada barra |
 | `DurabilityBar` | `ProgressBar` | `game/scenes/ui/durability_bar.gd`, `.tscn` | Extraída del panel: `show_durability(durabilidad, máximo)` fija el rango y pinta el relleno de su franja; `get_band()`. La comparten el panel y los `PieceIndicator` del HUD ([ui.md](ui.md)) |
 | `InventoryScreen` | `UIScreen` | `game/scenes/ui/inventory_screen.gd` | Dueña de la selección y de "Equipar" / "Quitar" ([inventory.md](inventory.md)) |
-| `Hud` | Escena | `game/scenes/ui/hud.gd` | Un `PieceIndicator` por ranura (`equipment_changed`, `durability_changed`) y "Pieza rota" con `piece_broken` en la lista de avisos |
+| `Hud` | Escena | `game/scenes/ui/hud.gd` | Un `PieceIndicator` por ranura (`equipment_changed`, `durability_changed`) y "Pieza rota" con `piece_broken` como aviso `WARNING` (lista y toast, [ui.md](ui.md)) |
 
 ## Cómo funciona
 
@@ -40,7 +40,7 @@
 3. Si llega a 0 o menos, la ranura se vacía y se pierde (ni inventario ni suelo), `equipment_changed` y después
    `piece_broken(uid, slot, piece)`. El sobrante no pasa a la pieza siguiente. El `PieceData` viaja en la señal porque la
    pieza ya no existe.
-4. `Hud._on_piece_broken` añade `MSG_PIECE_BROKEN` con el nombre de la pieza a la lista de avisos del menú de juego, ya no al mensaje corto (spec 018, [plan 018 D13](../../specs/018-full-hud/plan.md)).
+4. `Hud._on_piece_broken` añade `MSG_PIECE_BROKEN` con el nombre de la pieza por `Hud.show_notice`: es un aviso `WARNING`, así que entra en la lista del menú de juego y sale además como toast (spec 019, [plan 019 D1](../../specs/019-notice-priority/plan.md); antes solo iba a la lista, [plan 018 D13](../../specs/018-full-hud/plan.md)).
 
 **Muerte.** `DeathController` toma brazos y piernas (y el Core si el ruleset no lo conserva) y los entrega al objeto caído;
 solo si se creó llama a `take_slots` ([death.md](death.md)).
@@ -106,7 +106,7 @@ Usa [inventory.md](inventory.md) (`exchange_slot`, `add_stacks`, `remove_many`),
 - `InventoryScreen` muestra el rechazo con `String(result.error_key)` en un `Label` que traduce solo; depende de
   `auto_translate_mode` por defecto.
 - Sin Core el robot sigue vivo y gasta el consumo "Sin Core"; sin brazos pega con un brazo, sin piernas no corre.
-- Sin SFX ni modelo visible (ACTION_PLAN 4.x). "Pieza rota" y la muerte en el mismo golpe: la transferencia tapa el HUD, pero el aviso queda en la lista (spec 018).
+- Sin SFX ni modelo visible (ACTION_PLAN 4.x). "Pieza rota" y la muerte en el mismo golpe: la transferencia tapa el HUD, pero el aviso queda en la lista (spec 018); el toast se descarta al morir (spec 019).
 - Para colorear una barra de durabilidad nueva, usa `DurabilityBar` con su `display` y `band_colors`; no repitas la regla.
 
 ## Cómo extenderlo

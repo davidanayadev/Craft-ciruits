@@ -7,7 +7,7 @@ extends GutTest
 ## Spec 005: a storage button at the bottom centre (R-005-23) that, like the
 ## open_storage action, emits storage_pressed (R-005-24); the interact button
 ## hides while a screen is open (R-005-27); the "inventory full" message shows
-## on overflowed and hides when its timer ends (R-005-20); keys in ES and EN
+## on overflowed and hides when its time ends (R-005-20); keys in ES and EN
 ## (R-005-30).
 ## Spec 009: an "Edit base" button, hidden unless the base is loaded, that
 ## emits edit_base_pressed (R-009-59); the interact button also hides while a
@@ -18,7 +18,11 @@ extends GutTest
 ## accessibility names (R-018-06), piece indicators (R-018-08, R-018-09), level
 ## and progress (R-018-10), the consumables button (R-018-12), the sonar view
 ## (R-018-15), and the notice list with its badge fed by the robot's facts
-## (R-018-25 to R-018-30); the short message keeps its own sources (R-018-34).
+## (R-018-25 to R-018-30).
+## Spec 019: every notice goes through show_notice; its severity from
+## notices.tres decides the list and the toast (R-019-02 to R-019-04, R-019-07,
+## R-019-09, R-019-11). The short message became FEEDBACK toasts, read through
+## ToastTestSupport.
 
 const HUD_SCENE := preload("res://scenes/ui/hud.tscn")
 const ROBOT_SCENE := preload("res://scenes/entities/robot.tscn")
@@ -42,8 +46,6 @@ var _bar: ProgressBar
 var _label: Label
 var _interact_button: Button
 var _storage_button: Button
-var _message_label: Label
-var _message_timer: Timer
 
 
 func before_each() -> void:
@@ -56,12 +58,23 @@ func before_each() -> void:
 	_label = _hud.get_node("%BatteryLabel") as Label
 	_interact_button = _hud.get_node("%InteractButton") as Button
 	_storage_button = _hud.get_node("%StorageButton") as Button
-	_message_label = _hud.get_node("%MessageLabel") as Label
-	_message_timer = _hud.get_node("%MessageTimer") as Timer
 
 
 func after_each() -> void:
 	_send_open_storage(false)
+
+
+## The texts of the toasts on screen, top to bottom (spec 019).
+func _toasts() -> Array[String]:
+	return ToastTestSupport.texts(_hud)
+
+
+## The shown toast of a key, or null.
+func _toast_with(key: StringName) -> ToastEntry:
+	for entry: ToastEntry in ToastTestSupport.entries(_hud):
+		if entry.key == key:
+			return entry
+	return null
 
 
 func _send_open_storage(pressed: bool) -> void:
@@ -188,30 +201,23 @@ func test_r_005_24_open_storage_action_emits() -> void:
 
 func test_r_005_20_inventory_full_message() -> void:
 	_hud.bind(_robot)
-	assert_false(_message_label.visible, "no message at the start")
+	assert_eq(_toasts().size(), 0, "no message at the start")
 	var scrap: ItemData = DataRegistry.get_item(&"scrap")
 	var capacity: int = scrap.stack_max * _robot.inventory.get_slot_count()
 	assert_false(_robot.inventory.add(&"scrap", capacity + 1).ok, "one more than fits")
-	assert_true(_message_label.visible, "the message shows when something does not fit")
 	assert_eq(
-		_message_label.text,
-		String(InventoryComponent.MSG_INVENTORY_FULL),
-		"the text is the translation key"
+		_toasts(), [tr(InventoryComponent.MSG_INVENTORY_FULL)] as Array[String],
+		"the message shows when something does not fit, translated"
 	)
-	assert_ne(
-		_message_label.auto_translate_mode, Node.AUTO_TRANSLATE_MODE_DISABLED, "and it is translated"
-	)
-	assert_false(_message_timer.is_stopped(), "the message is on a timer")
-	assert_true(_message_timer.one_shot, "that runs once")
-	# No real time in tests: the timer's own signal hides the message.
-	_message_timer.timeout.emit()
-	assert_false(_message_label.visible, "the message hides when the timer ends")
+	# No real time in tests: the toasts' clock is driven by hand.
+	ToastTestSupport.expire_all(_hud)
+	assert_eq(_toasts().size(), 0, "the message hides when its time ends")
 
 
 func test_r_005_20_no_message_when_everything_fits() -> void:
 	_hud.bind(_robot)
 	assert_true(_robot.inventory.add(&"scrap", 1).ok, "it fits")
-	assert_false(_message_label.visible, "no message")
+	assert_eq(_toasts().size(), 0, "no message")
 
 
 func test_r_005_27_interact_button_hidden_while_modal() -> void:
@@ -375,31 +381,29 @@ func test_r_009_07_interact_hidden_while_travelling() -> void:
 
 
 func test_r_010_45_notice_shown() -> void:
-	assert_false(_message_label.visible, "no message at the start")
+	assert_eq(_toasts().size(), 0, "no message at the start")
 	_hud.show_notice(SaveManager.ERR_SAVE_FAILED)
-	assert_true(_message_label.visible, "the notice shows")
-	assert_eq(_message_label.text, String(SaveManager.ERR_SAVE_FAILED), "the text is the translation key")
-	assert_ne(
-		_message_label.auto_translate_mode, Node.AUTO_TRANSLATE_MODE_DISABLED, "and it is translated"
-	)
-	assert_false(_message_timer.is_stopped(), "on the same timer as the inventory message")
-	_message_timer.timeout.emit()
-	assert_false(_message_label.visible, "it hides when the timer ends")
+	assert_eq(_toasts(), [tr(SaveManager.ERR_SAVE_FAILED)] as Array[String], "the notice shows, translated")
+	ToastTestSupport.expire_all(_hud)
+	assert_eq(_toasts().size(), 0, "it hides when its time ends")
 
 
-func test_r_010_45_new_notice_replaces_the_showing_one() -> void:
+## R-019-04 and R-019-06 replace "a new one replaces the showing one": both stack.
+func test_r_010_45_new_notice_stacks_under_the_showing_one() -> void:
 	_hud.show_notice(SaveManager.ERR_SAVE_FAILED)
 	_hud.show_notice(SaveManager.MSG_WORLD_DAMAGED)
-	assert_eq(_message_label.text, String(SaveManager.MSG_WORLD_DAMAGED), "the last one is shown")
-	assert_true(_message_label.visible, "still visible")
+	assert_eq(
+		_toasts(),
+		[tr(SaveManager.ERR_SAVE_FAILED), tr(SaveManager.MSG_WORLD_DAMAGED)] as Array[String],
+		"both shown, the newest below"
+	)
 
 
 func test_r_010_45_save_manager_notice_reaches_the_hud_through_show_notice() -> void:
 	SaveManager.save_notice.connect(_hud.show_notice)
 	SaveManager.save_notice.emit(SaveManager.MSG_PROFILE_DAMAGED)
 	SaveManager.save_notice.disconnect(_hud.show_notice)
-	assert_true(_message_label.visible, "a notice of the save shows")
-	assert_eq(_message_label.text, String(SaveManager.MSG_PROFILE_DAMAGED), "with its key")
+	assert_eq(_toasts(), [tr(SaveManager.MSG_PROFILE_DAMAGED)] as Array[String], "a notice of the save shows")
 
 
 func test_r_010_62_saved_notice_only_on_recharge() -> void:
@@ -413,12 +417,11 @@ func test_r_010_62_saved_notice_only_on_recharge() -> void:
 		SaveManager.REASON_BACKGROUND,
 	]:
 		EventBus.game_saved.emit(reason)
-		assert_false(_message_label.visible, "'%s' is silent" % reason)
+		assert_eq(_toasts().size(), 0, "'%s' is silent" % reason)
 	EventBus.game_saved.emit(SaveManager.REASON_RECHARGED)
-	assert_true(_message_label.visible, "the recharge is announced")
-	assert_eq(_message_label.text, String(Hud.MSG_GAME_SAVED), "with the 'Game saved' key")
-	_message_timer.timeout.emit()
-	assert_false(_message_label.visible, "and it hides on its timer")
+	assert_eq(_toasts(), [tr(Hud.MSG_GAME_SAVED)] as Array[String], "the recharge is announced")
+	ToastTestSupport.expire_all(_hud)
+	assert_eq(_toasts().size(), 0, "and it hides on its time")
 
 
 func test_r_010_62_save_notice_keys_translated() -> void:
@@ -434,31 +437,25 @@ func test_r_010_62_save_notice_keys_translated() -> void:
 
 func test_r_012_24_shows_use_refused() -> void:
 	_hud.bind(_robot)
-	assert_false(_message_label.visible, "no message at the start")
+	assert_eq(_toasts().size(), 0, "no message at the start")
 	_robot.use_refused.emit(ConsumableRules.ERR_BATTERY_FULL)
-	assert_true(_message_label.visible, "the refusal shows")
-	assert_true(
-		_message_label.text in [String(ConsumableRules.ERR_BATTERY_FULL), tr(ConsumableRules.ERR_BATTERY_FULL)],
-		"the text is the key or its translation"
-	)
-	assert_false(_message_timer.is_stopped(), "on the shared message timer")
+	assert_eq(_toasts(), [tr(ConsumableRules.ERR_BATTERY_FULL)] as Array[String], "the refusal shows")
 	_robot.use_refused.emit(ConsumableRules.ERR_NO_PORTABLE_BATTERY)
-	assert_true(
-		_message_label.text
-		in [
-			String(ConsumableRules.ERR_NO_PORTABLE_BATTERY),
-			tr(ConsumableRules.ERR_NO_PORTABLE_BATTERY),
-		],
-		"a new refusal replaces the showing one"
+	assert_eq(
+		_toasts(),
+		[tr(ConsumableRules.ERR_BATTERY_FULL), tr(ConsumableRules.ERR_NO_PORTABLE_BATTERY)] as Array[String],
+		"a new refusal stacks under the showing one (R-019-06)"
 	)
-	_message_timer.timeout.emit()
-	assert_false(_message_label.visible, "it hides when the timer ends")
+	ToastTestSupport.expire_all(_hud)
+	assert_eq(_toasts().size(), 0, "they hide when their time ends")
 
 
 func test_r_012_24_use_refused_from_a_real_refusal() -> void:
 	_hud.bind(_robot)
 	_robot.request_use_consumable()
-	assert_true(_message_label.visible, "no portable battery shows a notice")
+	assert_eq(
+		_toasts(), [tr(ConsumableRules.ERR_NO_PORTABLE_BATTERY)] as Array[String], "no portable battery shows a notice"
+	)
 
 
 func test_r_012_24_use_refused_keys_translated() -> void:
@@ -475,19 +472,22 @@ func test_r_012_24_use_refused_keys_translated() -> void:
 			assert_ne(text, "", "%s in %s" % [key, locale])
 
 
+## The generator's real key (GENERATOR_STORED is a label, not a notice).
 func test_r_012_20_notice_with_arguments_formats_the_translation() -> void:
-	var args: Array = [3, 5]
-	_hud.show_notice(&"GENERATOR_STORED", args)
-	assert_true(_message_label.visible, "the notice shows")
-	assert_eq(_message_label.text, tr(&"GENERATOR_STORED") % args, "tr(key) % args")
-	assert_false(_message_timer.is_stopped(), "on the shared timer")
-	_hud.show_notice(&"GENERATOR_STORED", [1, 5])
-	assert_eq(_message_label.text, tr(&"GENERATOR_STORED") % [1, 5], "a new notice replaces it")
+	var key: StringName = WindGeneratorComponent.MSG_GENERATOR_EMPTY
+	var args: Array = ["0:10:00"]
+	_hud.show_notice(key, args)
+	assert_eq(_toasts(), [tr(key) % args] as Array[String], "tr(key) % args")
+	_hud.show_notice(key, ["0:05:00"])
+	assert_eq(
+		_toasts(), [tr(key) % args, tr(key) % ["0:05:00"]] as Array[String],
+		"other args: a second toast stacks (R-019-06, R-019-07)"
+	)
 
 
 func test_r_012_20_notice_without_arguments_unchanged() -> void:
 	_hud.show_notice(SaveManager.ERR_SAVE_FAILED)
-	assert_eq(_message_label.text, String(SaveManager.ERR_SAVE_FAILED), "no args: the key, as before")
+	assert_eq(_toasts(), [tr(SaveManager.ERR_SAVE_FAILED)] as Array[String], "no args: the translation")
 
 
 # --- Spec 015: broken piece notice and low battery colour ----------------------
@@ -497,16 +497,21 @@ func _fill_is_low() -> bool:
 	return _bar.has_theme_stylebox_override(&"fill") and _bar.get_theme_stylebox(&"fill") == _hud.low_battery_fill
 
 
-func test_r_018_27_piece_broken_to_list_not_short_message() -> void:
+## R-019-04 turns "not as a short message" into a WARNING toast.
+func test_r_018_27_piece_broken_to_list_and_warning_toast() -> void:
 	_hud.bind(_robot)
 	var legs: PieceData = _robot.equipment.get_piece(PieceData.SlotType.LEGS).item as PieceData
 	for i: int in ceili(float(legs.durability_max) / _robot.stats.get_stat(StatIds.DURABILITY_PER_HIT)):
 		_robot.receive_hit(0.0, null)
 	assert_null(_robot.equipment.get_piece(PieceData.SlotType.LEGS), "the legs broke")
-	assert_false(_message_label.visible, "no short message (R-018-27 replaces R-015-24)")
 	var entry: NoticeEntry = _hud.get_notice_log().get_entries()[0]
 	assert_eq(entry.key, Hud.MSG_PIECE_BROKEN, "the 'piece broken' notice")
 	assert_eq(entry.args, [tr(legs.name_key)], "naming the piece, translated")
+	var toast: ToastEntry = _toast_with(Hud.MSG_PIECE_BROKEN)
+	assert_not_null(toast, "a toast of the same notice (R-019-04)")
+	if toast != null:
+		assert_eq(toast.args, [tr(legs.name_key)], "with the same args")
+		assert_eq(toast.severity, NoticeCatalogData.Severity.WARNING, "a WARNING")
 
 
 func test_r_015_24_piece_broken_key_translated() -> void:
@@ -711,7 +716,10 @@ func test_r_018_26_battery_low_adds_notice() -> void:
 	var threshold: float = _robot.battery.get_maximum() * _robot.battery.config.low_threshold_ratio
 	_robot.battery.consume(_robot.battery.get_current() - threshold + 0.5)
 	assert_eq(_notice_keys(), [Hud.NOTICE_BATTERY_LOW] as Array[StringName], "one battery low notice")
-	assert_false(_message_label.visible, "not as a short message")
+	var toast: ToastEntry = _toast_with(Hud.NOTICE_BATTERY_LOW)
+	assert_not_null(toast, "and a toast (R-019-04 replaces 'not as a short message')")
+	if toast != null:
+		assert_eq(toast.severity, NoticeCatalogData.Severity.WARNING, "a WARNING")
 
 
 func test_r_018_28_one_level_notice_per_gain() -> void:
@@ -762,12 +770,12 @@ func test_r_018_34_short_message_sources_unchanged() -> void:
 	_hud.bind(_robot)
 	var leftovers: Array[ItemStack] = []
 	_robot.inventory.overflowed.emit(leftovers)
-	assert_eq(_message_label.text, String(InventoryComponent.MSG_INVENTORY_FULL), "inventory full")
 	_robot.use_refused.emit(ConsumableRules.ERR_BATTERY_FULL)
-	assert_eq(_message_label.text, String(ConsumableRules.ERR_BATTERY_FULL), "a refusal")
 	EventBus.game_saved.emit(SaveManager.REASON_RECHARGED)
-	assert_eq(_message_label.text, String(Hud.MSG_GAME_SAVED), "game saved")
-	assert_eq(_hud.get_notice_log().get_entries().size(), 0, "none of them goes to the list")
+	var expected: Array[String] = [
+		tr(InventoryComponent.MSG_INVENTORY_FULL), tr(ConsumableRules.ERR_BATTERY_FULL), tr(Hud.MSG_GAME_SAVED)
+	]
+	assert_eq(_toasts(), expected, "inventory full, a refusal and game saved still show, as FEEDBACK toasts")
 
 
 func test_r_018_35_new_keys_have_es_and_en() -> void:
@@ -778,3 +786,146 @@ func test_r_018_35_new_keys_have_es_and_en() -> void:
 			continue
 		for key: StringName in NEW_KEYS:
 			assert_ne(translations[0].get_message(key), "", "%s has a text for %s" % [locale, key])
+
+
+# --- Spec 019: notices with priority and toasts ---
+
+const TOASTS_PATH := "res://resources/ui/toasts.tres"
+const SPEC_019_KEYS: Array[StringName] = [
+	&"TOAST_REPEAT", &"NOTICE_SEVERITY_FEEDBACK", &"NOTICE_SEVERITY_SUCCESS", &"NOTICE_SEVERITY_WARNING",
+]
+
+
+func test_r_019_05_warning_uses_low_battery_colour() -> void:
+	var config: ToastConfigData = load(TOASTS_PATH) as ToastConfigData
+	var warning: ToastStyleData = config.get_style(NoticeCatalogData.Severity.WARNING)
+	assert_same(warning.accent, _hud.low_battery_fill, "one alert colour: the same resource (plan D8)")
+
+
+func test_r_019_12_keys_have_es_and_en() -> void:
+	for locale: String in SUPPORTED_LOCALES:
+		var translations: Array[Translation] = TranslationServer.find_translations(locale, true)
+		if translations.size() != 1:
+			fail_test("no translation file for %s" % locale)
+			continue
+		for key: StringName in SPEC_019_KEYS:
+			assert_ne(translations[0].get_message(key), "", "%s has a text for %s" % [locale, key])
+
+
+func _break_legs() -> PieceData:
+	var legs: PieceData = _robot.equipment.get_piece(PieceData.SlotType.LEGS).item as PieceData
+	for i: int in ceili(float(legs.durability_max) / _robot.stats.get_stat(StatIds.DURABILITY_PER_HIT)):
+		_robot.receive_hit(0.0, null)
+	return legs
+
+
+func _toast_keys() -> Array[StringName]:
+	var keys: Array[StringName] = []
+	for entry: ToastEntry in ToastTestSupport.entries(_hud):
+		keys.append(entry.key)
+	return keys
+
+
+func test_r_019_02_severity_comes_from_catalog() -> void:
+	var key: StringName = InventoryComponent.MSG_INVENTORY_FULL
+	_hud.show_notice(key)
+	assert_eq(_notice_keys().size(), 0, "FEEDBACK in notices.tres: not listed")
+	var catalog: NoticeCatalogData = _hud.notice_catalog.duplicate() as NoticeCatalogData
+	var severities: Dictionary[StringName, NoticeCatalogData.Severity] = catalog.severities.duplicate()
+	severities[key] = NoticeCatalogData.Severity.WARNING
+	catalog.severities = severities
+	_hud.notice_catalog = catalog
+	ToastTestSupport.expire_all(_hud)
+	_hud.show_notice(key)
+	assert_eq(_notice_keys(), [key] as Array[StringName], "the same notice as WARNING enters the list")
+	assert_eq(
+		ToastTestSupport.severities(_hud), [NoticeCatalogData.Severity.WARNING] as Array[NoticeCatalogData.Severity],
+		"and its toast is a WARNING"
+	)
+
+
+func test_r_019_02_missing_catalog_errors_and_shows_feedback() -> void:
+	var hud: Hud = HUD_SCENE.instantiate() as Hud
+	hud.notice_catalog = null
+	add_child_autofree(hud)
+	assert_push_error("notice_catalog")
+	hud.show_notice(Hud.NOTICE_BATTERY_LOW)
+	assert_eq(hud.get_notice_log().get_entries().size(), 0, "treated as FEEDBACK: not listed")
+	assert_eq(ToastTestSupport.texts(hud), [tr(Hud.NOTICE_BATTERY_LOW)] as Array[String], "but shown")
+
+
+func test_r_019_03_feedback_never_in_list() -> void:
+	_hud.bind(_robot)
+	var leftovers: Array[ItemStack] = []
+	_robot.inventory.overflowed.emit(leftovers)
+	_robot.use_refused.emit(ConsumableRules.ERR_BATTERY_FULL)
+	_robot.use_refused.emit(ConsumableRules.ERR_NO_PORTABLE_BATTERY)
+	_hud.show_notice(WindGeneratorComponent.MSG_GENERATOR_EMPTY, ["0:10:00"])
+	EventBus.game_saved.emit(SaveManager.REASON_RECHARGED)
+	SaveManager.save_notice.connect(_hud.show_notice)
+	for key: StringName in [SaveManager.ERR_SAVE_FAILED, SaveManager.MSG_WORLD_DAMAGED, SaveManager.MSG_PROFILE_DAMAGED]:
+		SaveManager.save_notice.emit(key)
+	SaveManager.save_notice.disconnect(_hud.show_notice)
+	assert_eq(_hud.get_notice_log().get_entries().size(), 0, "no FEEDBACK notice goes to the list (R-018-34)")
+
+
+func test_r_019_04_facts_and_answers_show_toasts() -> void:
+	_hud.bind(_robot)
+	var threshold: float = _robot.battery.get_maximum() * _robot.battery.config.low_threshold_ratio
+	_robot.battery.consume(_robot.battery.get_current() - threshold + 0.5)
+	_break_legs()
+	ToastTestSupport.expire_all(_hud)
+	# Level 2 opens a Core slot and level 3 teaches a memory (BALANCE 6.1): INFO, no toast.
+	_robot.experience.add_xp(_robot.chassis_levels.get_xp_required(3))
+	assert_true(_notice_keys().has(Hud.NOTICE_CORE_SLOT_OPENED), "the Core slot reached the list")
+	assert_true(_notice_keys().has(Hud.NOTICE_ENGRAM_LEARNED), "the memory reached the list")
+	assert_eq(_toast_keys(), [Hud.NOTICE_LEVEL_UP] as Array[StringName], "only the level shows; memory and slot do not")
+	var leftovers: Array[ItemStack] = []
+	_robot.inventory.overflowed.emit(leftovers)
+	assert_true(_toast_keys().has(InventoryComponent.MSG_INVENTORY_FULL), "an answer shows")
+
+
+func test_r_019_04_warning_facts_show_toasts() -> void:
+	_hud.bind(_robot)
+	var threshold: float = _robot.battery.get_maximum() * _robot.battery.config.low_threshold_ratio
+	_robot.battery.consume(_robot.battery.get_current() - threshold + 0.5)
+	_break_legs()
+	assert_true(_toast_keys().has(Hud.NOTICE_BATTERY_LOW), "battery low")
+	assert_true(_toast_keys().has(Hud.MSG_PIECE_BROKEN), "piece broken")
+
+
+func test_r_019_07_list_gets_every_notice() -> void:
+	for i: int in 3:
+		_hud.show_notice(Hud.NOTICE_BATTERY_LOW)
+	assert_eq(_notice_keys().size(), 3, "one list entry per notice")
+	var entries: Array[ToastEntry] = ToastTestSupport.entries(_hud)
+	assert_eq(entries.size(), 1, "one toast")
+	assert_eq(entries[0].count, 3, "that counts them")
+
+
+func test_r_019_09_no_fact_toast_while_list_on_screen() -> void:
+	_hud.get_notice_log().set_reading(true)
+	_hud.show_notice(Hud.NOTICE_BATTERY_LOW)
+	_hud.show_notice(Hud.NOTICE_LEVEL_UP, [2])
+	assert_eq(_toasts().size(), 0, "no toast while the list is on screen")
+	assert_eq(_notice_keys().size(), 2, "both in the list")
+	assert_eq(_hud.get_notice_log().get_unread_count(), 0, "already read")
+	_hud.get_notice_log().set_reading(false)
+	assert_eq(_toasts().size(), 0, "no toast left pending for later (plan D10)")
+
+
+func test_r_019_09_feedback_toast_still_shows() -> void:
+	_hud.get_notice_log().set_reading(true)
+	_hud.show_notice(InventoryComponent.MSG_INVENTORY_FULL)
+	assert_eq(_toasts(), [tr(InventoryComponent.MSG_INVENTORY_FULL)] as Array[String], "FEEDBACK still shows")
+
+
+func test_r_019_11_clear_toasts_keeps_list() -> void:
+	_hud.show_notice(Hud.NOTICE_BATTERY_LOW)
+	for key: StringName in [&"MSG_GAME_SAVED", &"ERR_SAVE_FAILED", &"MSG_INVENTORY_FULL", &"ERR_BATTERY_FULL"]:
+		_hud.show_notice(key)
+	_hud.clear_toasts()
+	assert_eq(_toasts().size(), 0, "no toast shown")
+	ToastTestSupport.expire_all(_hud)
+	assert_eq(_toasts().size(), 0, "and none waiting")
+	assert_eq(_notice_keys(), [Hud.NOTICE_BATTERY_LOW] as Array[StringName], "the list keeps its notice")

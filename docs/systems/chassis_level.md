@@ -82,7 +82,7 @@ y ranuras **no decrecientes** (pueden repetirse).
 
 ## Trampas y límites
 
-- El HUD enseña el nivel y la barra de progreso y la lista de avisos recoge cada subida; sigue sin haber sonido (ACTION_PLAN 4.3).
+- El HUD enseña el nivel y la barra de progreso y la lista de avisos recoge cada subida y sale un toast `SUCCESS` (spec 019); sigue sin haber sonido (ACTION_PLAN 4.3).
 - `level_progress` y `get_core_slots_opened` hacen `push_error` con entradas inválidas (nivel fuera de la tabla) y devuelven 0.
 - `validate()` no comprueba las recompensas; las comprueba `validate_rewards(catalog)` y `EngramComponent` la llama al
   recibir la tabla. Las tablas a mano de los tests de la spec 014 no tienen recompensas.

@@ -73,8 +73,9 @@ func _container_screen() -> ContainerScreen:
 	return null
 
 
-func _message() -> Label:
-	return _hud.get_node("%MessageLabel") as Label
+## The texts of the HUD toasts (spec 019).
+func _toasts() -> Array[String]:
+	return ToastTestSupport.texts(_hud)
 
 
 func test_r_012_27_chest_opens_container_screen() -> void:
@@ -151,9 +152,8 @@ func test_r_012_20_empty_generator_shows_time_left() -> void:
 	var config: WindGeneratorData = (load(GENERATOR_RECIPE_PATH) as RecipeData).result_structure as WindGeneratorData
 	_clock.now = START + 60
 	_structures.structure_used.emit(uid, _robot)
-	assert_true(_message().visible, "a notice shows")
 	var expected: String = tr(&"MSG_GENERATOR_EMPTY") % WindGenerator.format_time_left(config.seconds_per_battery - 60)
-	assert_eq(_message().text, expected, "with the time left")
+	assert_eq(_toasts(), [expected] as Array[String], "a notice with the time left")
 
 
 func test_r_012_20_full_inventory_shows_full_notice() -> void:
@@ -163,5 +163,7 @@ func test_r_012_20_full_inventory_shows_full_notice() -> void:
 	assert_true(_robot.inventory.add(&"cables", cables.stack_max * _robot.inventory.get_slot_count()).ok)
 	_clock.now = START + config.seconds_per_battery
 	_structures.structure_used.emit(uid, _robot)
-	assert_eq(_message().text, String(InventoryComponent.MSG_INVENTORY_FULL), "the inventory full notice (R-005-20)")
+	assert_eq(
+		_toasts(), [tr(InventoryComponent.MSG_INVENTORY_FULL)] as Array[String], "the inventory full notice (R-005-20)"
+	)
 	assert_eq(_structures.seconds_to_next_battery(uid), config.seconds_per_battery, "nothing collected")
