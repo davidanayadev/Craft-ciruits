@@ -138,11 +138,15 @@ func _on_joystick_released() -> void:
 	_robot.player_input.clear_joystick()
 
 
-## Nothing but the loading screen until the travel ends (R-009-07).
+## Nothing but the loading screen until the travel ends (R-009-07). Leaving a
+## loaded zone drops the toasts (R-019-11); the first placement is not a travel
+## of the player, so the load notices stay (plan 019 D12).
 func _on_travel_started(_zone_id: Vector2i) -> void:
 	_ui_manager.close_all()
 	_robot.player_input.set_input_blocked(true, PlayerInput.REASON_TRAVEL)
 	_release_touch_input()
+	if _zone_loader.get_current_zone() != null:
+		_hud.clear_toasts()
 	_combat_feedback.release_all()
 	_loading_screen.show_loading()
 	# Deferred: an exit request arrives in the middle of the robot's physics step.
@@ -246,6 +250,7 @@ func _on_player_died(player_uid: String) -> void:
 	_ui_manager.close_all()
 	_robot.player_input.set_input_blocked(true, PlayerInput.REASON_DEATH)
 	_release_touch_input()
+	_hud.clear_toasts()
 	_transfer_screen.play()
 	# Deferred: the signal arrives in the middle of the robot's physics frame,
 	# and disabling World there removes its body from the physics space while

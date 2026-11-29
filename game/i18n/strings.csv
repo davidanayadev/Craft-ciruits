@@ -153,3 +153,7 @@ GAME_MENU_TITLE,Menu,Menú
 GAME_MENU_NOTICES,Notices,Avisos
 GAME_MENU_NO_NOTICES,No notices yet,Todavía no hay avisos
 DROPPED_TIME_LEFT,%d:%02d,%d:%02d
+TOAST_REPEAT,×%d,×%d
+NOTICE_SEVERITY_FEEDBACK,Message,Mensaje
+NOTICE_SEVERITY_SUCCESS,Achievement,Logro
+NOTICE_SEVERITY_WARNING,Warning,Alerta

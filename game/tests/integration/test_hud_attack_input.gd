@@ -128,3 +128,23 @@ func test_r_018_23_menu_press_not_an_attack() -> void:
 	assert_true(ui_manager.is_open(GameMenuScreen.SCREEN_ID), "the game menu opened")
 	assert_signal_not_emitted(_robot.melee, "swing_started", "no swing")
 	ui_manager.close_all()
+
+
+## Touches go in as screen touches; the toast ignores them (R-019-08), so they
+## reach the joystick half and never the attack, whichever half of the toast.
+func test_r_019_08_touch_on_toast_is_not_attack() -> void:
+	_hud.show_notice(&"MSG_INVENTORY_FULL")
+	await wait_process_frames(2)
+	var stack: Rect2 = (_hud.get_node("%ToastStack") as Control).get_global_rect()
+	assert_gt(stack.size.y, 0.0, "a toast is on screen")
+	for fraction: float in [0.25, 0.75]:
+		var point: Vector2 = Vector2(stack.position.x + stack.size.x * fraction, stack.position.y + 8.0)
+		for pressed: bool in [true, false]:
+			var touch: InputEventScreenTouch = InputEventScreenTouch.new()
+			touch.index = 0
+			touch.pressed = pressed
+			touch.position = get_viewport().get_final_transform() * point
+			Input.parse_input_event(touch)
+			await wait_process_frames(INPUT_FRAMES)
+			await wait_physics_frames(INPUT_FRAMES)
+	assert_signal_not_emitted(_robot.melee, "swing_started", "a touch on a toast is no attack")

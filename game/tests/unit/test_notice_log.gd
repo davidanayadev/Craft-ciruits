@@ -1,7 +1,8 @@
 extends GutTest
 ## NoticeLog (spec 018): the session's notice list of the game menu. Newest
 ## first, capped, with an unread count that opening the menu clears.
-## Covers R-018-24, R-018-25 and R-018-32 (it is a plain object nobody saves).
+## Covers R-018-24, R-018-25, R-018-32 (it is a plain object nobody saves) and
+## R-019-09 (whether the list is on screen).
 
 
 func test_r_018_24_newest_first_and_cap() -> void:
@@ -74,3 +75,12 @@ func test_r_018_25_changed_on_every_change() -> void:
 func test_r_018_32_is_not_persistent() -> void:
 	var notices: NoticeLog = NoticeLog.new(5)
 	assert_false(notices.has_method(&"to_save_data"), "nobody saves the notice list")
+
+
+func test_r_019_09_is_reading() -> void:
+	var notices: NoticeLog = NoticeLog.new(5)
+	assert_false(notices.is_reading(), "not read at start")
+	notices.set_reading(true)
+	assert_true(notices.is_reading(), "the game menu shows it")
+	notices.set_reading(false)
+	assert_false(notices.is_reading(), "closed again")
