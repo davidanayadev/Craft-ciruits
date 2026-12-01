@@ -4,7 +4,7 @@
 > script y una sola IA (máquina de estados pura) sirven a las dos escenas; cada población se coloca desde la semilla
 > del mundo con su propio spawner y sale de su propio pool.
 > Specs: [006](../../specs/006-zombies/spec.md), [007](../../specs/007-melee-combat/spec.md),
-> [008](../../specs/008-death-recovery/spec.md) · [010](../../specs/010-save-profile-world/spec.md) · [016](../../specs/016-hostile-robot/spec.md) · Última actualización: spec 016 (robot hostil, `Enemy`, `EnemySpawner`)
+> [008](../../specs/008-death-recovery/spec.md) · [010](../../specs/010-save-profile-world/spec.md) · [016](../../specs/016-hostile-robot/spec.md) · [021](../../specs/021-enemy-first-hit/spec.md) · Última actualización: spec 021 (primer golpe al llegar)
 
 ## Piezas
 
@@ -49,10 +49,14 @@
    - `IDLE`: pausa aleatoria, luego `PATROL`. `PATROL`: va a un punto alrededor de casa; al llegar, `IDLE`.
    - `IDLE`/`PATROL` con objetivo dentro de visión: `CHASE`. `CHASE` dentro del rango: `ATTACK`.
    - `CHASE`/`ATTACK` con objetivo más allá de la distancia de abandono (incluye `INF`): `PATROL`. Se evalúa antes.
-   - `ATTACK` fuera de rango: `CHASE` y el temporizador vuelve a 0.
+   - `ATTACK` fuera de rango: `CHASE`. Salir del rango no golpea ni reinicia la cuenta del último golpe (spec 021).
+   - Golpe: `_seconds_since_hit` (`INF` al crear el cerebro y en `reset()`) suma el `delta` al principio de cada
+     `tick()` en **todos** los estados. En rango, `_try_hit()` golpea si ya pasó un intervalo completo (con
+     `CombatSystem.TIME_EPSILON`) y pone la cuenta a 0; vale también en el paso `CHASE → ATTACK`, así que el primer golpe
+     cae al llegar. El intervalo es el tiempo mínimo entre dos golpes del enemigo; no se guarda resto.
 9. Movimiento: `CHASE` pone el robot como `target_position`; `PATROL` proyecta el punto con
    `NavigationServer3D.map_get_closest_point()`. La dirección sale de `get_next_path_position()`, a `move_speed`.
-10. Golpe: `tick()` devuelve `true` al cumplirse el intervalo; llama a `target.receive_hit(data.hit_damage, self)`
+10. Golpe: `tick()` devuelve `true` en el paso en que cae el golpe (paso 8); `Enemy` llama a `target.receive_hit(data.hit_damage, self)`
     ([battery.md](battery.md), [equipment.md](equipment.md)).
 11. Recibir golpes (007): el `HurtboxComponent` es lo único que ve el impacto del robot ([combat.md](combat.md)).
 12. Muerte: `HealthComponent.died` desactiva al enemigo. Con atacante recordado emite
@@ -103,6 +107,8 @@ que el máximo de cada población. `drop_table = null` o `piece_drop = null` sig
 | Flujos `hostile_robot_*` y marcadores propios | Contrato con los mundos guardados; el robot no mueve a los zombies | [plan 016 D6, D7](../../specs/016-hostile-robot/plan.md) |
 | Pool propio del robot | Un `ObjectPool` crea instancias de una sola escena | [plan 016 D2, D9](../../specs/016-hostile-robot/plan.md) |
 | Las cajas se sustituyen al repoblar, no se reinician | Reiniciar obliga a deshacer señales y ranuras | plan 008 §1 |
+| Primer golpe al llegar; intervalo = mínimo entre dos golpes, contado desde el último aunque salga del rango | Una espera inicial dejaba al enemigo quieto sin hacer nada; el contador de tiempo desde el último golpe sustituye al temporizador de `ATTACK` | R-021-01..05, [plan 021 §1](../../specs/021-enemy-first-hit/plan.md), BALANCE §3.1, §3.2 |
+| La cuenta es del enemigo, solo con `delta`, y `reset()` la olvida | Se para con `World` congelado, no lee el reloj real y un enemigo reutilizado del pool golpea al llegar | R-021-05, R-021-06, plan 021 §1 |
 
 ## Relación con otros sistemas
 
@@ -114,6 +120,9 @@ que el máximo de cada población. `drop_table = null` o `piece_drop = null` sig
 
 ## Trampas y límites
 
+- El primer golpe llega sin aviso (sin amago ni animación previa): el zombie rápido puede alcanzar al robot que anda y
+  golpearlo al llegar; aceptado hasta ACTION_PLAN 4.4 ([spec 021, pregunta 1](../../specs/021-enemy-first-hit/spec.md)).
+- Las specs 006 (pregunta 4) y 016 (R-016-08) describen la regla antigua (espera completa, salir reinicia); manda la 021.
 - `HealthComponent` está inactivo hasta el primer `reset()`: `take_damage`/`heal` dan error.
 - `activate()` exige estar dentro del árbol; coloca al enemigo **antes** de `add_child`, o arrastra al robot si se solapan.
   Recibe `drop_seed` como cuarto argumento. `home` y los puntos de patrulla son globales.
@@ -144,11 +153,11 @@ que el máximo de cada población. `drop_table = null` o `piece_drop = null` sig
 
 | Archivo | Verifica |
 |---|---|
-| `tests/unit/test_enemy_brain.gd` | Transiciones, ritmo de golpes, determinismo con semilla |
+| `tests/unit/test_enemy_brain.gd` | Transiciones, determinismo con semilla y la regla de golpe de la 021 (golpe al llegar, mínimo entre golpes, salir del rango, cuenta en todos los estados y solo con `delta`, `reset`, intervalo del robot, sin objetivo) |
 | `tests/unit/test_health_component.gd`, `test_object_pool.gd` | Daño y curación; `acquire`, `release`, `prewarm` |
 | `tests/unit/test_enemy_resources.gd` | `.tres` de enemigos e IA (zombies y robot) frente a BALANCE, IA propia del robot, nombre ES/EN |
 | `tests/unit/test_zone_population.gd` | Reparto de tipos y marcadores |
-| `tests/integration/test_enemy.gd` | Enemigo con navmesh, golpe, batería agotada, reutilización limpia, `enemy_killed` una vez, destello, drop |
-| `tests/integration/test_hostile_robot.gd` | Escena, IA propia, detección en el suelo, golpe cada intervalo y desgaste, combate, XP y un drop con todo |
+| `tests/integration/test_enemy.gd` | Enemigo con navmesh, golpe al llegar y cada intervalo, cuenta parada con el padre congelado, reutilización del pool, batería agotada, `enemy_killed` una vez, destello, drop |
+| `tests/integration/test_hostile_robot.gd` | Escena, IA propia, detección en el suelo, golpe al llegar, salir del rango sin reiniciar la cuenta y desgaste, combate, XP y un drop con todo |
 | `tests/integration/test_enemy_spawner.gd` | Colocación determinista, despawn al pool, `rules_for`, zombies fijados (R-016-22), marcadores del robot, muertos |
 | `tests/integration/test_robot_hit.gd` | `Robot.receive_hit` y `hit_received` |

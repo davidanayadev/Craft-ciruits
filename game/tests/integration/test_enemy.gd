@@ -1,11 +1,14 @@
 extends GutTest
 ## Zombie scene (spec 006) with real physics: its structure and that it is
 ## configured only by an EnemyData (R-006-10), it walks to the player along the
-## navmesh at the speed of its data (R-006-13), stops, faces the player and
-## hits once per interval (R-006-15), each hit drains the robot's battery
-## (R-006-16), a depleted robot is neither targeted nor hit (R-006-18), a dead
-## zombie stops acting and announces it (R-006-21) and a reused instance
-## starts from scratch with its new data (R-006-22).
+## navmesh at the speed of its data (R-006-13), stops, faces the player, hits
+## as soon as it reaches the range (R-021-01) and then once per interval
+## (R-021-03), each hit drains the robot's battery (R-006-16), the time since
+## its last hit stops while its parent is frozen (R-021-05), a depleted robot is
+## neither targeted nor hit, not even with a first hit (R-006-18, R-021-08), a
+## dead zombie stops acting and announces it (R-006-21) and a reused instance
+## starts from scratch with its new data and no previous hit (R-006-22,
+## R-021-06).
 ## Values come from the real .tres files (BALANCE §3.1 single source).
 
 const ZOMBIE_SCENE := preload("res://scenes/entities/zombie.tscn")
@@ -192,13 +195,99 @@ func test_r_006_16_hit_drains_robot_battery() -> void:
 	var robot: Robot = _new_robot(HOME + Vector3(_slow.ai.attack_range * 0.9, 0.0, 0.0))
 	watch_signals(robot)
 	var start: float = robot.battery.get_current()
-	await wait_physics_frames(_frames_for(_slow.attack_interval * 0.5))
-	assert_signal_not_emitted(robot, "hit_received", "no hit before a full interval in range")
-	await wait_physics_frames(_frames_for(_slow.attack_interval * 0.5) + SETTLE_FRAMES * 2)
-	assert_signal_emit_count(robot, "hit_received", 1, "one hit after one interval")
+	await wait_physics_frames(SETTLE_FRAMES)
+	assert_signal_emit_count(robot, "hit_received", 1, "one hit")
 	assert_signal_emitted_with_parameters(robot, "hit_received", [_slow.hit_damage, zombie])
 	var lost: float = start - robot.battery.get_current()
 	assert_between(lost, _slow.hit_damage, _slow.hit_damage + DRAIN_SLACK, "battery lost per hit")
+
+
+func test_r_021_01_zombie_hits_on_arrival() -> void:
+	var zombie: Enemy = _active_zombie(_slow)
+	var robot: Robot = _new_robot(HOME + Vector3(_slow.ai.attack_range * 0.9, 0.0, 0.0))
+	watch_signals(robot)
+	await wait_physics_frames(SETTLE_FRAMES)
+	assert_eq(zombie.get_state(), EnemyBrain.State.ATTACK, "it reached the range")
+	assert_signal_emit_count(robot, "hit_received", 1, "and hit in the same settle, with no wait")
+	assert_signal_emitted_with_parameters(robot, "hit_received", [_slow.hit_damage, zombie])
+
+
+func test_r_021_03_zombie_hits_every_interval() -> void:
+	var zombie: Enemy = _active_zombie(_slow)
+	var robot: Robot = _new_robot(HOME + Vector3(_slow.ai.attack_range * 0.9, 0.0, 0.0))
+	watch_signals(robot)
+	await wait_physics_frames(SETTLE_FRAMES)
+	assert_signal_emit_count(robot, "hit_received", 1, "one hit on arrival")
+	await wait_physics_frames(_frames_for(_slow.attack_interval * 0.5))
+	assert_signal_emit_count(robot, "hit_received", 1, "none before an interval")
+	await wait_physics_frames(_frames_for(_slow.attack_interval * 0.5) + SETTLE_FRAMES)
+	assert_signal_emit_count(robot, "hit_received", 2, "the second one after an interval")
+	assert_not_null(zombie, "kept alive for the whole test")
+
+
+func test_r_021_05_frozen_parent_stops_the_count() -> void:
+	var holder: Node3D = add_child_autofree(Node3D.new()) as Node3D
+	var zombie: Enemy = ZOMBIE_SCENE.instantiate() as Enemy
+	holder.add_child(zombie)
+	zombie.activate(_slow, HOME, BRAIN_SEED, DROP_SEED)
+	var robot: Robot = ROBOT_SCENE.instantiate() as Robot
+	holder.add_child(robot)
+	robot.global_position = HOME + Vector3(_slow.ai.attack_range * 0.9, 0.0, 0.0)
+	watch_signals(robot)
+	# physics_frame is emitted before the nodes step, so the freeze lands with
+	# no zombie step after the hit.
+	for _frame: int in SETTLE_FRAMES:
+		await get_tree().physics_frame
+		var hits: int = get_signal_emit_count(robot, "hit_received")
+		if hits > 0:
+			break
+	assert_signal_emit_count(robot, "hit_received", 1, "hit on arrival")
+	# The mechanism of Main._set_world_frozen.
+	holder.process_mode = Node.PROCESS_MODE_DISABLED
+	await wait_physics_frames(_frames_for(_slow.attack_interval * 2.0))
+	assert_signal_emit_count(robot, "hit_received", 1, "no hit while frozen")
+	holder.process_mode = Node.PROCESS_MODE_INHERIT
+	# wait_physics_frames(n) lets the nodes step n + 1 times: 88 steps < the 90 of an interval.
+	await wait_physics_frames(_frames_for(_slow.attack_interval) - 3)
+	assert_signal_emit_count(robot, "hit_received", 1, "the frozen time did not count")
+	await wait_physics_frames(SETTLE_FRAMES)
+	assert_signal_emit_count(robot, "hit_received", 2, "one hit once a game-time interval has passed")
+
+
+func test_r_021_06_reused_zombie_hits_on_arrival() -> void:
+	var pool: ObjectPool = ObjectPool.new()
+	pool.scene = ZOMBIE_SCENE
+	add_child_autofree(pool)
+	var holder: Node3D = add_child_autofree(Node3D.new()) as Node3D
+	var robot: Robot = _new_robot(HOME + Vector3(_slow.ai.attack_range * 0.9, 0.0, 0.0))
+	watch_signals(robot)
+	var zombie: Enemy = pool.acquire() as Enemy
+	holder.add_child(zombie)
+	zombie.activate(_slow, HOME, BRAIN_SEED, DROP_SEED)
+	await wait_physics_frames(SETTLE_FRAMES)
+	assert_signal_emit_count(robot, "hit_received", 1, "first life: hit on arrival")
+	await wait_physics_frames(_frames_for(_slow.attack_interval * 0.5))
+	zombie.get_health().take_damage(_slow.hp_max)
+	pool.release(zombie)
+	var reused: Enemy = pool.acquire() as Enemy
+	assert_same(reused, zombie, "the pool gives the same instance back")
+	holder.add_child(reused)
+	reused.activate(_slow, HOME, BRAIN_SEED, DROP_SEED)
+	await wait_physics_frames(SETTLE_FRAMES)
+	assert_signal_emit_count(robot, "hit_received", 2, "the new life hits on arrival, half an interval later")
+
+
+func test_r_021_08_depleted_robot_gets_no_first_hit() -> void:
+	var zombie: Enemy = _active_zombie(_slow)
+	var in_vision: float = (_slow.ai.attack_range + _slow.ai.vision_radius) * 0.5
+	var robot: Robot = _new_robot(HOME + Vector3(in_vision, 0.0, 0.0))
+	await wait_physics_frames(SETTLE_FRAMES)
+	assert_eq(zombie.get_state(), EnemyBrain.State.CHASE, "chasing, with no hit yet")
+	robot.battery.consume(robot.battery.get_current())
+	watch_signals(robot)
+	robot.global_position = HOME + Vector3(_slow.ai.attack_range * 0.9, 0.0, 0.0)
+	await wait_physics_frames(_frames_for(_slow.attack_interval) + SETTLE_FRAMES)
+	assert_signal_not_emitted(robot, "hit_received", "a depleted robot never gets a first hit")
 
 
 func test_r_006_18_ignores_depleted_robot() -> void:

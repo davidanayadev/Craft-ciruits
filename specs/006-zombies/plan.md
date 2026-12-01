@@ -37,7 +37,9 @@
   | `ATTACK` | `distancia > ataque` | `CHASE`, con el temporizador a 0: salir del rango reinicia la espera (pregunta 4) |
 
 - En `ATTACK` el temporizador suma `delta`. Al llegar al intervalo cae un golpe y se resta el intervalo, para que
-  el ritmo no dependa de los FPS. El primer golpe llega tras un intervalo completo.
+  el ritmo no dependa de los FPS. El primer golpe llega tras un intervalo completo. **Sustituido por la spec 021
+  (2026-12-01)**: el cerebro cuenta el tiempo desde el último golpe en todos los estados y golpea al entrar en rango
+  ([plan 021](../021-enemy-first-hit/plan.md)).
 - El cerebro recibe su `RandomNumberGenerator` al crearse, y de él salen las pausas y los puntos de patrulla. Los
   tests le pasan uno con semilla fija (P13).
 - `home` y los puntos de patrulla están en **coordenadas globales**, porque `NavigationAgent3D` trabaja en

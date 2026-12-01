@@ -1,9 +1,10 @@
 extends GutTest
 ## Hostile robot scene (spec 016) with real physics: it is configured only by its
 ## own EnemyData and AI (R-016-06), detects by ground distance (R-016-06), walks
-## to the player at the speed of its data (R-016-07), hits once per full interval
-## in range, wearing the equipped piece and draining the battery (R-016-08),
-## ignores a depleted robot (R-016-09), has the structure, budget, collider and
+## to the player at the speed of its data (R-016-07), hits on arrival with the
+## interval of its own data (R-021-07), wearing the equipped piece and draining
+## the battery (R-016-08), keeps counting the time since its last hit when the
+## player leaves its range (R-021-04), ignores a depleted robot (R-016-09), has the structure, budget, collider and
 ## animations of the scene (R-016-10), hurts and flashes like a zombie
 ## (R-016-11), announces a kill once with its killer (R-016-12), a death nobody
 ## dealt gives no kill and no drop (R-016-13), rolls its drop once per life
@@ -171,18 +172,18 @@ func test_r_016_07_moves_toward_player_at_data_speed() -> void:
 	assert_almost_eq(hostile.velocity.length(), _data.move_speed, 0.01, "velocity from data")
 
 
-func test_r_016_08_hits_after_full_interval() -> void:
+func test_r_021_07_hostile_hits_on_arrival() -> void:
 	var hostile: Enemy = _active_hostile()
 	var robot: Robot = _new_robot(HOME + _in_range_offset())
 	watch_signals(robot)
 	var start: float = robot.battery.get_current()
-	await wait_physics_frames(_frames_for(_data.attack_interval * 0.5))
-	assert_signal_not_emitted(robot, "hit_received", "no hit before a full interval in range")
-	await wait_physics_frames(_frames_for(_data.attack_interval * 0.5) + SETTLE_FRAMES * 2)
-	assert_signal_emit_count(robot, "hit_received", 1, "one hit after one interval")
+	await wait_physics_frames(SETTLE_FRAMES)
+	assert_signal_emit_count(robot, "hit_received", 1, "one hit as soon as it reaches the range")
 	assert_signal_emitted_with_parameters(robot, "hit_received", [_data.hit_damage, hostile])
 	var lost: float = start - robot.battery.get_current()
 	assert_between(lost, _data.hit_damage, _data.hit_damage + DRAIN_SLACK, "battery lost per hit")
+	await wait_physics_frames(_frames_for(_data.attack_interval * 0.5))
+	assert_signal_emit_count(robot, "hit_received", 1, "no second hit before its own interval")
 
 
 func test_r_016_08_hit_wears_equipped_piece() -> void:
@@ -195,7 +196,7 @@ func test_r_016_08_hit_wears_equipped_piece() -> void:
 	var wear: float = robot.stats.get_stat(StatIds.DURABILITY_PER_HIT)
 	var expected: int = DegradationSystem.durability_after_hit(legs.durability, wear)
 	watch_signals(robot)
-	await wait_physics_frames(_frames_for(_data.attack_interval) + SETTLE_FRAMES * 2)
+	await wait_physics_frames(SETTLE_FRAMES)
 	assert_signal_emit_count(robot, "hit_received", 1, "one hit")
 	var worn: ItemStack = robot.equipment.get_piece(PieceData.SlotType.LEGS)
 	assert_not_null(worn, "the legs did not break")
@@ -204,20 +205,21 @@ func test_r_016_08_hit_wears_equipped_piece() -> void:
 	assert_not_null(hostile, "kept alive for the whole test")
 
 
-func test_r_016_08_leaving_range_restarts_wait() -> void:
+func test_r_021_04_hostile_leaving_range_keeps_count() -> void:
 	var hostile: Enemy = _active_hostile()
 	var robot: Robot = _new_robot(HOME + _in_range_offset())
 	watch_signals(robot)
-	await wait_physics_frames(_frames_for(_data.attack_interval * 0.75))
-	assert_signal_not_emitted(robot, "hit_received", "no hit yet")
-	robot.global_position = HOME + Vector3(FAR_AWAY, 0.0, 0.0)
 	await wait_physics_frames(SETTLE_FRAMES)
+	assert_signal_emit_count(robot, "hit_received", 1, "hit on arrival")
+	robot.global_position = HOME + Vector3(FAR_AWAY, 0.0, 0.0)
+	await wait_physics_frames(_frames_for(_data.attack_interval * 0.75))
 	assert_ne(hostile.get_state(), EnemyBrain.State.ATTACK, "it stopped attacking")
 	robot.global_position = hostile.global_position + _in_range_offset()
-	await wait_physics_frames(_frames_for(_data.attack_interval * 0.5) + SETTLE_FRAMES)
-	assert_signal_not_emitted(robot, "hit_received", "the wait started over: no hit before a full interval")
-	await wait_physics_frames(_frames_for(_data.attack_interval * 0.5) + SETTLE_FRAMES)
-	assert_signal_emit_count(robot, "hit_received", 1, "one hit a full interval after coming back")
+	await wait_physics_frames(SETTLE_FRAMES)
+	assert_eq(hostile.get_state(), EnemyBrain.State.ATTACK, "back in range")
+	assert_signal_emit_count(robot, "hit_received", 1, "coming back early gives no extra hit")
+	await wait_physics_frames(_frames_for(_data.attack_interval * 0.5))
+	assert_signal_emit_count(robot, "hit_received", 2, "the next hit a full interval after the last, not after coming back")
 
 
 func test_r_016_09_ignores_depleted_robot() -> void:

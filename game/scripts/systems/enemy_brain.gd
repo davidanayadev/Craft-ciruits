@@ -5,7 +5,8 @@ extends RefCounted
 ## nodes or scene tree, and the entity that owns it only moves and animates.
 ## It knows nothing about zombies: any enemy with an EnemyAiData can use it.
 ## Pauses and patrol points come from the RNG given at creation, so the same
-## seed gives the same behaviour.
+## seed gives the same behaviour. The attack interval is the shortest time
+## between two hits of the enemy, counted from its last hit (spec 021).
 
 enum State { IDLE, PATROL, CHASE, ATTACK }
 
@@ -16,7 +17,7 @@ var _state: State = State.IDLE
 var _home: Vector3 = Vector3.ZERO
 var _patrol_point: Vector3 = Vector3.ZERO
 var _pause_left: float = 0.0
-var _attack_timer: float = 0.0
+var _seconds_since_hit: float = INF
 
 
 func _init(ai: EnemyAiData, attack_interval: float, rng: RandomNumberGenerator) -> void:
@@ -25,29 +26,34 @@ func _init(ai: EnemyAiData, attack_interval: float, rng: RandomNumberGenerator) 
 	_rng = rng
 
 
-## Back to IDLE around home (global coordinates), with a new pause and the
-## attack wait at 0.
+## Back to IDLE around home (global coordinates), with a new pause and no
+## previous hit (R-021-06).
 func reset(home: Vector3) -> void:
 	_home = home
 	_patrol_point = home
+	_seconds_since_hit = INF
 	_enter_idle()
 
 
 ## Advances one step and returns true when a hit lands in it.
 ## target_distance is the distance on the ground to the nearest living player,
 ## or INF when there is none. patrol_arrived says whether the owner reached
-## get_patrol_point(). At most one transition per step, and a step that
-## changes state never hits.
+## get_patrol_point(). The time since the last hit counts in every state, only
+## with delta (R-021-05). A hit lands in range, on the step that enters ATTACK
+## too, once a full attack interval has passed since the last hit
+## (R-021-01..03); a step that leaves ATTACK never hits. At most one
+## transition per step.
 func tick(delta: float, target_distance: float, patrol_arrived: bool) -> bool:
+	_seconds_since_hit += delta
 	match _state:
 		State.IDLE:
 			_tick_idle(delta, target_distance)
 		State.PATROL:
 			_tick_patrol(target_distance, patrol_arrived)
 		State.CHASE:
-			_tick_chase(target_distance)
+			return _tick_chase(target_distance)
 		State.ATTACK:
-			return _tick_attack(delta, target_distance)
+			return _tick_attack(target_distance)
 	return false
 
 
@@ -76,41 +82,44 @@ func _tick_patrol(target_distance: float, patrol_arrived: bool) -> void:
 		_enter_idle()
 
 
-func _tick_chase(target_distance: float) -> void:
+func _tick_chase(target_distance: float) -> bool:
 	# Giving up is checked first: a target that vanished (INF) is never attacked.
 	if target_distance > _ai.give_up_distance:
 		_enter_patrol()
-	elif target_distance <= _ai.attack_range:
-		_attack_timer = 0.0
+		return false
+	if target_distance <= _ai.attack_range:
 		_state = State.ATTACK
+		return _try_hit()
+	return false
 
 
-func _tick_attack(delta: float, target_distance: float) -> bool:
+func _tick_attack(target_distance: float) -> bool:
 	if target_distance > _ai.give_up_distance:
 		_enter_patrol()
 		return false
 	if target_distance > _ai.attack_range:
-		# Leaving the range restarts the wait (BALANCE §3.1).
-		_attack_timer = 0.0
+		# Leaving the range keeps counting from the last hit (BALANCE §3.1).
 		_state = State.CHASE
 		return false
-	_attack_timer += delta
-	if _attack_timer < _attack_interval:
+	return _try_hit()
+
+
+## The interval is the shortest gap between two hits, so no remainder is kept;
+## the epsilon absorbs the error of adding float deltas, as for the player's swing.
+func _try_hit() -> bool:
+	if _seconds_since_hit + CombatSystem.TIME_EPSILON < _attack_interval:
 		return false
-	# Keeping the remainder makes the rate independent of the frame rate.
-	_attack_timer -= _attack_interval
+	_seconds_since_hit = 0.0
 	return true
 
 
 func _enter_idle() -> void:
 	_state = State.IDLE
-	_attack_timer = 0.0
 	_pause_left = _rng.randf_range(_ai.patrol_pause_min, _ai.patrol_pause_max)
 
 
 func _enter_patrol() -> void:
 	_state = State.PATROL
-	_attack_timer = 0.0
 	var angle: float = _rng.randf_range(0.0, TAU)
 	# The square root spreads the points evenly over the disc, not towards its centre.
 	var distance: float = _ai.patrol_radius * sqrt(_rng.randf())
