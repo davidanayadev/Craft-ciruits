@@ -98,7 +98,8 @@ plan a *Planificado*.
 | [018](018-full-hud/spec.md) | HUD completo: sonar, estado de piezas, consumibles y avisos | 4.1 | Hecho (2026-11-28; aprobada tras reabrirla el mismo día: el radar pasa a sonar). R-018-02 admite el botón de almacenamiento en la mitad izquierda (plan §7). Preguntas cerradas: sonar de corto alcance que se lanza tocándolo y cuesta batería; los avisos van a la lista del menú "•••" con contador |
 | [019](019-notice-priority/spec.md) | Avisos con prioridad y toasts | 4.1 (revisión) | Hecho (2026-11-29; M1 en PC y M2 en Android correctas). Reabre la pregunta 7 de la spec 018: alertas y subida de nivel salen como toast; recuerdo y hueco del Core, solo en la lista |
 | [020](020-menus-options/spec.md) | Menús: principal, mundos, pausa, opciones y pantalla de carga | 4.2 | Hecho (2026-12-01; M1 en PC y M2 en Android correctas, 60 FPS en Alta). Lista de mundos con el máximo de la demo (uno) sacado del derecho; el "•••" pausa; números de Opciones en BALANCE §11 |
-| 021+ | Fases 4-6 (audio, feedback, guía, export) | 4.3-6.x | Por crear |
+| [021](021-enemy-first-hit/spec.md) | Primer golpe de los enemigos al llegar | Revisión de 1.3 y 3.3 | Hecho (2026-12-01; M1 en PC correcta). Preguntas cerradas como se proponían. Sustituye la regla del primer golpe de la spec 006 (pregunta 4) y de R-016-08: golpe al entrar en rango y el intervalo como tiempo mínimo entre golpes (BALANCE §3.1, §3.2) |
+| 022+ | Fases 4-6 (audio, feedback, guía, export) | 4.3-6.x | Por crear |
 
 La numeración de "Por crear" es orientativa; se fija al crear cada spec. La spec 013 (2026-11-21) corrió una
 posición las siguientes (nivel de chasis 014, piezas 015, robot hostil 016) y las referencias de specs, docs y

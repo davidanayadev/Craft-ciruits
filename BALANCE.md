@@ -84,7 +84,7 @@
 
 **Notas**:
 - Zombies no sueltan piezas, solo materiales básicos (0-1 chatarra). Se tira con la regla de rangos de §2.1, así que la mitad de las veces no cae nada, y cae al suelo como objeto caído (§7.2; decisión nov 2026, spec 008).
-- Daño de zombie se aplica cada 1.5 segundos (si está en rango de ataque). El primer golpe llega tras un intervalo completo en rango; salir y volver a entrar reinicia la espera (decisión nov 2026, spec 006).
+- Daño de zombie se aplica cada 1.5 segundos (si está en rango de ataque). El primer golpe llega nada más entrar en rango, salvo que su último golpe sea de hace menos de un intervalo: dos golpes del mismo zombie nunca van más juntos que su intervalo, y salir y volver a entrar no reinicia la espera ni da golpes de más (decisión 2026-12-01, spec 021; sustituye a la regla de la spec 006, que esperaba un intervalo completo en rango).
 - **El daño son puntos de batería, 1:1** (decisión nov 2026, spec 006): un golpe de zombie lento quita 5 puntos de batería y uno rápido, 4. Sin defensa del jugador en el PMV (la `defensa_jugador` de §9.2 vale 0).
 - XP se otorga al jugador al matar.
 
@@ -108,7 +108,7 @@
 - Robot hostil tiene un 15% de probabilidad de soltar 1 pieza al morir, **cualquiera de las tres piezas básicas** (Brazos, Piernas o Core) con la misma probabilidad, 1/3 cada una. El robot hostil no tiene equipo real (ni piezas visibles ni desgaste propio): las piezas que puede soltar son un dato de su drop. Así también da Cores de repuesto (decisión nov 2026, spec 016).
 - La pieza suelta está **dañada** (50% durabilidad). Requiere reparación en banco: con 50 de 100 cae en el tramo "pieza dañada" de §4.3.2.
 - Siempre suelta además los materiales de su fila de §2.1 (2-4 chatarra, 1-2 cables, 1-2 hierro). Materiales y pieza caen en un solo objeto caído, que caduca como el material de cualquier enemigo (§7.2; decisión nov 2026, spec 016).
-- **Intervalo de ataque: 2 s** (decisión nov 2026, spec 016). Misma regla que los zombies (§3.1): el primer golpe llega tras un intervalo completo en rango; salir y volver a entrar reinicia la espera. El daño son puntos de batería, 1:1, y cada golpe desgasta las piezas como cualquier golpe recibido (§4.1). Con 8 de daño son 4 puntos por segundo, frente a 3.3 del zombie lento.
+- **Intervalo de ataque: 2 s** (decisión nov 2026, spec 016). Misma regla que los zombies (§3.1, revisada en la spec 021): golpea nada más entrar en rango y nunca da dos golpes más juntos que su intervalo. El daño son puntos de batería, 1:1, y cada golpe desgasta las piezas como cualquier golpe recibido (§4.1). Con 8 de daño son 4 puntos por segundo, frente a 3.3 del zombie lento.
 - Andando con Piernas básicas (3.0 m/s, §4.2) se le escapa; sin piernas (0.5 m/s), no.
 - XP se otorga al jugador al matar.
 

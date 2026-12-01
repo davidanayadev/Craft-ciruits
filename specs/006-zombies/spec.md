@@ -117,7 +117,7 @@ robot.
 | 1 | ~~¿El daño de BALANCE §3.1 son puntos de batería?~~ | **Cerrada (nov 2026)**: 1:1, sin defensa en el PMV (BALANCE §3.1). | — |
 | 2 | ~~Números de IA~~ | **Cerrada (nov 2026)**: visión 8 m, ataque 1.5 m, patrulla en 5 m con pausas de 2-4 s, abandono a 12 m; iguales para los dos tipos y ajustables en el móvil (BALANCE §3.1, "IA de zombies"). | — |
 | 3 | ~~Navmesh de la zona verde~~ | **Cerrada (nov 2026)**: horneado en el editor, porque la zona es estática; no depende del spike de la Tarea 0.5. | — |
-| 4 | ~~¿Primer golpe inmediato?~~ | **Cerrada (nov 2026)**: tras un intervalo completo en rango; salir y volver a entrar reinicia la espera (BALANCE §3.1). | — |
+| 4 | ~~¿Primer golpe inmediato?~~ | **Cerrada (nov 2026)**: tras un intervalo completo en rango; salir y volver a entrar reinicia la espera (BALANCE §3.1). **Sustituida por la spec 021 (2026-12-01)**: el zombie golpea nada más entrar en rango, su intervalo es el tiempo mínimo entre dos golpes suyos y salir del rango no reinicia la espera ([021](../021-enemy-first-hit/spec.md)). | — |
 | 5 | ~~Proporción de lentos y rápidos~~ | **Cerrada (nov 2026)**: primero uno de cada tipo y el resto al 50 % (BALANCE §7.1). Los pesos van en el `.tres` de la zona. | — |
 | 6 | ~~Modelo y animaciones~~ | **Cerrada (nov 2026)**: modelo CC0 (Quaternius o Kenney) con idle, walk y attack si hay uno con licencia clara; si no, placeholder de primitivas con `AnimationPlayer`. Licencia anotada como en la 004. | — |
 | 7 | ~~Posiciones y semilla~~ | **Cerrada (nov 2026)**: marcadores colocados a mano (más que el máximo de zombies); número, tipo y marcador salen de `semilla + zone_id + número de visita` en un stream propio de `SeededRng`, así que cambian en cada visita (BALANCE §7.1). | — |

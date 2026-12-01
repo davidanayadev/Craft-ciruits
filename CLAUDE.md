@@ -17,7 +17,8 @@ revision of ACTION_PLAN Tareas 1.1 and 2.6) is done. Spec 014 (chassis level, AC
 Tarea 3.3) is done. Spec 017 (memories, Core slots and new XP sources, ACTION_PLAN Tarea 3.4) is done. Spec 018 (full
 HUD: sonar, piece status, consumables and notices, ACTION_PLAN Tarea 4.1) is done. Spec 019 (notices with priority and
 toasts, a revision of ACTION_PLAN Tarea 4.1) is done. Spec 020 (menus: main menu, worlds, pause, options and loading
-screen, ACTION_PLAN Tarea 4.2) is done.
+screen, ACTION_PLAN Tarea 4.2) is done. Spec 021 (enemies hit on arrival and the attack interval is the minimum time
+between hits, a revision of ACTION_PLAN Tareas 1.3 and 3.3) is done.
 `game/` has its
 settings, i18n, InputMap, GUT 9.7.1 (ADR
 `specs/decisions/0002-test-framework-gut.md`), export presets, CI, and a playable prototype
