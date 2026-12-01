@@ -1,3 +1,4 @@
+class_name Main
 extends Node
 ## Main scene boot (architecture §6): wires the persistent skeleton together
 ## (robot <-> camera rig; UI input joins in as the HUD grows). References go
@@ -28,6 +29,10 @@ extends Node
 ## version blocks the game: World stays frozen and nothing travels.
 ## Spec 018: the HUD sonar and consumables buttons press through the robot's
 ## PlayerInput, like their actions; the game menu "•••" is GameMenuFlow's.
+## Spec 020: the game menu is the pause. While it is open World is frozen for
+## its own reason; Escape, Android back (UIManager.unhandled_back) and going to
+## the background open it when an overlay may open. SettingsApplier applies the
+## device settings to the engine, the loaded zone and the joystick.
 
 @onready var _robot: Robot = %Robot
 @onready var _camera_rig: CameraRig = %CameraRig
@@ -48,6 +53,21 @@ extends Node
 @onready var _structure_use_flow: StructureUseFlow = %StructureUseFlow
 @onready var _dropped_item_flow: DroppedItemFlow = %DroppedItemFlow
 @onready var _game_menu_flow: GameMenuFlow = %GameMenuFlow
+@onready var _settings_applier: SettingsApplier = %SettingsApplier
+
+## World's freeze reason while the game menu is open (spec 020, plan D9).
+const _FREEZE_PAUSE := &"pause"
+## By path, not by export: the menu exports this scene, and two scenes that
+## reference each other do not load (plan D2).
+const MENU_SCENE_PATH := "res://scenes/menu/main_menu.tscn"
+
+## Set before Main enters the tree (spec 020, plan D2). Empty: the latest World.
+var start_world_id: String = ""
+## Creates a new World instead of loading one (R-020-03, R-020-14).
+var start_new_world: bool = false
+## get_tree().change_scene_to_node unless set before _ready (plan D3): tests
+## give a double, so they never change the real scene.
+var change_scene: Callable
 
 ## The transfer ended and the robot comes back when the travel to the base ends.
 var _respawn_pending: bool = false
@@ -57,6 +77,8 @@ var _freeze_reasons: Dictionary[StringName, bool] = {}
 
 
 func _ready() -> void:
+	if not change_scene.is_valid():
+		change_scene = get_tree().change_scene_to_node
 	_robot.camera_rig = _camera_rig
 	_camera_rig.target = _robot
 	_hud.bind(_robot)
@@ -76,12 +98,13 @@ func _ready() -> void:
 	_build_flow.bind(_robot, _hud, _zone_loader)
 	_structure_use_flow.bind(_robot, _hud)
 	_dropped_item_flow.bind(_robot)
-	_game_menu_flow.bind(_hud, _debug_hud)
+	_wire_settings_and_menu()
 	_wire_battery_bonus()
 	_dropped_items.time_service = GameManager.get_time_service()
 	_robot.throw_requested.connect(_on_throw_requested)
-	if not _save_flow.start(_robot, _hud, _debug_hud, _zone_loader):
+	if not _save_flow.start(_robot, _hud, _debug_hud, _zone_loader, start_world_id, start_new_world):
 		_set_world_frozen(true, PlayerInput.REASON_SCREEN)
+		_return_if_creation_refused()
 		return
 	_wire_death()
 	_wire_travel()
@@ -107,6 +130,26 @@ func _travel_to_start() -> void:
 	_zone_loader.travel_to_position(zone_id, local_position)
 
 
+## The device settings apply before anything shows (R-020-36); the menu
+## pauses and "back" with no screen open asks for it (R-020-27).
+func _wire_settings_and_menu() -> void:
+	var settings: DeviceSettings = GameManager.get_settings()
+	settings.ensure_loaded()
+	_settings_applier.joystick = _touch_controls.joystick
+	_settings_applier.bind(settings)
+	_game_menu_flow.bind(_hud, _debug_hud, settings)
+	_game_menu_flow.menu_open_changed.connect(_on_menu_open_changed)
+	_game_menu_flow.save_requested.connect(_save_flow.save_now)
+	_game_menu_flow.exit_to_menu_requested.connect(_on_exit_to_menu_requested)
+	_save_flow.new_world_restart_requested.connect(_on_new_world_restart_requested)
+	_ui_manager.unhandled_back.connect(_on_unhandled_back)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED:
+		_on_background()
+
+
 ## Before the World loads, so the robot's saved charge is accepted up to the
 ## maximum with the generator's bonus (spec 012, plan D9, R-012-14). In co-op
 ## each robot connects when it joins (v2.0).
@@ -125,6 +168,7 @@ func _wire_death() -> void:
 
 func _wire_travel() -> void:
 	_zone_loader.travel_started.connect(_on_travel_started)
+	_zone_loader.load_progressed.connect(_loading_screen.set_progress)
 	_zone_loader.zone_loaded.connect(_on_zone_loaded)
 	_zone_loader.travel_finished.connect(_on_travel_finished)
 	_zone_loader.travel_failed.connect(_on_travel_failed)
@@ -212,7 +256,7 @@ func _on_box_opened(box: LootBox, opener: Node3D) -> void:
 
 ## Storage closes whatever screen is on top, or opens the inventory (R-005-24).
 func _on_storage_pressed() -> void:
-	if _robot.battery.is_depleted() or _zone_loader.is_travelling() or _save_flow.is_game_blocked():
+	if not _can_open_overlay():
 		return
 	if _ui_manager.is_modal_open():
 		_ui_manager.close_top()
@@ -224,6 +268,85 @@ func _on_storage_pressed() -> void:
 			InventoryScreen.CONTEXT_THROWER: _robot,
 		}
 	)
+
+
+## A screen may open: the robot lives (a dead one waits for the transfer), no
+## travel runs and no newer save blocks the game.
+func _can_open_overlay() -> bool:
+	return not _robot.battery.is_depleted() and not _zone_loader.is_travelling() and not _save_flow.is_game_blocked()
+
+
+## Pause or back with no screen open (R-020-27).
+func _on_unhandled_back() -> void:
+	if _can_open_overlay():
+		_game_menu_flow.open_menu()
+
+
+## Coming back finds the game paused, also over another screen (R-020-32). In
+## the PC this notification never arrives.
+func _on_background() -> void:
+	if _can_open_overlay():
+		_game_menu_flow.open_menu()
+
+
+## Saves and goes back to the menu, which frees this scene whole: zone, robot,
+## pools, dropped items and HUD (R-020-29, plan D4). A failed save keeps the
+## game menu open with its error (R-020-30).
+func _on_exit_to_menu_requested() -> void:
+	if _save_flow.save_and_close_world().ok:
+		_change_to_menu(&"")
+
+
+## A new World refused while starting (plan D23): back to the menu, which
+## shows why. Deferred: a scene cannot change during its own _ready (T-020-01).
+func _return_if_creation_refused() -> void:
+	var refused: StringName = _save_flow.get_refused_creation()
+	if not refused.is_empty():
+		_change_to_menu.call_deferred(refused)
+
+
+func _change_to_menu(notice: StringName) -> void:
+	var menu: MainMenu = _instantiate(MENU_SCENE_PATH) as MainMenu
+	if menu == null:
+		return
+	menu.start_notice = notice
+	_switch_to(menu)
+
+
+## The debug "New world" (R-010-65, plan D18): a new Main creates the World.
+func _on_new_world_restart_requested() -> void:
+	var next: Main = _instantiate(scene_file_path) as Main
+	if next == null:
+		return
+	next.start_new_world = true
+	_switch_to(next)
+
+
+## null and push_error when the scene cannot be loaded.
+func _instantiate(scene_path: String) -> Node:
+	var scene: PackedScene = load(scene_path) as PackedScene
+	if scene == null:
+		push_error("Main: the scene '%s' cannot be loaded; the scene does not change." % scene_path)
+		return null
+	return scene.instantiate()
+
+
+## The next scene gets this change_scene, so a test never reaches the real one (D3).
+func _switch_to(next: Node) -> void:
+	next.set(&"change_scene", change_scene)
+	var error: Variant = change_scene.call(next)
+	if error is int and error != OK:
+		push_error("Main: the scene could not change (%s)." % error_string(error as int))
+		next.queue_free()
+
+
+## The pause freezes World like a travel; the stick, the attack button and the
+## feedback are let go (plan D9).
+func _on_menu_open_changed(open: bool) -> void:
+	if open:
+		_release_touch_input()
+		_combat_feedback.release_all()
+	_set_world_frozen(open, _FREEZE_PAUSE)
 
 
 ## The thrown quantity falls at the robot's feet (R-008-39). The selector

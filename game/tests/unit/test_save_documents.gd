@@ -1,11 +1,14 @@
 extends GutTest
 ## SaveDocuments and ProfileData (spec 010, R-010-05, R-010-07, R-010-12,
 ## R-010-16, R-010-17, R-010-22, R-010-52, R-010-60, D3): assembling,
+## Spec 020 (R-020-11, R-020-14, plan D8): the optional "number" of the header.
 ## validating and splitting the Profile and World documents.
 ## Pure code: no scene tree, no files.
 
-const WORLD_KEYS: Array[String] = ["schema_version", "world_id", "name", "seed", "ruleset_id",
+const WORLD_KEYS: Array[String] = ["schema_version", "world_id", "name", "number", "seed", "ruleset_id",
 		"saved_at", "players", "world"]
+## The World format of spec 010: spec 020 adds an optional field, never a new version.
+const EXPECTED_WORLD_VERSION := 1
 const PROFILE_KEYS: Array[String] = ["schema_version", "player_uuid", "entitlements", "hall_of_fame",
 		"cosmetics", "blueprints"]
 const BIG_SEED := -8213372036854775807
@@ -27,6 +30,7 @@ func _header() -> SaveDocuments.WorldHeader:
 	header.world_id = Uid.generate()
 	header.world_name = "Mi mundo"
 	header.world_seed = BIG_SEED
+	header.world_number = 3
 	header.ruleset_id = &"normal"
 	header.saved_at_unix = 1763400000
 	return header
@@ -364,3 +368,31 @@ func test_r_010_07_unique_keys_have_no_problems() -> void:
 func test_r_010_07_each_repeated_key_reported_once() -> void:
 	var keys: Array[StringName] = [&"a", &"b", &"a", &"b", &"a"]
 	assert_eq(SaveDocuments.find_repeated_keys(keys).size(), 2, "one message per repeated key")
+
+
+# --- number (spec 020) --------------------------------------------------------------
+
+func test_r_020_14_number_round_trip() -> void:
+	var header: SaveDocuments.WorldHeader = _header()
+	var document: Dictionary = _through_json(SaveDocuments.build_world(header, _players(), _world_parts()))
+	assert_eq(SaveDocuments.validate_world(document, _catalog).size(), 0, "valid with a number")
+	assert_eq(SaveDocuments.read_header(document).world_number, 3, "the number survives the codec")
+
+
+func test_r_020_11_header_without_number_reads_one() -> void:
+	var document: Dictionary = _through_json(_valid_world())
+	document.erase("number")
+	assert_eq(SaveDocuments.validate_world(document, _catalog).size(), 0, "a World from before spec 020 is valid")
+	assert_eq(SaveDocuments.read_header(document).world_number, 1, "it is World 1")
+
+
+func test_r_020_14_bad_number_is_a_problem() -> void:
+	for bad: Variant in [0.0, -2.0, 1.5, "2", []]:
+		var document: Dictionary = _through_json(_valid_world())
+		document["number"] = bad
+		var problems: PackedStringArray = SaveDocuments.validate_world(document, _catalog)
+		assert_eq(problems.size(), 1, "number %s is rejected: %s" % [bad, problems])
+
+
+func test_r_020_14_no_new_schema_version() -> void:
+	assert_eq(SaveMigrations.WORLD_VERSION, EXPECTED_WORLD_VERSION, "an optional field needs no migration")

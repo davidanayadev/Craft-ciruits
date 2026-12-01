@@ -10,3 +10,10 @@ extends RefCounted
 func now_unix() -> int:
 	push_error("ITimeService: now_unix() is not implemented.")
 	return 0
+
+
+## Minutes to add to UTC for the device's local time (spec 020, R-020-11): only
+## to show a date to the player, never to decide anything.
+func utc_offset_minutes() -> int:
+	push_error("ITimeService: utc_offset_minutes() is not implemented.")
+	return 0

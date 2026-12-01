@@ -1,7 +1,9 @@
 extends GutTest
 ## Spec 010, task T-010-07: the SaveManager autoload (Profile and World in a
 ## store, grouped saves, holds, close and background). Covers R-010-02, 03, 04,
-## 13, 14, 17, 18, 40, 41, 43, 44, 45, 48, 49, 50, 53, 55, 57 and 65.
+## 13, 14, 17, 18, 40, 41, 43, 44, 45, 48, 49, 50, 53, 55, 57 and 65. Spec 020
+## (T-020-04): world list, maximum, create, discard and close (R-020-06, R-020-09,
+## R-020-11 to R-020-20, R-020-29).
 ## Every test runs on a MemorySaveStore; no file or real time is involved.
 
 const WORLD_ID := "w1"
@@ -96,7 +98,7 @@ func test_r_010_03_variable_whitelist() -> void:
 	variables.sort()
 	var expected: PackedStringArray = PackedStringArray([
 		"quit_action", "_store", "_profile", "_has_world", "_blocked", "_holds", "_pending",
-		"_flush_queued", "_quit_pending", "_world_version", "_world_steps",
+		"_flush_queued", "_quit_pending", "_world_version", "_world_steps", "_aside_failures_reported",
 	])
 	expected.sort()
 	assert_eq(Array(variables), Array(expected), "SaveManager keeps no player state in variables")
@@ -648,3 +650,345 @@ func test_r_010_65_delete_save() -> void:
 	assert_false(SaveManager.has_world())
 	assert_eq(_store.get_bytes("profile", ISaveStore.Copy.MAIN), profile_main, "the profile stays")
 	assert_eq(_store.get_bytes("profile", ISaveStore.Copy.BACKUP), profile_backup, "with its backup")
+
+
+# --- Spec 020: world list, maximum, create, discard, close ---
+
+
+## A valid World of schema version 1 with a save time and a number.
+func _world_doc_at(world_id: String, saved_at: int, number: int) -> Dictionary:
+	var document: Dictionary = _world_doc(world_id, OTHER_SEED, 1)
+	document[SaveDocuments.KEY_SAVED_AT] = saved_at
+	document[SaveDocuments.KEY_NUMBER] = number
+	return document
+
+
+func _put_world_at(world_id: String, saved_at: int, number: int) -> void:
+	_put_world(_world_doc_at(world_id, saved_at, number), ISaveStore.Copy.MAIN, world_id)
+
+
+func _put_newer_world(world_id: String, saved_at: int, number: int) -> PackedByteArray:
+	var document: Dictionary = _world_doc_at(world_id, saved_at, number)
+	document[SaveMigrations.VERSION_KEY] = SaveMigrations.WORLD_VERSION + 1
+	var bytes: PackedByteArray = SaveCodec.encode(document)
+	_store.put("world_" + world_id, ISaveStore.Copy.MAIN, bytes)
+	return bytes
+
+
+func _put_damaged_world(world_id: String) -> void:
+	_store.put("world_" + world_id, ISaveStore.Copy.MAIN, "{broken".to_utf8_buffer())
+	_store.put("world_" + world_id, ISaveStore.Copy.BACKUP, "also broken".to_utf8_buffer())
+
+
+func _use_full_game_store() -> void:
+	var store: FakeStore = FakeStore.new()
+	store.entitlements.append(DataRegistry.get_catalog().world_limits.full_game_entitlement)
+	GameManager.use_entitlement_store(store)
+
+
+func _listed_ids() -> Array[String]:
+	var ids: Array[String] = []
+	for world: WorldSummary in SaveManager.list_worlds():
+		ids.append(world.world_id)
+	return ids
+
+
+func test_r_020_11_lists_every_world() -> void:
+	_put_world_at("old", 100, 1)
+	_put_world_at("new", 300, 2)
+	SaveManager.load_profile()
+	var worlds: Array[WorldSummary] = SaveManager.list_worlds()
+	assert_eq(worlds.size(), 2, "both Worlds")
+	if worlds.size() != 2:
+		return
+	assert_eq(worlds[0].world_id, "new", "newest first")
+	assert_eq(worlds[0].number, 2, "its number")
+	assert_eq(worlds[0].saved_at_unix, 300, "its save time")
+	assert_true(worlds[0].playable, "playable")
+	assert_eq(worlds[1].world_id, "old")
+	assert_false(SaveManager.has_world(), "listing loads no World")
+
+
+func test_r_020_11_world_without_number_is_world_one() -> void:
+	var document: Dictionary = _world_doc(WORLD_ID, OTHER_SEED, 1)
+	document.erase(SaveDocuments.KEY_NUMBER)
+	_put_world(document)
+	SaveManager.load_profile()
+	var worlds: Array[WorldSummary] = SaveManager.list_worlds()
+	assert_eq(worlds.size(), 1)
+	if worlds.size() == 1:
+		assert_eq(worlds[0].number, 1, "a World from before spec 020 is World 1")
+
+
+func test_r_020_13_local_store_is_demo() -> void:
+	assert_true(GameManager.get_store() is LocalStore, "the MVP store")
+	assert_eq(SaveManager.get_max_worlds(), DataRegistry.get_catalog().world_limits.demo_max_worlds, "the demo's")
+
+
+func test_r_020_13_full_game_creates_second_world_untouched() -> void:
+	_put_world_at("first", 100, 1)
+	SaveManager.load_profile()
+	var first_bytes: PackedByteArray = _store.get_bytes("world_first", ISaveStore.Copy.MAIN)
+	_use_full_game_store()
+	assert_eq(SaveManager.get_max_worlds(), WorldLimitData.NO_LIMIT, "no limit with the entitlement")
+	assert_true(SaveManager.can_create_world(), "a second World may be created")
+	var result: ActionResult = SaveManager.create_new_world()
+	assert_true(result.ok, "created")
+	assert_eq(SaveManager.list_worlds().size(), 2, "two Worlds")
+	assert_eq(_store.get_bytes("world_first", ISaveStore.Copy.MAIN), first_bytes, "the first one untouched")
+	assert_eq(GameManager.get_world_number(), 2, "World 2")
+
+
+func test_r_020_14_create_new_world_fields() -> void:
+	SaveManager.load_profile()
+	watch_signals(EventBus)
+	var result: ActionResult = SaveManager.create_new_world()
+	assert_true(result.ok, "created")
+	var world_id: String = GameManager.get_world_id()
+	assert_ne(world_id, "", "a new world_id")
+	assert_same(GameManager.get_ruleset(), DataRegistry.get_catalog().new_world_ruleset, "NORMAL")
+	assert_eq(GameManager.get_world_number(), 1, "World 1 when none is left")
+	assert_true(SaveManager.has_world(), "it is the World being played")
+	assert_true(_store.has_copy("world_" + world_id, ISaveStore.Copy.MAIN), "written at once")
+	var saved: Dictionary = _decode(_store.get_bytes("world_" + world_id, ISaveStore.Copy.MAIN))
+	assert_eq(SaveFields.to_int(saved.get(SaveDocuments.KEY_NUMBER), 0), 1, "the number is in the header")
+	assert_signal_emitted_with_parameters(EventBus, "game_saved", [SaveManager.REASON_NEW_WORLD])
+
+
+func test_r_020_14_new_world_takes_next_number_and_random_seed() -> void:
+	_put_world_at("a", 100, 3)
+	_use_full_game_store()
+	SaveManager.load_profile()
+	SaveManager.create_new_world()
+	var first_seed: int = GameManager.get_world_seed()
+	assert_eq(GameManager.get_world_number(), 4, "one more than the largest left")
+	SaveManager.create_new_world()
+	assert_ne(GameManager.get_world_seed(), first_seed, "each World gets a random seed")
+
+
+func test_r_020_15_create_refused_at_limit() -> void:
+	_put_world_at("only", 100, 1)
+	SaveManager.load_profile()
+	assert_false(SaveManager.can_create_world(), "the demo holds one")
+	var writes: int = _store.write_count
+	var result: ActionResult = SaveManager.create_new_world()
+	assert_false(result.ok, "refused (fail closed)")
+	assert_eq(result.error_key, SaveManager.MSG_WORLD_LIMIT)
+	assert_eq(_store.write_count, writes, "nothing written")
+	assert_eq(_listed_ids(), ["only"] as Array[String], "the World stays")
+	assert_push_error("limit")
+
+
+func test_r_020_16_more_than_max_all_playable() -> void:
+	_put_world_at("a", 100, 1)
+	_put_world_at("b", 200, 2)
+	SaveManager.load_profile()
+	var worlds: Array[WorldSummary] = SaveManager.list_worlds()
+	assert_eq(worlds.size(), 2, "every World is listed")
+	for world: WorldSummary in worlds:
+		assert_true(world.playable, "%s stays playable" % world.world_id)
+	assert_false(SaveManager.can_create_world(), "only creating is blocked")
+	assert_true(SaveManager.load_game("a").ok, "and each one loads")
+
+
+func test_r_020_17_discard_deletes_world_and_backup() -> void:
+	_put_world_at("gone", 100, 1)
+	_put_world(_world_doc_at("gone", 50, 1), ISaveStore.Copy.BACKUP, "gone")
+	SaveManager.load_profile()
+	var result: ActionResult = SaveManager.discard_world("gone")
+	assert_true(result.ok, "deleted")
+	assert_false(_store.has_copy("world_gone", ISaveStore.Copy.MAIN), "the World")
+	assert_false(_store.has_copy("world_gone", ISaveStore.Copy.BACKUP), "and its backup")
+	assert_eq(_store.get_set_aside("world_gone").size(), 0, "deleted, not set aside")
+	assert_eq(SaveManager.list_worlds().size(), 0, "no World left")
+
+
+func test_r_020_17_failed_discard_reports() -> void:
+	_put_world_at("kept", 100, 1)
+	SaveManager.load_profile()
+	_store.fail_writes = true
+	watch_signals(SaveManager)
+	var result: ActionResult = SaveManager.discard_world("kept")
+	assert_false(result.ok, "failed")
+	assert_signal_emitted_with_parameters(SaveManager, "save_notice", [SaveManager.ERR_SAVE_FAILED])
+	assert_push_error("kept")
+	_store.fail_writes = false
+	assert_eq(_listed_ids(), ["kept"] as Array[String], "the World stays")
+
+
+func test_r_020_18_newer_listed_not_playable_no_block() -> void:
+	_put_newer_world("newer", 500, 7)
+	_put_world_at("current", 100, 1)
+	SaveManager.load_profile()
+	var worlds: Array[WorldSummary] = SaveManager.list_worlds()
+	assert_eq(worlds.size(), 2, "both listed")
+	if worlds.size() != 2:
+		return
+	assert_eq(worlds[0].world_id, "newer", "newest first")
+	assert_false(worlds[0].playable, "a newer World is not playable")
+	assert_eq(worlds[0].number, 7, "its number, read without validating")
+	assert_eq(worlds[0].saved_at_unix, 500, "its save time")
+	assert_true(SaveManager.load_game("current").ok, "listing it blocks nothing")
+
+
+func test_r_020_18_discard_sets_newer_aside() -> void:
+	var bytes: PackedByteArray = _put_newer_world("newer", 500, 1)
+	SaveManager.load_profile()
+	var result: ActionResult = SaveManager.discard_world("newer")
+	assert_true(result.ok, "set aside")
+	var aside: Array = _store.get_set_aside("world_newer")
+	assert_eq(aside.size(), 1, "kept aside, never deleted")
+	if aside.size() == 1:
+		var copies: Dictionary = aside[0]
+		var aside_bytes: PackedByteArray = copies[ISaveStore.Copy.MAIN]
+		assert_eq(aside_bytes, bytes, "with its bytes")
+
+
+func test_r_020_18_set_aside_stops_counting() -> void:
+	_put_newer_world("newer", 500, 1)
+	SaveManager.load_profile()
+	assert_false(SaveManager.can_create_world(), "a newer World counts toward the maximum")
+	SaveManager.discard_world("newer")
+	assert_true(SaveManager.can_create_world(), "once aside, it no longer counts")
+
+
+func test_r_020_19_damaged_set_aside_once() -> void:
+	_put_damaged_world("bad")
+	_put_world_at("good", 100, 1)
+	SaveManager.load_profile()
+	watch_signals(SaveManager)
+	assert_eq(_listed_ids(), ["good"] as Array[String], "the damaged World is left out")
+	assert_eq(_store.get_set_aside("world_bad").size(), 1, "and set aside")
+	assert_signal_emitted_with_parameters(SaveManager, "save_notice", [SaveManager.MSG_WORLD_SET_ASIDE])
+	assert_eq(_listed_ids(), ["good"] as Array[String], "a second list")
+	assert_signal_emit_count(SaveManager, "save_notice", 1, "its notice shows once")
+	assert_push_error_count(1)
+
+
+func test_r_020_19_failed_set_aside_reported_once() -> void:
+	_put_damaged_world("bad")
+	SaveManager.load_profile()
+	_store.fail_set_aside = true
+	watch_signals(SaveManager)
+	assert_eq(_listed_ids().size(), 0, "left out of the list")
+	assert_eq(_listed_ids().size(), 0, "a second list")
+	assert_signal_emit_count(SaveManager, "save_notice", 1, "ERR_SAVE_FAILED once per session and World")
+	assert_signal_emitted_with_parameters(SaveManager, "save_notice", [SaveManager.ERR_SAVE_FAILED])
+	assert_true(SaveManager.can_create_world(), "it does not count toward the maximum")
+	assert_push_error_count(2, "its damage and the failed set aside, each logged once")
+
+
+func test_r_020_20_profile_untouched() -> void:
+	_use_full_game_store()
+	SaveManager.load_profile()
+	var profile_main: PackedByteArray = _store.get_bytes("profile", ISaveStore.Copy.MAIN)
+	SaveManager.create_new_world()
+	SaveManager.save_game(SaveManager.REASON_MANUAL)
+	var first_id: String = GameManager.get_world_id()
+	SaveManager.create_new_world()
+	SaveManager.discard_world(first_id)
+	assert_eq(_store.get_bytes("profile", ISaveStore.Copy.MAIN), profile_main, "the Profile never changes")
+	assert_false(_store.has_copy("profile", ISaveStore.Copy.BACKUP), "and is never written again")
+
+
+func test_r_020_12_load_game_by_id() -> void:
+	_put_world_at("a", 300, 1)
+	_put_world_at("b", 100, 2)
+	SaveManager.load_profile()
+	assert_true(SaveManager.load_game("b").ok, "the requested World loads")
+	assert_eq(GameManager.get_world_id(), "b", "not the latest")
+	assert_eq(GameManager.get_world_number(), 2, "with its number")
+
+
+func test_r_020_02_load_game_without_id_takes_latest() -> void:
+	_put_world_at("a", 100, 1)
+	_put_world_at("b", 300, 2)
+	SaveManager.load_profile()
+	assert_true(SaveManager.load_game().ok)
+	assert_eq(GameManager.get_world_id(), "b", "the latest saved_at, not the first id")
+	assert_push_error_count(0)
+
+
+func test_r_020_02_latest_newer_world_still_blocks() -> void:
+	_put_world_at("a", 100, 1)
+	_put_newer_world("b", 300, 2)
+	SaveManager.load_profile()
+	var result: ActionResult = SaveManager.load_game()
+	assert_false(result.ok, "the latest is newer: blocks as R-010-55")
+	assert_eq(result.error_key, SaveManager.MSG_SAVE_NEWER_VERSION)
+	assert_push_error("newer version")
+
+
+func test_r_020_09_newer_profile_lists_nothing() -> void:
+	var profile: Dictionary = _profile_doc("p")
+	profile[SaveMigrations.VERSION_KEY] = SaveMigrations.PROFILE_VERSION + 1
+	_store.put("profile", ISaveStore.Copy.MAIN, SaveCodec.encode(profile))
+	_put_damaged_world("bad")
+	SaveManager.load_profile()
+	assert_eq(SaveManager.list_worlds().size(), 0, "empty")
+	assert_eq(_store.get_set_aside("world_bad").size(), 0, "nothing set aside")
+	assert_push_error("newer version")
+
+
+func test_r_020_29_close_world_then_close_saves_nothing() -> void:
+	_store = SaveTestSupport.start_world()
+	SaveManager.hold_saves(&"travel")
+	SaveManager.request_save(&"pending")
+	SaveManager.quit_action = _record_quit
+	SaveManager.close_world()
+	assert_false(SaveManager.has_world(), "no World")
+	assert_eq(GameManager.get_world_id(), "", "GameManager forgot it")
+	var writes: int = _store.write_count
+	SaveManager.notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	SaveManager.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+	await wait_process_frames(2)
+	assert_eq(_store.write_count, writes, "a background or a close saves nothing")
+	assert_eq(_quit_writes, [writes], "the close quits at once")
+
+
+func test_r_020_06_quit_game_without_world_quits() -> void:
+	SaveManager.load_profile()
+	SaveManager.quit_action = _record_quit
+	var writes: int = _store.write_count
+	SaveManager.quit_game()
+	assert_eq(_quit_writes, [writes], "quit, with nothing saved")
+
+
+func test_r_020_06_quit_game_with_world_saves_first() -> void:
+	_store = SaveTestSupport.start_world()
+	SaveManager.quit_action = _record_quit
+	var writes: int = _store.write_count
+	SaveManager.quit_game()
+	assert_eq(_quit_writes, [writes + 1], "the close path of R-010-40")
+
+
+func test_r_020_35_world_changes_leave_settings() -> void:
+	var settings: DeviceSettings = SettingsTestSupport.reset()
+	settings.set_volume_percent(DeviceSettings.BUS_MUSIC, 20)
+	settings.save()
+	var before: String = FileAccess.get_file_as_string(settings.get_path())
+	_use_full_game_store()
+	SaveManager.load_profile()
+	SaveManager.create_new_world()
+	var world_id: String = GameManager.get_world_id()
+	SaveManager.create_new_world()
+	SaveManager.discard_world(world_id)
+	assert_eq(FileAccess.get_file_as_string(settings.get_path()), before, "settings.cfg is the same")
+	SettingsTestSupport.reset()
+
+
+func test_r_020_15_missing_requested_world_respects_limit() -> void:
+	_put_world_at("other", 100, 1)
+	SaveManager.load_profile()
+	var result: ActionResult = SaveManager.load_game("gone")
+	assert_false(result.ok, "a gone World never makes a second one in the demo")
+	assert_eq(result.error_key, SaveManager.MSG_WORLD_LIMIT)
+	assert_eq(_listed_ids(), ["other"] as Array[String], "the other World stays alone")
+	assert_push_error_count(2, "the gone World and the refused creation are both reported")
+
+
+func test_r_020_12_missing_requested_world_creates_below_limit() -> void:
+	SaveManager.load_profile()
+	assert_true(SaveManager.load_game("gone").ok, "below the limit a new World starts")
+	assert_eq(_listed_ids().size(), 1, "one World")
+	assert_push_error("does not exist")

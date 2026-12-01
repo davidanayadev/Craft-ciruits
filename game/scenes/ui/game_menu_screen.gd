@@ -4,7 +4,14 @@ extends UIScreen
 ## which blocks the robot without pausing (R-018-23). It lists the notices of
 ## the session, newest first, with their translated text (R-018-24); opening it
 ## reads them all, and one that arrives while it is open arrives read
-## (R-018-25). ACTION_PLAN 4.2 adds pause and options here.
+## (R-018-25). Spec 020: "Continue", "Save", "Options" and "Exit to menu"
+## above the list, over a dark overlay that covers the 3D world (R-020-22);
+## the buttons only emit, GameMenuFlow decides.
+
+signal continue_pressed
+signal save_pressed
+signal options_pressed
+signal exit_to_menu_pressed
 
 const SCREEN_ID := &"game_menu"
 ## The HUD's NoticeLog.
@@ -17,6 +24,13 @@ var _notices: NoticeLog = null
 
 @onready var _list: VBoxContainer = %NoticeList
 @onready var _empty_label: Label = %EmptyLabel
+
+
+func _ready() -> void:
+	(%ContinueButton as Button).pressed.connect(continue_pressed.emit)
+	(%SaveButton as Button).pressed.connect(save_pressed.emit)
+	(%OptionsButton as Button).pressed.connect(options_pressed.emit)
+	(%ExitButton as Button).pressed.connect(exit_to_menu_pressed.emit)
 
 
 func setup(context: Dictionary) -> void:

@@ -336,5 +336,5 @@ func _on_use_refused(error_key: StringName) -> void:
 
 ## Only the save of a recharge is announced; the others are silent (R-010-62).
 func _on_game_saved(reason: StringName) -> void:
-	if reason == SaveManager.REASON_RECHARGED:
+	if reason == SaveManager.REASON_RECHARGED or reason == SaveManager.REASON_MANUAL:
 		show_notice(MSG_GAME_SAVED)

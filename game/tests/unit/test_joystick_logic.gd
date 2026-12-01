@@ -51,3 +51,24 @@ func test_r_002_10_direction_is_analog_and_normalized() -> void:
 	assert_almost_eq(sample.direction.x, 0.7071, 0.001, "diagonal x component")
 	assert_almost_eq(sample.direction.y, 0.7071, 0.001, "diagonal y component")
 	assert_almost_eq(sample.direction.length(), 1.0, 0.001, "direction is normalized")
+
+
+## Spec 020 (R-020-40): the run thresholds can come from the options.
+func test_r_020_40_interpret_with_thresholds() -> void:
+	var thresholds: JoystickLogic.Thresholds = JoystickLogic.Thresholds.new()
+	thresholds.dead_zone = _config.joystick_dead_zone_ratio
+	thresholds.run = 0.95
+	thresholds.walk_back = 0.85
+	var offset_90: Vector2 = Vector2(RADIUS * 0.9, 0.0)
+	assert_false(JoystickLogic.interpret_with(offset_90, RADIUS, false, thresholds).run_intent, "90 % no longer runs")
+	assert_true(JoystickLogic.interpret_with(offset_90, RADIUS, true, thresholds).run_intent, "but keeps running")
+	var offset_80: Vector2 = Vector2(RADIUS * 0.8, 0.0)
+	assert_false(JoystickLogic.interpret_with(offset_80, RADIUS, true, thresholds).run_intent, "under walk back")
+	assert_true(JoystickLogic.interpret_with(Vector2(RADIUS, 0.0), RADIUS, false, thresholds).run_intent, "full push")
+
+
+func test_r_020_40_thresholds_from_config() -> void:
+	var thresholds: JoystickLogic.Thresholds = JoystickLogic.Thresholds.from_config(_config)
+	assert_eq(thresholds.dead_zone, _config.joystick_dead_zone_ratio)
+	assert_eq(thresholds.run, _config.joystick_run_ratio)
+	assert_eq(thresholds.walk_back, _config.joystick_walk_back_ratio)

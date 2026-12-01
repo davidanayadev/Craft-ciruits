@@ -164,3 +164,22 @@ func _get_string(setting: String) -> String:
 func _get_int(setting: String) -> int:
 	var value: int = ProjectSettings.get_setting(setting)
 	return value
+
+
+## Spec 020 (R-020-38, plan D13): the bus layout loads by itself with Master,
+## Music and SFX, and Music and SFX send to Master.
+func test_r_020_38_bus_layout() -> void:
+	var layout_path: String = ProjectSettings.get_setting("audio/buses/default_bus_layout", "")
+	assert_eq(layout_path, "res://default_bus_layout.tres", "the default layout path")
+	assert_true(ResourceLoader.exists(layout_path), "the layout file exists")
+	assert_eq(AudioServer.bus_count, 3, "three buses")
+	for bus: StringName in [DeviceSettings.BUS_MASTER, DeviceSettings.BUS_MUSIC, DeviceSettings.BUS_SFX]:
+		assert_ne(AudioServer.get_bus_index(bus), -1, "%s exists" % bus)
+	for bus: StringName in [DeviceSettings.BUS_MUSIC, DeviceSettings.BUS_SFX]:
+		var index: int = AudioServer.get_bus_index(bus)
+		assert_eq(AudioServer.get_bus_send(index), DeviceSettings.BUS_MASTER, "%s sends to Master" % bus)
+
+
+## Spec 020 (R-020-01, plan D1): the game opens on the main menu.
+func test_r_020_01_main_scene_is_main_menu() -> void:
+	assert_eq(_get_string("application/run/main_scene"), "res://scenes/menu/main_menu.tscn", "the main menu first")

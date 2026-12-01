@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="DataCatalog" load_steps=32 format=3]
+[gd_resource type="Resource" script_class="DataCatalog" load_steps=33 format=3]
 
 [ext_resource type="Script" path="res://scripts/data/data_catalog.gd" id="1"]
 [ext_resource type="Resource" path="res://resources/items/scrap.tres" id="2"]
@@ -31,6 +31,7 @@
 [ext_resource type="Resource" path="res://resources/engrams/extended_battery.tres" id="29"]
 [ext_resource type="Resource" path="res://resources/engrams/efficient_stride.tres" id="30"]
 [ext_resource type="Resource" path="res://resources/engrams/reinforced_chassis.tres" id="31"]
+[ext_resource type="Resource" path="res://resources/config/world_limits.tres" id="32"]
 
 [resource]
 script = ExtResource("1")
@@ -43,3 +44,4 @@ structures = Array[Resource]([ExtResource("10"), ExtResource("20"), ExtResource(
 recipes = Array[Resource]([ExtResource("11"), ExtResource("15"), ExtResource("16"), ExtResource("17"), ExtResource("22"), ExtResource("23")])
 repair_costs = ExtResource("18")
 engrams = Array[Resource]([ExtResource("25"), ExtResource("26"), ExtResource("27"), ExtResource("28"), ExtResource("29"), ExtResource("30"), ExtResource("31")])
+world_limits = ExtResource("32")

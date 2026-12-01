@@ -77,3 +77,25 @@ func test_r_012_19_only_local_time_service_reads_the_clock() -> void:
 	var generator_source: String = FileAccess.get_file_as_string("res://scripts/components/wind_generator_component.gd")
 	assert_ne(generator_source, "", "the generator component exists")
 	assert_false(generator_source.contains("Time."), "the generator gets the time by parameter")
+
+
+## Spec 020 (R-020-11): the offset from UTC that the world list shows dates
+## with comes from the service too.
+func test_r_020_11_base_offset_reports_error() -> void:
+	var service: ITimeService = ITimeService.new()
+	var offset: int = service.utc_offset_minutes()
+	assert_push_error("utc_offset_minutes")
+	assert_eq(offset, 0, "the base class returns 0")
+
+
+func test_r_020_11_local_offset_is_the_system_bias() -> void:
+	var zone: Dictionary = Time.get_time_zone_from_system()
+	var expected: int = zone.get("bias", 0)
+	assert_eq(LocalTimeService.new().utc_offset_minutes(), expected, "the device's time zone bias")
+
+
+func test_r_020_11_fake_offset_is_settable() -> void:
+	var fake: FakeTimeService = FakeTimeService.new()
+	assert_eq(fake.utc_offset_minutes(), 0, "starts at UTC")
+	fake.offset_minutes = 60
+	assert_eq(fake.utc_offset_minutes(), 60, "returns the set offset")

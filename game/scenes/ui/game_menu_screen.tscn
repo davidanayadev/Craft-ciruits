@@ -23,13 +23,24 @@ grow_vertical = 2
 script = ExtResource("1_screen")
 closes_on_outside_tap = true
 
+[node name="Overlay" type="ColorRect" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 0.72)
+
 [node name="Panel" type="PanelContainer" parent="."]
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 24.0
 offset_top = 256.0
 offset_right = 744.0
-offset_bottom = 940.0
+offset_bottom = 1060.0
 theme_override_styles/panel = SubResource("panel")
 
 [node name="Content" type="VBoxContainer" parent="Panel"]
@@ -40,6 +51,38 @@ theme_override_constants/separation = 16
 layout_mode = 2
 theme_override_font_sizes/font_size = 44
 text = "GAME_MENU_TITLE"
+
+[node name="Buttons" type="VBoxContainer" parent="Panel/Content"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="ContinueButton" type="Button" parent="Panel/Content/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 80)
+layout_mode = 2
+theme_override_font_sizes/font_size = 34
+text = "GAME_MENU_CONTINUE"
+
+[node name="SaveButton" type="Button" parent="Panel/Content/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 80)
+layout_mode = 2
+theme_override_font_sizes/font_size = 34
+text = "GAME_MENU_SAVE"
+
+[node name="OptionsButton" type="Button" parent="Panel/Content/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 80)
+layout_mode = 2
+theme_override_font_sizes/font_size = 34
+text = "GAME_MENU_OPTIONS"
+
+[node name="ExitButton" type="Button" parent="Panel/Content/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 80)
+layout_mode = 2
+theme_override_font_sizes/font_size = 34
+text = "GAME_MENU_EXIT"
 
 [node name="NoticesTitle" type="Label" parent="Panel/Content"]
 layout_mode = 2

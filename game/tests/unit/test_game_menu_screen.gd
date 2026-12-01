@@ -59,3 +59,53 @@ func test_r_018_25_missing_context_reports_error() -> void:
 	assert_push_error("NoticeLog")
 	_screen.on_closed()
 	assert_true(true, "closing without a list does nothing")
+
+
+## Spec 020 (R-020-22): "Continuar", "Guardar", "Opciones" and "Salir al menú"
+## above the notice list, over a dark overlay; each button only emits.
+const PAUSE_BUTTONS: Dictionary[String, StringName] = {
+	"ContinueButton": &"GAME_MENU_CONTINUE",
+	"SaveButton": &"GAME_MENU_SAVE",
+	"OptionsButton": &"GAME_MENU_OPTIONS",
+	"ExitButton": &"GAME_MENU_EXIT",
+}
+
+
+func test_r_020_22_buttons_above_list_and_overlay() -> void:
+	_open()
+	# Containers sort their children on the next frames.
+	await wait_process_frames(2)
+	var list_top: float = (_screen.get_node("%NoticeList") as Control).get_global_rect().position.y
+	var previous_top: float = -INF
+	for button_name: String in PAUSE_BUTTONS:
+		var button: Button = _screen.get_node("%" + button_name) as Button
+		assert_not_null(button, "%s exists" % button_name)
+		if button == null:
+			continue
+		assert_eq(button.text, String(PAUSE_BUTTONS[button_name]), "%s text is a key" % button_name)
+		var top: float = button.get_global_rect().position.y
+		assert_lt(top, list_top, "%s is above the notice list" % button_name)
+		assert_gt(top, previous_top, "%s keeps the order" % button_name)
+		previous_top = top
+	var overlay: ColorRect = _screen.get_node("%Overlay") as ColorRect
+	assert_not_null(overlay, "a dark overlay")
+	if overlay != null:
+		assert_eq(overlay.anchor_right, 1.0, "it covers the width")
+		assert_eq(overlay.anchor_bottom, 1.0, "and the height")
+		assert_gt(overlay.color.a, 0.5, "dark enough to cover the game")
+		assert_eq(overlay.mouse_filter, Control.MOUSE_FILTER_IGNORE, "a tap on it still reaches the screen: outside")
+
+
+func test_r_020_22_buttons_emit() -> void:
+	_open()
+	watch_signals(_screen)
+	var signals: Dictionary[String, String] = {
+		"ContinueButton": "continue_pressed",
+		"SaveButton": "save_pressed",
+		"OptionsButton": "options_pressed",
+		"ExitButton": "exit_to_menu_pressed",
+	}
+	for button_name: String in signals:
+		(_screen.get_node("%" + button_name) as Button).pressed.emit()
+		assert_signal_emitted(_screen, signals[button_name], "%s emits" % button_name)
+	assert_signal_not_emitted(_screen, "close_requested", "the flow decides, not the screen")

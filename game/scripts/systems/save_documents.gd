@@ -12,6 +12,9 @@ const PERSISTENT_GROUP := &"persistent"
 const KEY_SCHEMA_VERSION := SaveMigrations.VERSION_KEY
 const KEY_WORLD_ID := "world_id"
 const KEY_NAME := "name"
+## Optional (spec 020, plan D8): the N of "World N"; a header without it is World 1.
+const KEY_NUMBER := "number"
+const DEFAULT_WORLD_NUMBER := 1
 const KEY_SEED := "seed"
 const KEY_RULESET_ID := "ruleset_id"
 const KEY_SAVED_AT := "saved_at"
@@ -29,6 +32,7 @@ class WorldHeader:
 	var world_id: String = ""
 	var world_name: String = ""
 	var world_seed: int = 0
+	var world_number: int = DEFAULT_WORLD_NUMBER
 	var ruleset_id: StringName = &""
 	var saved_at_unix: int = 0
 
@@ -42,6 +46,7 @@ static func build_world(
 		KEY_SCHEMA_VERSION: SaveMigrations.WORLD_VERSION,
 		KEY_WORLD_ID: header.world_id,
 		KEY_NAME: header.world_name,
+		KEY_NUMBER: header.world_number,
 		KEY_SEED: str(header.world_seed),
 		KEY_RULESET_ID: String(header.ruleset_id),
 		KEY_SAVED_AT: header.saved_at_unix,
@@ -67,6 +72,8 @@ static func validate_world(document: Dictionary, catalog: DataCatalog) -> Packed
 	_check_version(document, problems)
 	_check_text(document, KEY_WORLD_ID, false, problems)
 	_check_text(document, KEY_NAME, true, problems)
+	if document.has(KEY_NUMBER) and SaveFields.to_int(document[KEY_NUMBER], 0) < DEFAULT_WORLD_NUMBER:
+		problems.append("'%s' is not a whole number >= 1" % KEY_NUMBER)
 	var world_seed: Variant = document.get(KEY_SEED)
 	if not world_seed is String or not (world_seed as String).is_valid_int():
 		problems.append("'%s' is not an integer written as text" % KEY_SEED)
@@ -100,6 +107,7 @@ static func read_header(document: Dictionary) -> WorldHeader:
 	header.world_id = str(document[KEY_WORLD_ID])
 	header.world_name = str(document[KEY_NAME])
 	header.world_seed = str(document[KEY_SEED]).to_int()
+	header.world_number = SaveFields.to_int(document.get(KEY_NUMBER), DEFAULT_WORLD_NUMBER)
 	header.ruleset_id = StringName(str(document[KEY_RULESET_ID]))
 	header.saved_at_unix = SaveFields.to_int(document[KEY_SAVED_AT], 0)
 	return header

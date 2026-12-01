@@ -430,3 +430,26 @@ func test_r_016_23_missing_robot_pool_reports_error() -> void:
 	assert_gt(_farm().get_zombies().size(), 0, "the zombies are there")
 	assert_gt(_farm().get_boxes().size(), 0, "and the boxes")
 	assert_eq(_farm().get_hostile_robots().size(), 0, "but no hostile robot")
+
+
+## Spec 020 (R-020-39): every zone has a %Sun the graphics quality acts on.
+func test_r_020_39_every_zone_has_sun() -> void:
+	for zone_id: Vector2i in [_base_id(), GREEN_ZONE_ID]:
+		assert_true(await _travel(zone_id), "travelled to %s" % zone_id)
+		var sun: DirectionalLight3D = _loader.get_current_zone().get_sun()
+		assert_not_null(sun, "zone %s has its sun" % zone_id)
+
+
+## Spec 020 (R-020-42): progress of the threaded load, up to 1.0 before the zone is placed.
+func test_r_020_42_emits_progress_up_to_one() -> void:
+	watch_signals(_loader)
+	var progress: Array[float] = []
+	_loader.load_progressed.connect(func(ratio: float) -> void: progress.append(ratio))
+	var placed_at: Array[int] = []
+	_loader.zone_loaded.connect(func(_zone: Zone) -> void: placed_at.append(progress.size()))
+	assert_true(await _travel(GREEN_ZONE_ID), "travelled")
+	assert_gt(progress.size(), 0, "progress was reported")
+	assert_eq(progress[progress.size() - 1], 1.0, "1.0 at the end")
+	assert_eq(placed_at, [progress.size()], "1.0 arrives before the zone is placed")
+	for ratio: float in progress:
+		assert_between(ratio, 0.0, 1.0, "in [0, 1]")

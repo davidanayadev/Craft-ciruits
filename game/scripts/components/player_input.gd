@@ -116,9 +116,11 @@ func poll_attack() -> bool:
 	return pressed or _attack_action_down or _attack_button_held
 
 
-## The HUD attack button went down or up.
+## The HUD attack button went down or up. A press while blocked is not kept,
+## like the sonar and consumables presses: a tap on the paused game must not
+## swing on resume (spec 020, R-020-23, plan D9).
 func set_attack_button_held(held: bool) -> void:
-	if held and not _attack_button_held:
+	if held and not _attack_button_held and not is_input_blocked():
 		_attack_press_pending = true
 	_attack_button_held = held
 

@@ -1,7 +1,8 @@
 extends GutTest
 ## NoticeCatalogData and notices.tres (spec 019): the severity of every notice
 ## the game raises comes from data, keyed by its translation key.
-## Covers R-019-01 and R-019-02.
+## Covers R-019-01 and R-019-02; spec 020 adds MSG_WORLD_SET_ASIDE (plan D25)
+## and MSG_WORLD_LIMIT (D23), both FEEDBACK.
 
 const NOTICES_PATH := "res://resources/ui/notices.tres"
 const Severity := NoticeCatalogData.Severity
@@ -16,6 +17,8 @@ var _spec_table: Dictionary[StringName, NoticeCatalogData.Severity] = {
 	SaveManager.ERR_SAVE_FAILED: Severity.FEEDBACK,
 	SaveManager.MSG_WORLD_DAMAGED: Severity.FEEDBACK,
 	SaveManager.MSG_PROFILE_DAMAGED: Severity.FEEDBACK,
+	SaveManager.MSG_WORLD_SET_ASIDE: Severity.FEEDBACK,
+	SaveManager.MSG_WORLD_LIMIT: Severity.FEEDBACK,
 	Hud.NOTICE_ENGRAM_LEARNED: Severity.INFO,
 	Hud.NOTICE_CORE_SLOT_OPENED: Severity.INFO,
 	Hud.NOTICE_LEVEL_UP: Severity.SUCCESS,
