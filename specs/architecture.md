@@ -81,7 +81,7 @@ Base: PMV.md §4.2 + ADR 0004. Se concreta así:
 | `scripts/components/` | Componentes reutilizables |
 | `scripts/systems/` | Lógica pura |
 | `scripts/data/` | Clases `Resource` (`item_data.gd`, `stat_modifier.gd`…) |
-| `scripts/services/` | Contratos (`i_save_store.gd`) e implementaciones locales (`local_save_store.gd`). **Carpeta nueva** respecto a PMV §4.2 |
+| `scripts/services/` | Contratos (`i_save_store.gd`) e implementaciones locales (`local_save_store.gd`). **Carpeta nueva** respecto a PMV §4.2. También un servicio local sin contrato que lee y escribe un archivo: `device_settings.gd` (spec 020; nunca irá a un servidor) |
 | `scripts/util/` | Utilidades sin estado (`seeded_rng.gd`, `uid.gd`) |
 | `resources/<tipo>/` | Instancias `.tres` (`resources/items/scrap.tres`) y el catálogo (§8) |
 | `tests/unit/`, `tests/integration/` | GUT (ADR 0002) |
@@ -94,7 +94,7 @@ Lista cerrada. Añadir uno requiere cambiar este documento.
 |---|---|---|
 | `EventBus` | Señales de hechos globales (§7) | Guardar estado |
 | `DataRegistry` | Catálogo de datos por id (§8) | Cargar partidas |
-| `GameManager` | Estado global de la partida: mundo (id, nombre, semilla), ruleset, zona actual, contadores de visitas por zona; acceso a `ITimeService` y a `IStore` (spec 010) | Guardar estado de un jugador (PMV §4.5 gancho 7) |
+| `GameManager` | Estado global de la partida: mundo (id, nombre, semilla), ruleset, zona actual, contadores de visitas por zona; acceso a `ITimeService` y a `IStore` (spec 010) y a `DeviceSettings`, los ajustes del dispositivo (spec 020) | Guardar estado de un jugador (PMV §4.5 gancho 7) |
 | `SaveManager` | Orquestar guardado y carga (§6); guarda en memoria el Perfil cargado (uuid, derechos), que es estado de la cuenta y no de un robot ni de un mundo (spec 010) | Saber cómo se serializa cada componente; guardar estado de un jugador entre guardados |
 | `AudioManager` | SFX y música con pool de reproductores | Decidir cuándo suena algo (escucha eventos) |
 | `TutorialManager` | Guía básica (ACTION_PLAN 5.4) | Bloquear el juego fuera de sus pasos |
@@ -104,6 +104,16 @@ Más adelante: `OnlineManager` (v1.5, único que habla con un backend) y `Multip
 ## 6. Flujo de escenas
 
 **Decisión**: escena raíz persistente con un hueco para la zona.
+
+**Menú y partida** (spec 020): la escena principal es `MainMenu` (`scenes/menu/main_menu.tscn`), que solo lee el Perfil
+y las cabeceras de los mundos; no carga zona ni aplica mundo. "Continuar", "Jugar" o "Jugar" en la lista instancian
+`Main` (export `game_scene`), le ponen `start_world_id` o `start_new_world` antes de que entre en el árbol y cambian de
+escena con `change_scene`, un `Callable` que por defecto es `SceneTree.change_scene_to_node` y que quien instancia la
+escena siguiente le pasa (los tests dan un doble). `Main` carga Perfil y Mundo en su `_ready` (por `SaveFlow`) detrás
+de su pantalla de carga. "Salir al menú" guarda, hace que `SaveManager` olvide el mundo (`close_world`) y cambia a un
+`MainMenu` nuevo, que `Main` carga por ruta: el árbol libera `Main` entero (zona, robot, pools, objetos caídos, HUD).
+`MainMenu` y `Main` tienen un `SettingsApplier` que aplica `DeviceSettings` al momento (buses, viewport, atlas de
+sombras, `%Sun` de la zona cargada, joystick).
 
 ```
 Main (Node)                          main.gd: arranque y cableado
@@ -406,7 +416,13 @@ signal back_requested        # toque fuera del panel (spec 012)
 - **Menú de juego** (spec 018): el botón "•••" del HUD abre `GameMenuScreen` (`game_menu`) por `UIManager` a través de
   `GameMenuFlow`, en todas las builds; enseña la lista de avisos de la sesión (`NoticeLog` del HUD, no se guarda) y,
   solo en builds de depuración, la lista de `DebugHud` junto a él. Mientras la lista está en pantalla
-  (`NoticeLog.is_reading()`), los hechos no salen como toast (spec 019). La Tarea 4.2 le añade pausa y opciones.
+  (`NoticeLog.is_reading()`), los hechos no salen como toast (spec 019).
+- **Pausa** (spec 020): el menú de juego es la pausa. Tiene "Continuar", "Guardar", "Opciones" y "Salir al menú" sobre
+  un fondo oscuro; mientras está abierto, `Main` congela `World` con su propio motivo (`_set_world_frozen`, como el
+  viaje y la muerte). Las demás pantallas no congelan. Opciones se abre encima y se cierra antes que el menú.
+- **"Atrás" tiene un dueño** (spec 020): `UIManager` emite `unhandled_back` cuando Escape o atrás de Android llegan
+  sin pantalla abierta. `Main` abre entonces el menú de juego si puede abrirse algo (robot vivo, sin viaje, juego no
+  bloqueado); `MainMenu` lo ignora. Pasar a segundo plano abre el menú también sobre otra pantalla.
 - **Sonar en el HUD** (spec 018): la espera y el pulso son del robot (`SonarComponent`); el HUD solo dibuja
   (`SonarView`) lo que le llega en `pulsed` y `cooldown_changed`, y su toque va a `PlayerInput.press_sonar_pulse`,
   el mismo camino que la acción `sonar_pulse`. El botón de consumibles va a `press_use_consumable`, como Q.
@@ -465,7 +481,12 @@ sobrescriben (ONLINE.md). `SaveManager` recibe la implementación al arrancar; n
 - **Nunca** se guardan ni cargan `Resource` de Godot en `user://`: un recurso cargado desde un archivo editable
   puede ejecutar código **(verificar en la documentación de seguridad de Godot)**.
 - Ajustes del jugador (sensibilidad, volumen, calidad) van aparte, en `user://settings.cfg` con `ConfigFile`; no
-  son parte del Perfil ni del Mundo.
+  son parte del Perfil ni del Mundo. Los lee y escribe `DeviceSettings` (spec 020): antes de `ConfigFile.parse`, el
+  texto pasa una lista blanca (líneas vacías, comentarios `;`, las secciones conocidas y `clave=entero` o
+  `clave="minúsculas"`), porque `ConfigFile` sí construye objetos (`Resource("…")`, verificado en 4.7.2); un archivo que
+  no la pasa vuelve entero a los valores por defecto. Después, cada clave se valida (tipo, rango, paso).
+- La cabecera del Mundo tiene un campo opcional `number` (el N de "Mundo N", spec 020); sin él es el mundo 1. No sube
+  `schema_version`.
 
 ### 10.3 Identidad
 

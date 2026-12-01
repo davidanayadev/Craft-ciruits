@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Aprobado (2026-11-29) |
+| **Estado** | Hecho (2026-12-01; pruebas manuales M1 y M2 del plan §6 correctas, 60 FPS en Alta en Android; R-020-48 añadido el 2026-11-30 tras la prueba M1: los FPS fuera del menú, que pausa) |
 | **Tarea(s) ACTION_PLAN** | 4.2 |
 | **Fuentes** | ACTION_PLAN.md Tarea 4.2 (y 0.3 para la sensibilidad, 4.3 para el audio) · PMV.md §2.1 ("Movimiento": umbral ajustable en opciones), §2.3, §3.2, §4.5 gancho 8, §10 ("Menú de juego", "Dónde se equipa", "Menús") · BALANCE.md §5.2, §7.2, §11 ("Controles y sensación") · SPECS.md §21.1 (lore), §23.1 (demo: un mundo; desbloqueo: todos los mundos; los mundos de la demo se conservan), §26 (partida = mundo) · architecture.md §5, §6, §9.5, §10.1, §10.2 · Spec 009 (R-009-07, pantalla de carga) · Spec 010 (R-010-15, R-010-17, R-010-18, R-010-19, R-010-34, R-010-45, R-010-49, R-010-51, R-010-55, R-010-65, preguntas 7 y 8) · Spec 018 (R-018-23, R-018-32, R-018-33) · Spec 019 (toast `FEEDBACK`) · Constitución P2, P4, P8, P10, P11, P12, P14 |
 | **Depende de** | 009 (`LoadingScreen`, `ZoneLoader`), 010 (`SaveManager`, `SaveFlow`, `ISaveStore`, `IStore`), 018 (`GameMenuScreen`, `GameMenuFlow`), 019 (toasts) |
@@ -113,6 +113,7 @@ borra el mundo en curso y crea otro.
 |---|---|---|
 | R-020-46 | THE text of every new button, label, confirmation, notice and tip SHALL be a translation key with ES and EN texts. | Constitución P11 |
 | R-020-47 | THE menus SHALL work the same by touch and by mouse, and every screen opened from a menu (world list, options, confirmation) SHALL return to the menu that opened it when closed. | ACTION_PLAN 4.2 ("navegación entre menús funciona"), Constitución P8 |
+| R-020-48 | WHERE the build is a debug build, THE frame rate SHALL show at all times in a small label at the top of the screen, outside the game menu, also while the game is paused or a screen is open; the other debug tools of R-018-33 SHALL stay inside the game menu. WHERE it is a release build, the label SHALL be hidden and inert. This revises R-018-33 for the FPS only. | R-018-33, R-007-22, Constitución P12. Prueba manual M1 (2026-11-30): el menú pausa y no deja medir jugando |
 
 ## 4. Fuera de alcance
 
@@ -136,7 +137,7 @@ borra el mundo en curso y crea otro.
 - Guía básica: ACTION_PLAN 5.4.
 - La pantalla de "Transferencia de Consciencia" no cambia: sin consejos ni barra (BALANCE §11, "Muerte").
 - Las herramientas de depuración del menú de juego (R-018-33), "Mundo nuevo" incluido, siguen igual y solo en builds
-  de depuración.
+  de depuración, salvo los FPS (R-020-48).
 
 ## 5. Criterio de hecho
 
