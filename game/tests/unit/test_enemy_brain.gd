@@ -1,12 +1,20 @@
 extends GutTest
-## EnemyBrain (spec 006): the pure Idle/Patrol/Chase/Attack state machine.
+## EnemyBrain (specs 006 and 021): the pure Idle/Patrol/Chase/Attack state machine.
 ## Covers R-006-11 (transition table), R-006-12 (idle/patrol cycle), the logic
-## part of R-006-13 (chase on vision), R-006-14 (give up), R-006-15 (one hit per
-## attack interval) and the logic part of R-006-18 (no living player, INF).
-## AI values come from zombie_ai.tres and the interval from zombie_slow.tres.
+## part of R-006-13 (chase on vision), R-006-14 (give up), R-006-15 (no hit on
+## every tick, rate independent of the step), the logic part of R-006-18 (no
+## living player, INF) and spec 021: R-021-01 (hit on the step that reaches
+## range), R-021-02 (never closer than the interval), R-021-03 (one hit per
+## interval in range), R-021-04 (leaving range keeps counting, never hits),
+## R-021-05 (counts in every state, only with delta), R-021-06 (reset and new
+## brain have no previous hit), R-021-07 (interval from the data of the enemy)
+## and R-021-08 (no target, no first hit).
+## AI values come from zombie_ai.tres and the interval from zombie_slow.tres;
+## the hostile robot case reads hostile_robot_basic.tres and its AI.
 
 const AI_PATH: String = "res://resources/ai/zombie_ai.tres"
 const ENEMY_PATH: String = "res://resources/enemies/zombie_slow.tres"
+const HOSTILE_PATH: String = "res://resources/enemies/hostile_robot_basic.tres"
 const DT: float = 1.0 / 60.0
 const EPS: float = 0.0001
 const HOME: Vector3 = Vector3(3.0, 2.0, -4.0)
@@ -39,6 +47,8 @@ func _to_chase(brain: EnemyBrain) -> void:
 	brain.tick(DT, _ai().vision_radius, false)
 
 
+## Reaches ATTACK. The hit of the arrival (spec 021) lands on the second tick
+## and is not returned, so the counting helpers only see the hits after it.
 func _to_attack(brain: EnemyBrain) -> void:
 	_to_chase(brain)
 	brain.tick(DT, _ai().attack_range, false)
@@ -88,17 +98,6 @@ func test_r_006_11_reset_goes_idle_from_any_state() -> void:
 	_to_attack(brain)
 	brain.reset(HOME)
 	assert_eq(brain.get_state(), EnemyBrain.State.IDLE, "from ATTACK")
-
-
-func test_r_006_11_reset_clears_attack_timer() -> void:
-	var brain: EnemyBrain = _make()
-	_to_attack(brain)
-	var interval: float = _interval()
-	brain.tick(interval * 0.8, _ai().attack_range, false)
-	brain.reset(HOME)
-	_to_attack(brain)
-	var hit: bool = brain.tick(interval * 0.5, _ai().attack_range, false)
-	assert_false(hit, "the wait restarts after reset")
 
 
 func test_r_006_11_idle_stays_idle_when_far_and_pause_left() -> void:
@@ -192,16 +191,6 @@ func test_r_006_11_one_transition_per_tick() -> void:
 	assert_eq(brain.get_state(), EnemyBrain.State.ATTACK, "the next tick reaches ATTACK")
 	brain.tick(DT, _ai().give_up_distance + 1.0, false)
 	assert_eq(brain.get_state(), EnemyBrain.State.PATROL, "ATTACK gives up in one step")
-
-
-func test_r_006_11_transition_tick_never_hits() -> void:
-	var brain: EnemyBrain = _make()
-	var huge: float = _interval() * 5.0
-	_to_chase(brain)
-	assert_false(brain.tick(huge, _ai().attack_range, false), "CHASE -> ATTACK tick")
-	assert_false(brain.tick(huge, _ai().attack_range + 0.5, false), "ATTACK -> CHASE tick")
-	_to_attack(brain)
-	assert_false(brain.tick(huge, _ai().give_up_distance + 1.0, false), "ATTACK -> PATROL tick")
 
 
 # --- R-006-12: idle / patrol cycle ----------------------------------------
@@ -366,64 +355,13 @@ func test_r_006_14_does_not_give_up_within_distance() -> void:
 	assert_eq(brain.get_state(), EnemyBrain.State.CHASE, "keeps chasing inside give_up_distance")
 
 
-# --- R-006-15: one hit per attack interval ---------------------------------
-
-func test_r_006_15_first_hit_after_full_interval() -> void:
-	var interval: float = _interval()
-	var brain: EnemyBrain = _make()
-	_to_attack(brain)
-	var ticks: int = _ticks_to_hit(brain, DT, 1000)
-	assert_gt(ticks, 0, "a hit lands")
-	var elapsed: float = float(ticks) * DT
-	assert_true(elapsed >= interval - EPS, "not before a full interval (%f)" % elapsed)
-	assert_true(elapsed <= interval + DT + EPS, "and right when it is over (%f)" % elapsed)
-
-
-func test_r_006_15_hits_once_per_interval() -> void:
-	var interval: float = _interval()
-	var brain: EnemyBrain = _make()
-	_to_attack(brain)
-	var first: int = _ticks_to_hit(brain, DT, 1000)
-	var second: int = _ticks_to_hit(brain, DT, 1000)
-	assert_gt(first, 0, "first hit")
-	assert_gt(second, 0, "second hit")
-	var gap: float = float(second) * DT
-	assert_true(absf(gap - interval) <= DT + EPS, "hits are one interval apart (%f)" % gap)
-
+# --- R-006-15: no hit on every tick, rate independent of the step -----------
 
 func test_r_006_15_no_hit_every_tick() -> void:
 	var brain: EnemyBrain = _make()
 	_to_attack(brain)
 	var hits: int = _count_hits(brain, DT, _interval() * 3.0 + 0.25)
 	assert_eq(hits, 3, "three full intervals, three hits")
-
-
-func test_r_006_15_leaving_range_restarts_wait() -> void:
-	var interval: float = _interval()
-	var ai: EnemyAiData = _ai()
-	var brain: EnemyBrain = _make()
-	_to_attack(brain)
-	brain.tick(interval * 0.8, ai.attack_range, false)
-	brain.tick(DT, ai.attack_range + 0.5, false)
-	assert_eq(brain.get_state(), EnemyBrain.State.CHASE, "stepped out of range")
-	brain.tick(DT, ai.attack_range, false)
-	assert_eq(brain.get_state(), EnemyBrain.State.ATTACK, "back in range")
-	var early: bool = brain.tick(interval * 0.5, ai.attack_range, false)
-	assert_false(early, "0.8 + 0.5 intervals would hit without the restart")
-	var ticks: int = _ticks_to_hit(brain, DT, 1000)
-	assert_gt(ticks, 0, "the hit still lands")
-	var elapsed: float = interval * 0.5 + float(ticks) * DT
-	assert_true(elapsed >= interval - EPS, "a full interval from the return (%f)" % elapsed)
-
-
-func test_r_006_15_no_hit_on_tick_that_leaves_range() -> void:
-	var interval: float = _interval()
-	var ai: EnemyAiData = _ai()
-	var brain: EnemyBrain = _make()
-	_to_attack(brain)
-	brain.tick(interval * 0.9, ai.attack_range, false)
-	var hit: bool = brain.tick(interval, ai.attack_range + 0.5, false)
-	assert_false(hit, "a tick that transitions never hits")
 
 
 func test_r_006_15_rate_independent_of_step() -> void:
@@ -436,6 +374,221 @@ func test_r_006_15_rate_independent_of_step() -> void:
 	var hits_30: int = _count_hits(slow, 1.0 / 30.0, total)
 	assert_eq(hits_60, 10, "10.5 intervals at 1/60 s")
 	assert_eq(hits_30, 10, "10.5 intervals at 1/30 s")
+
+
+# --- R-021-01: hit on the step that reaches range ---------------------------
+
+func test_r_021_01_hits_on_the_step_that_reaches_range() -> void:
+	var brain: EnemyBrain = _make()
+	_to_chase(brain)
+	var hit: bool = brain.tick(DT, _ai().attack_range, false)
+	assert_true(hit, "the CHASE -> ATTACK step hits, with no earlier hit")
+	assert_eq(brain.get_state(), EnemyBrain.State.ATTACK, "and the state is ATTACK")
+	var ticks: int = _ticks_to_hit(brain, DT, 1000)
+	assert_gt(ticks, 0, "the next hit lands")
+	var elapsed: float = float(ticks) * DT
+	assert_true(elapsed >= _interval() - EPS, "not before a full interval (%f)" % elapsed)
+	assert_true(elapsed <= _interval() + DT + EPS, "and right when it is over (%f)" % elapsed)
+
+
+func test_r_021_01_first_hit_with_fast_arrival() -> void:
+	var brain: EnemyBrain = _make()
+	var first: bool = brain.tick(DT, 0.0, false)
+	assert_false(first, "IDLE -> CHASE does not reach range yet")
+	assert_eq(brain.get_state(), EnemyBrain.State.CHASE, "next to the target: CHASE")
+	var second: bool = brain.tick(DT, 0.0, false)
+	assert_true(second, "arriving in one minimal step hits all the same")
+	assert_eq(brain.get_state(), EnemyBrain.State.ATTACK, "in ATTACK")
+
+
+# --- R-021-02: never two hits closer than the interval ----------------------
+
+func test_r_021_02_returning_early_waits_for_the_rest_of_the_interval() -> void:
+	var interval: float = _interval()
+	var range_in: float = _ai().attack_range
+	var brain: EnemyBrain = _make()
+	_to_attack(brain)
+	brain.tick(interval * 0.5, range_in + 0.5, false)
+	assert_eq(brain.get_state(), EnemyBrain.State.CHASE, "left the range")
+	var back: bool = brain.tick(interval * 0.25, range_in, false)
+	assert_eq(brain.get_state(), EnemyBrain.State.ATTACK, "back in range")
+	assert_false(back, "0.75 intervals since the hit: no hit on return")
+	assert_false(brain.tick(interval * 0.125, range_in, false), "0.875 intervals since the hit: still short")
+	assert_true(brain.tick(interval * 0.125, range_in, false), "the step that completes the interval hits")
+
+
+func test_r_021_02_never_two_hits_closer_than_interval() -> void:
+	var interval: float = _interval()
+	var range_in: float = _ai().attack_range
+	var brain: EnemyBrain = _make()
+	_to_attack(brain)
+	var steps: int = int(interval * 10.0 / DT)
+	var last_hit_step: int = 0
+	var hits: int = 0
+	var too_close: int = 0
+	for i: int in range(1, steps + 1):
+		var distance: float = range_in if i % 10 < 7 else range_in + 0.5
+		if brain.tick(DT, distance, false):
+			hits += 1
+			if float(i - last_hit_step) * DT < interval - EPS:
+				too_close += 1
+			last_hit_step = i
+	assert_gt(hits, 5, "it keeps hitting while the target is mostly in range")
+	assert_eq(too_close, 0, "no two hits closer than the interval")
+
+
+# --- R-021-03: one hit per interval in range --------------------------------
+
+func test_r_021_03_hits_once_per_interval_in_range() -> void:
+	var interval: float = _interval()
+	var brain: EnemyBrain = _make()
+	_to_attack(brain)
+	var first: int = _ticks_to_hit(brain, DT, 1000)
+	var second: int = _ticks_to_hit(brain, DT, 1000)
+	assert_gt(first, 0, "first hit after the arrival one")
+	assert_gt(second, 0, "second hit")
+	var gap_first: float = float(first) * DT
+	var gap_second: float = float(second) * DT
+	assert_true(absf(gap_first - interval) <= DT + EPS, "arrival to first: one interval (%f)" % gap_first)
+	assert_true(absf(gap_second - interval) <= DT + EPS, "and one interval again (%f)" % gap_second)
+
+
+# --- R-021-04: leaving range keeps counting, never hits ---------------------
+
+func test_r_021_04_leaving_range_keeps_counting() -> void:
+	var interval: float = _interval()
+	var ai: EnemyAiData = _ai()
+	var brain: EnemyBrain = _make()
+	_to_attack(brain)
+	brain.tick(interval * 0.8, ai.attack_range + 0.5, false)
+	assert_eq(brain.get_state(), EnemyBrain.State.CHASE, "stepped out of range")
+	var back: bool = brain.tick(DT, ai.attack_range, false)
+	assert_eq(brain.get_state(), EnemyBrain.State.ATTACK, "back in range")
+	assert_false(back, "0.8 intervals since the last hit: not yet")
+	var ticks: int = _ticks_to_hit(brain, DT, 1000)
+	assert_gt(ticks, 0, "the hit lands")
+	var since_hit: float = interval * 0.8 + float(ticks + 1) * DT
+	assert_true(since_hit >= interval - EPS, "a full interval from the last hit (%f)" % since_hit)
+	assert_true(since_hit <= interval + DT + EPS, "and not a whole new one from the return (%f)" % since_hit)
+
+
+func test_r_021_04_no_hit_on_tick_that_leaves_range() -> void:
+	var interval: float = _interval()
+	var ai: EnemyAiData = _ai()
+	var brain: EnemyBrain = _make()
+	_to_attack(brain)
+	brain.tick(interval * 0.9, ai.attack_range, false)
+	var hit: bool = brain.tick(interval, ai.attack_range + 0.5, false)
+	assert_false(hit, "a tick that leaves the range never hits")
+	var huge: float = interval * 5.0
+	assert_false(brain.tick(huge, ai.attack_range + 0.5, false), "still CHASE with a huge delta: no hit")
+	assert_eq(brain.get_state(), EnemyBrain.State.CHASE, "still CHASE")
+	brain.tick(DT, ai.attack_range, false)
+	assert_eq(brain.get_state(), EnemyBrain.State.ATTACK, "back in ATTACK")
+	assert_false(brain.tick(huge, ai.give_up_distance + 1.0, false), "ATTACK -> PATROL tick with a huge delta")
+	assert_eq(brain.get_state(), EnemyBrain.State.PATROL, "gave up")
+
+
+# --- R-021-05: counts in every state, only with delta -----------------------
+
+func test_r_021_05_counts_in_idle_and_patrol() -> void:
+	var interval: float = _interval()
+	var ai: EnemyAiData = _ai()
+	var brain: EnemyBrain = _make()
+	_to_attack(brain)
+	brain.tick(DT, ai.give_up_distance + 1.0, false)
+	assert_eq(brain.get_state(), EnemyBrain.State.PATROL, "gave up")
+	brain.tick(interval * 0.5, INF, false)
+	assert_eq(brain.get_state(), EnemyBrain.State.PATROL, "half an interval walking")
+	brain.tick(DT, INF, true)
+	assert_eq(brain.get_state(), EnemyBrain.State.IDLE, "arrived and idle")
+	brain.tick(interval * 0.5, INF, false)
+	assert_eq(brain.get_state(), EnemyBrain.State.IDLE, "half an interval idle, inside the pause")
+	assert_false(brain.tick(DT, ai.attack_range, false), "IDLE -> CHASE does not hit")
+	assert_true(brain.tick(DT, ai.attack_range, false), "the step that reaches range hits")
+	assert_eq(brain.get_state(), EnemyBrain.State.ATTACK, "in ATTACK")
+
+
+func test_r_021_05_counts_while_chasing() -> void:
+	var interval: float = _interval()
+	var ai: EnemyAiData = _ai()
+	var brain: EnemyBrain = _make()
+	_to_attack(brain)
+	brain.tick(DT, ai.attack_range + 0.5, false)
+	assert_eq(brain.get_state(), EnemyBrain.State.CHASE, "left the range")
+	assert_false(brain.tick(interval, ai.attack_range + 0.5, false), "a whole interval chasing, no hit")
+	assert_true(brain.tick(DT, ai.attack_range, false), "back in range: hit on arrival")
+
+
+func test_r_021_05_zero_delta_never_completes_the_interval() -> void:
+	var brain: EnemyBrain = _make()
+	_to_attack(brain)
+	var hits: int = 0
+	for i: int in 3000:
+		if brain.tick(0.0, _ai().attack_range, false):
+			hits += 1
+	assert_eq(hits, 0, "only delta counts, not the number of steps")
+
+
+# --- R-021-06: reset and new brain have no previous hit ---------------------
+
+func test_r_021_06_reset_forgets_the_last_hit() -> void:
+	var brain: EnemyBrain = _make()
+	_to_attack(brain)
+	brain.tick(_interval() * 0.8, _ai().attack_range, false)
+	brain.reset(HOME)
+	_to_chase(brain)
+	var hit: bool = brain.tick(DT, _ai().attack_range, false)
+	assert_true(hit, "after reset the arrival hits at once")
+
+
+func test_r_021_06_new_brain_has_no_previous_hit() -> void:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 1
+	var brain: EnemyBrain = EnemyBrain.new(_ai(), _interval(), rng)
+	assert_false(brain.tick(DT, 0.0, false), "IDLE -> CHASE")
+	assert_true(brain.tick(DT, 0.0, false), "a brain that was never reset hits on arrival")
+
+
+# --- R-021-07: the interval comes from the data of the enemy ----------------
+
+func test_r_021_07_hostile_interval_from_its_data() -> void:
+	var data: EnemyData = load(HOSTILE_PATH) as EnemyData
+	var ai: EnemyAiData = data.ai
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 1
+	var brain: EnemyBrain = EnemyBrain.new(ai, data.attack_interval, rng)
+	brain.reset(HOME)
+	assert_gt(data.attack_interval, _interval(), "the hostile robot is slower than the zombie")
+	assert_false(brain.tick(DT, ai.attack_range, false), "IDLE -> CHASE")
+	assert_true(brain.tick(DT, ai.attack_range, false), "hit on arrival")
+	var step: float = 0.25
+	var steps: int = int(data.attack_interval / step)
+	var early_hits: int = 0
+	for i: int in steps - 1:
+		if brain.tick(step, ai.attack_range, false):
+			early_hits += 1
+	assert_eq(early_hits, 0, "no hit before its own interval, the zombie one included")
+	assert_true(brain.tick(step, ai.attack_range, false), "next hit at its own interval")
+
+
+# --- R-021-08: no target, no first hit --------------------------------------
+
+func test_r_021_08_no_target_never_gets_a_first_hit() -> void:
+	var interval: float = _interval()
+	var brain: EnemyBrain = _make()
+	var hits: int = 0
+	var attacks: int = 0
+	for i: int in 1000:
+		if brain.tick(interval * 2.0, INF, i % 5 == 0):
+			hits += 1
+		if brain.get_state() == EnemyBrain.State.ATTACK:
+			attacks += 1
+	assert_eq(hits, 0, "never hits without a target from the start")
+	assert_eq(attacks, 0, "and never enters ATTACK")
+	_to_chase(brain)
+	assert_false(brain.tick(interval * 2.0, INF, false), "a chase that loses the target does not hit")
+	assert_eq(brain.get_state(), EnemyBrain.State.PATROL, "it gives up")
 
 
 # --- R-006-18 (logic): no living player ------------------------------------
