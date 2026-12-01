@@ -563,3 +563,34 @@ func test_r_017_20_engram_slot_set_saves() -> void:
 	assert_true(base.get_bench().uninstall_engram(_robot, 0).ok, "uninstalled")
 	await _settle()
 	_assert_one_save(SaveManager.REASON_ENGRAM_SLOT_SET)
+
+
+# --- R-020-28 -----------------------------------------------------------------
+
+
+func test_r_020_28_save_button_saves_once() -> void:
+	(_main.get_node("%Hud") as Hud).menu_pressed.emit()
+	(_main.get_node("%GameMenuFlow") as GameMenuFlow).save_requested.emit()
+	assert_eq(_saved, [SaveManager.REASON_MANUAL] as Array[StringName], "one save, at once, for \"Save\"")
+
+
+func test_r_010_65_new_world_restarts_in_a_new_world() -> void:
+	var old_id: String = GameManager.get_world_id()
+	var double: SceneSwitchDouble = SceneSwitchDouble.new(self, _main)
+	(_main as Main).change_scene = double.as_callable()
+	(_main.get_node("%DebugHud") as DebugHud).new_world_requested.emit()
+	assert_false(_store.list_world_ids().has(old_id), "the World and its backup are gone")
+	assert_eq(double.switched.size(), 1, "the game starts again")
+	var next: Main = double.switched[0] as Main if double.switched.size() == 1 else null
+	assert_not_null(next, "in a new Main, not the menu (plan D18)")
+	if next == null:
+		return
+	assert_true(next.start_new_world, "that creates the World")
+	await wait_process_frames(2)
+	var loader: ZoneLoader = next.get_node("%ZoneLoader") as ZoneLoader
+	if loader.is_travelling():
+		await wait_for_signal(loader.travel_finished, TRAVEL_TIMEOUT_S)
+	assert_eq(_store.list_world_ids().size(), 1, "one new World is written")
+	assert_ne(GameManager.get_world_id(), old_id, "another World")
+	double.free_current()
+	await wait_process_frames(2)

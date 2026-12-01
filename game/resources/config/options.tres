@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="OptionsConfigData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/options_config_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/graphics_preset_data.gd" id="2"]
+
+[sub_resource type="Resource" id="preset_low"]
+script = ExtResource("2")
+shadows_enabled = false
+shadow_atlas_size = 0
+msaa_3d = 0
+scaling_3d_scale = 0.75
+
+[sub_resource type="Resource" id="preset_medium"]
+script = ExtResource("2")
+shadows_enabled = true
+shadow_atlas_size = 2048
+msaa_3d = 0
+scaling_3d_scale = 1.0
+
+[sub_resource type="Resource" id="preset_high"]
+script = ExtResource("2")
+shadows_enabled = true
+shadow_atlas_size = 4096
+msaa_3d = 1
+scaling_3d_scale = 1.0
+
+[resource]
+script = ExtResource("1")
+volume_min = 0
+volume_max = 100
+volume_step = 10
+volume_default = 100
+run_percent_min = 50
+run_percent_max = 95
+run_percent_step = 5
+default_quality = 1
+presets = Dictionary[int, Resource]({
+0: SubResource("preset_low"),
+1: SubResource("preset_medium"),
+2: SubResource("preset_high")
+})

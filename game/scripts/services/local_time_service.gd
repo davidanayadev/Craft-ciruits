@@ -6,3 +6,9 @@ extends ITimeService
 
 func now_unix() -> int:
 	return int(Time.get_unix_time_from_system())
+
+
+func utc_offset_minutes() -> int:
+	var zone: Dictionary = Time.get_time_zone_from_system()
+	var bias: int = zone.get("bias", 0)
+	return bias

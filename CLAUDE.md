@@ -16,7 +16,8 @@ revision of ACTION_PLAN Tareas 1.1 and 2.6) is done. Spec 014 (chassis level, AC
 (pieces, slots and degradation, ACTION_PLAN Tareas 3.1, 3.2) is done. Spec 016 (hostile robot and its drops, ACTION_PLAN
 Tarea 3.3) is done. Spec 017 (memories, Core slots and new XP sources, ACTION_PLAN Tarea 3.4) is done. Spec 018 (full
 HUD: sonar, piece status, consumables and notices, ACTION_PLAN Tarea 4.1) is done. Spec 019 (notices with priority and
-toasts, a revision of ACTION_PLAN Tarea 4.1) is done.
+toasts, a revision of ACTION_PLAN Tarea 4.1) is done. Spec 020 (menus: main menu, worlds, pause, options and loading
+screen, ACTION_PLAN Tarea 4.2) is done.
 `game/` has its
 settings, i18n, InputMap, GUT 9.7.1 (ADR
 `specs/decisions/0002-test-framework-gut.md`), export presets, CI, and a playable prototype
@@ -123,8 +124,22 @@ bar in `alert_fill.tres`). No fact toast while the menu list is on screen (`Noti
 the toasts on death and on a travel from a loaded zone. `GameMenuFlow` opens the `GameMenuScreen` with the list
 through `UIManager`, and `DebugHud` shows its list beside it only in debug builds (`apply_build`, `set_menu_open`).
 A dropped item shows its
-time left in a `Label3D`, fed by the spawner on each expiry check. The next spec is not chosen yet: ACTION_PLAN Tarea 4.2
-or the inventory screen with the fixed action card (spec 018, question 10).
+time left in a `Label3D`, fed by the spawner on each expiry check. Menus (spec 020): `run/main_scene` is `MainMenu`
+(`scenes/menu/`), which reads only the Profile and the World headers and starts a game by giving a `Main` its
+`start_world_id` / `start_new_world` and switching scenes through a `change_scene` `Callable` (tests pass a
+`SceneSwitchDouble`); "Exit to menu" saves, `SaveManager.close_world()` and switches back, freeing `Main` whole.
+`SaveManager` lists Worlds (`list_worlds`, `WorldSummary`, pure `WorldListRules`), with a maximum from
+`world_limits.tres` and the `full_game` entitlement of `IStore` (demo: one), creates with the limit
+(`create_new_world`) and discards (a newer World is set aside); the header has an optional `number` ("World N").
+The game menu "•••" is the pause: `Main` freezes `World` while it is open, and `UIManager.unhandled_back` (Escape or
+back with no screen open) and going to the background open it. `DeviceSettings` (reached through
+`GameManager.get_settings()`, never an autoload) keeps volumes, quality and joystick sensitivity in
+`user://settings.cfg`, whitelisted before `ConfigFile.parse` (pure `SettingsRules`, limits in `options.tres`), and a
+`SettingsApplier` applies them (buses of `default_bus_layout.tres`, viewport, shadow atlas, each zone's `%Sun`,
+`FloatingJoystick.set_thresholds`). The `LoadingScreen` shows `ZoneLoader.load_progressed` and a tip of
+`loading_tips.tres` (`TipRules`). Tests get settings on `user://tests/settings.cfg` from the GUT hook
+(`SettingsTestSupport`). The next spec is not chosen yet: the inventory screen with the fixed action card (spec 018,
+question 10) or ACTION_PLAN Tarea 4.3.
 
 ## Commands
 

@@ -204,11 +204,23 @@ func test_r_005_28_pause_closes_top() -> void:
 	assert_eq(_pause_probe.pauses, 0, "the manager consumed the action")
 
 
-func test_r_005_28_nothing_open_does_not_consume_pause() -> void:
+## Replaces test_r_005_28_nothing_open_does_not_consume_pause (spec 020, plan
+## D14): with no screen open the game still gets the pause, now through
+## unhandled_back, the only owner of "back"; nothing is closed.
+func test_r_020_07_unhandled_back_only_without_screen() -> void:
 	_send_action(&"pause", true)
 	await wait_process_frames(INPUT_FRAMES)
-	assert_eq(_pause_probe.pauses, 1, "with no screen open the action reaches the game")
-	assert_signal_not_emitted(_manager, "modal_state_changed")
+	assert_signal_emit_count(_manager, "unhandled_back", 1, "with no screen open the game gets the pause")
+	assert_eq(_pause_probe.pauses, 0, "through the signal: the action is handled")
+	assert_signal_not_emitted(_manager, "modal_state_changed", "nothing opened or closed")
+	_manager.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	assert_signal_emit_count(_manager, "unhandled_back", 2, "Android back too")
+	_manager.open(SCREEN_A)
+	_send_action(&"pause", true)
+	await wait_process_frames(INPUT_FRAMES)
+	_manager.open(SCREEN_A)
+	_manager.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	assert_signal_emit_count(_manager, "unhandled_back", 2, "a screen open: back closes it, no signal")
 
 
 func test_r_005_28_back_request_closes_top() -> void:

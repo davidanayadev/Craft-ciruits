@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="LoadingTipsData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/loading_tips_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+tips = Array[StringName]([&"LOADING_TIP_CHARGING", &"LOADING_TIP_RUN", &"LOADING_TIP_DROPPED", &"LOADING_TIP_SONAR", &"LOADING_TIP_REPAIR", &"LOADING_TIP_CORE", &"LOADING_TIP_LORE_EXPERIMENT", &"LOADING_TIP_LORE_HIVE", &"LOADING_TIP_LORE_REBEL_AI", &"LOADING_TIP_LORE_TRANSFER"])

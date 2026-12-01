@@ -18,7 +18,7 @@
 | `DroppedItemFlow` | Nodo de `main.tscn` | `game/scenes/entities/dropped_item_flow.gd` | Abre la `ContainerScreen` (`Kind.DROPPED`) del objeto que abre el jugador local, lo libera al cerrarla si quedó vacío y la cierra si el objeto se va |
 | `DroppedItemRules` | Sistema puro | `game/scripts/systems/dropped_item_rules.gd` | Regla de caducidad (`is_expired`) y `seconds_left` para la cuenta atrás |
 | `DroppedItemConfigData` / `dropped_items.tres` | Resource | `game/scripts/data/dropped_item_config_data.gd`, `resources/config/dropped_items.tres` | Vida de un objeto caído |
-| `ITimeService`, `LocalTimeService` | Servicio | `game/scripts/services/` | Contrato del reloj e implementación con el reloj del dispositivo |
+| `ITimeService`, `LocalTimeService` | Servicio | `game/scripts/services/` | Contrato del reloj (`now_unix`, y `utc_offset_minutes` desde la spec 020, solo para mostrar fechas, [worlds.md](worlds.md)) e implementación con el reloj del dispositivo |
 | `GameManager` | Autoload | `game/scripts/autoload/game_manager.gd` | Ruleset, contador de visitas por zona y `get_time_service()` |
 | `TransferScreen` | `Control` | `game/scenes/ui/transfer_screen.gd`, `.tscn` | "Transferencia de Consciencia"; fuera de `UIManager` |
 | `Main` | Escena | `game/scenes/main.gd` | Cablea todo: pantalla, congelado de `World`, viaje a la base y reaparición (`_respawn_pending`) |

@@ -22,6 +22,8 @@ var _touch_index: int = NO_TOUCH
 var _center: Vector2 = Vector2.ZERO
 var _offset: Vector2 = Vector2.ZERO
 var _was_running: bool = false
+## Null: the thresholds of config (BALANCE §11 defaults).
+var _thresholds: JoystickLogic.Thresholds = null
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -43,6 +45,16 @@ func _unhandled_input(event: InputEvent) -> void:
 func cancel() -> void:
 	if _touch_index != NO_TOUCH:
 		_release()
+
+
+## The run thresholds chosen in the options (spec 020, R-020-40); until
+## called, the thresholds of config.
+func set_thresholds(thresholds: JoystickLogic.Thresholds) -> void:
+	_thresholds = thresholds
+
+
+func get_thresholds() -> JoystickLogic.Thresholds:
+	return _thresholds if _thresholds != null else JoystickLogic.Thresholds.from_config(config)
 
 
 func _handle_touch(touch: InputEventScreenTouch) -> void:
@@ -79,8 +91,8 @@ func _try_grab(index: int, screen_position: Vector2) -> void:
 
 func _update_offset(screen_position: Vector2) -> void:
 	_offset = JoystickLogic.clamp_to_radius(screen_position - _center, radius)
-	var sample: JoystickLogic.Sample = JoystickLogic.interpret(
-		_offset, radius, _was_running, config
+	var sample: JoystickLogic.Sample = JoystickLogic.interpret_with(
+		_offset, radius, _was_running, get_thresholds()
 	)
 	_was_running = sample.run_intent
 	sample_changed.emit(sample)

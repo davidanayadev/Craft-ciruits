@@ -243,3 +243,20 @@ func test_r_018_13_pending_press_dropped_when_blocked_before_poll() -> void:
 	_input.set_input_blocked(false, PlayerInput.REASON_TRAVEL)
 	assert_false(_input.is_use_consumable_just_pressed(), "the press was consumed")
 	assert_false(_input.is_sonar_pulse_just_pressed(), "the press was consumed")
+
+
+## Spec 020 (R-020-23, plan D9): a press of the HUD attack button while input
+## is blocked is not kept, so a tap on the paused game never swings on resume.
+func test_r_020_23_attack_button_ignored_while_blocked() -> void:
+	_input.set_input_blocked(true, PlayerInput.REASON_SCREEN)
+	_input.set_attack_button_held(true)
+	_input.set_attack_button_held(false)
+	_input.set_input_blocked(false, PlayerInput.REASON_SCREEN)
+	assert_false(_input.poll_attack(), "the tap during the block is gone")
+
+
+func test_r_020_23_held_through_the_block_still_attacks() -> void:
+	_input.set_input_blocked(true, PlayerInput.REASON_SCREEN)
+	_input.set_attack_button_held(true)
+	_input.set_input_blocked(false, PlayerInput.REASON_SCREEN)
+	assert_true(_input.poll_attack(), "a button still held after the block attacks, as R-007-09")

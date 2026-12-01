@@ -624,6 +624,8 @@ func test_r_018_06_icons_credited() -> void:
 		svgs += 1
 		assert_true(credits.contains("textures/icons/hud/%s" % file), "%s has a row in CREDITS.md" % file)
 	assert_gt(svgs, 0, "the HUD icons exist")
+	# Spec 020 (R-020-08): the main menu background is credited too.
+	assert_true(credits.contains("textures/ui/main_menu_background.png"), "the menu background has a row")
 
 
 func test_r_018_08_three_indicators_same_rule_as_panel() -> void:
@@ -929,3 +931,11 @@ func test_r_019_11_clear_toasts_keeps_list() -> void:
 	ToastTestSupport.expire_all(_hud)
 	assert_eq(_toasts().size(), 0, "and none waiting")
 	assert_eq(_notice_keys(), [Hud.NOTICE_BATTERY_LOW] as Array[StringName], "the list keeps its notice")
+
+
+## Spec 020 (R-020-28): "Save" of the game menu is announced like a recharge.
+func test_r_020_28_manual_save_announced() -> void:
+	EventBus.game_saved.emit(SaveManager.REASON_MANUAL)
+	assert_eq(_toasts(), [tr(Hud.MSG_GAME_SAVED)] as Array[String], "\"Game saved\" as a toast")
+	EventBus.game_saved.emit(SaveManager.REASON_EXIT_TO_MENU)
+	assert_eq(_toasts().size(), 1, "exiting to the menu is silent")

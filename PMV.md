@@ -66,7 +66,7 @@ Supervivencia 3D isométrica estilo *Last Day on Earth* donde controlas un robot
 - Más de 3 piezas básicas (brazos, piernas, core básicos)
 - Armas y banco de armas (v1.1). En el PMV el daño lo dan los brazos equipados.
 - Habilidades activas (Overclock, Impulso, Pulso EMP): v1.1, las dan las piezas avanzadas (SPECS.md §6). Los recuerdos (mejoras pasivas) sí están en el PMV, fijos por nivel (§6.3); el sorteo aleatorio o condicional llega en v1.1
-- Mundos por semilla con varias zonas y creación de partidas (v1.1, SPECS.md §26). En el PMV hay un solo mundo y una sola zona, aunque el código ya usa los ganchos de §4.5
+- Mundos por semilla con varias zonas y creación de partidas (v1.1, SPECS.md §26). En el PMV hay un solo mundo y una sola zona, aunque el código ya usa los ganchos de §4.5. La lista de mundos (jugar, crear, borrar) sí entra con los menús, con el máximo de la demo: un mundo (decisión 29 nov 2026, spec 020)
 - Modo Hardcore, salón de la fama y Respaldo de consciencia (v1.1, SPECS.md §27)
 - Gasolina y vehículos (v1.2, SPECS.md §19 y §7). Viajes ilimitados en el PMV
 - Facciones con contenido propio: humanos, colmena inteligente, IA telepática (v1.2, SPECS.md §28). En el PMV la facción solo existe como dato
@@ -532,6 +532,11 @@ Ninguna bloquea el PMV (la subida de nivel quedó resuelta con ACTION_PLAN Tarea
 - [x] **Avisos**: ✅ los hechos del juego (batería baja, pieza rota, nivel nuevo, recuerdo aprendido, hueco abierto) no salen en pantalla: van a una lista en el menú de juego "•••" (arriba a la izquierda) con un contador de no leídos, para limpiar la interfaz. Las respuestas a una acción ("Inventario lleno", "Partida guardada") siguen unos segundos en pantalla. La lista guarda los últimos 20 y no se guarda en la partida. Si en la prueba queda mal, todo pasa a la lista.
 - [x] **Menú de juego**: ✅ el botón "•••" deja de ser solo de depuración; las herramientas de depuración siguen dentro solo en builds de depuración. La Tarea 4.2 le añade pausa y opciones.
 - [x] **Resto del HUD**: ✅ nivel y progreso de XP y estado de las tres piezas junto a la batería; botón de consumibles siempre visible con el número de baterías portátiles; iconos CC0 en los botones; zona segura de Android; cuenta atrás de la caducidad sobre cada objeto caído (cierra el "Aviso de caducidad" de la spec 008).
+
+**Menús (spec 020)**
+- [x] **Mundos**: ✅ Decidido (29 nov 2026): el código gestiona varios mundos desde el PMV: una lista en el menú principal para jugar, crear y borrar (con confirmación; borrar no se deshace y el Perfil se queda). El máximo sale de los derechos del Perfil por `IStore`: la demo admite **uno** (SPECS.md §23.1) y el desbloqueo de v1.1 lo sube sin tocar el juego (§4.5 gancho 8). Crear nunca sobrescribe: con el hueco ocupado hay que borrar antes. Con más mundos que el máximo, todos se siguen jugando. Descartados: un mundo que "Nuevo mundo" sustituye tras confirmar y mundos ilimitados en la demo (no se podrían quitar después: "nunca se quita lo que ya era gratis").
+- [x] **Pausa**: ✅ Decidido (29 nov 2026): el menú de juego "•••" congela el mundo mientras está abierto (batería, robot y enemigos); el resto de pantallas sigue sin pausar. Escape, atrás de Android y pasar la app a segundo plano lo abren. Los relojes reales (caducidad de objetos caídos, generador) siguen contando. En el cooperativo (v2.0) no podrá congelar.
+- [x] **Opciones**: ✅ Decidido (29 nov 2026): volumen general, música y SFX, calidad gráfica (Baja, Media, Alta) y sensibilidad del joystick, aplicados al momento y guardados en el dispositivo, fuera del Perfil y del Mundo. Valores en BALANCE.md §11. Sin selector de idioma: sigue al del dispositivo.
 
 **Decidir antes de empezar v1.1**
 - [ ] **Generadores por base en mundos abiertos** (SPECS §26, §32): en el PMV es uno (BALANCE.md §5.2); decidir el máximo cuando la base pueda estar en cualquier sitio.

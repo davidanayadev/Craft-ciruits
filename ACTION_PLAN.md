@@ -527,21 +527,22 @@ Decisión nov 2026 (PMV.md §6.3, BALANCE.md §6.1-§6.3). Depende de la Tarea 2
 **Entregable**: HUD completo con minimapa y notificaciones.
 
 ### Tarea 4.2: Menús (12h)
-- [ ] Menú principal:
-  - [ ] Botones: Jugar, Continuar, Opciones, Salir
-  - [ ] Fondo: imagen de robot en entorno post-apocalíptico
-  - [ ] Música de fondo (loop)
-- [ ] Menú de pausa:
-  - [ ] Botones: Continuar, Guardar, Opciones, Salir al menú
-  - [ ] Overlay oscuro sobre juego
-- [ ] Menú de opciones:
-  - [ ] Volumen: música, SFX, master
-  - [ ] Gráficos: calidad (baja, media, alta)
-  - [ ] Controles: sensibilidad de joystick (umbral a partir del cual se corre; por defecto 80 %, Tarea 0.3)
-- [ ] Pantalla de carga:
-  - [ ] Barra de progreso
-  - [ ] Tips aleatorios (lore del juego)
-- [ ] Test: navegación entre menús funciona
+- [x] Menú principal (spec 020):
+  - [x] Botones: Continuar (último mundo jugado) o Jugar (sin mundos), Mundos, Opciones, Salir
+  - [x] Lista de mundos (decisión 29 nov 2026): jugar, crear y borrar con confirmación; el máximo sale del derecho del Perfil (demo: un mundo, SPECS.md §23.1)
+  - [x] Fondo: imagen de robot en entorno post-apocalíptico (provisional: captura de la base desde el juego)
+  - [ ] Música de fondo (loop): pasa a la Tarea 4.3, que crea `AudioManager` (spec 020)
+- [x] Menú de pausa (dentro del menú de juego "•••", spec 018):
+  - [x] Botones: Continuar, Guardar, Opciones, Salir al menú
+  - [x] Overlay oscuro sobre juego; congela el mundo mientras está abierto (decisión 29 nov 2026). Escape, atrás y pasar a segundo plano lo abren
+- [x] Menú de opciones (valores en BALANCE.md §11, "Opciones"; se guardan en `user://settings.cfg`):
+  - [x] Volumen: música, SFX, master (buses de audio; los sonidos llegan con la Tarea 4.3)
+  - [x] Gráficos: calidad (baja, media, alta)
+  - [x] Controles: sensibilidad de joystick (umbral a partir del cual se corre; por defecto 80 %, Tarea 0.3)
+- [x] Pantalla de carga:
+  - [x] Barra de progreso
+  - [x] Tips aleatorios (lore del juego)
+- [x] Test: navegación entre menús funciona
 
 **Entregable**: menús funcionales con opciones.
 

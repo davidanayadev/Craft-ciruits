@@ -76,3 +76,28 @@ func test_r_002_12_debug_flag_forces_touch_ui() -> void:
 	add_child_autofree(controls)
 	assert_true(controls.visible, "debug flag shows the touch UI on PC")
 	assert_true(controls.joystick.accept_mouse_debug, "debug flag lets the mouse act as a touch")
+
+
+## Spec 020 (R-020-40): the options set the run threshold of the stick.
+func test_r_020_40_set_thresholds() -> void:
+	var thresholds: JoystickLogic.Thresholds = JoystickLogic.Thresholds.from_config(_joystick.config)
+	thresholds.run = 0.95
+	thresholds.walk_back = 0.85
+	_joystick.set_thresholds(thresholds)
+	_touch(0, true, Vector2(200.0, 1000.0))
+	_drag(0, Vector2(200.0 + _joystick.radius * 0.9, 1000.0))
+	var parameters: Array = get_signal_parameters(_joystick, "sample_changed", 0)
+	var sample: JoystickLogic.Sample = parameters[0]
+	assert_false(sample.run_intent, "a 90 % push no longer runs at a 95 % threshold")
+	_drag(0, Vector2(200.0 + _joystick.radius, 1000.0))
+	parameters = get_signal_parameters(_joystick, "sample_changed", 1)
+	sample = parameters[0]
+	assert_true(sample.run_intent, "a full push runs")
+
+
+func test_r_020_40_config_thresholds_until_set() -> void:
+	_touch(0, true, Vector2(200.0, 1000.0))
+	_drag(0, Vector2(200.0 + _joystick.radius * 0.9, 1000.0))
+	var parameters: Array = get_signal_parameters(_joystick, "sample_changed", 0)
+	var sample: JoystickLogic.Sample = parameters[0]
+	assert_true(sample.run_intent, "90 % runs with the 80 % of controls.tres")

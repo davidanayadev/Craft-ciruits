@@ -2,13 +2,13 @@
 
 > La escena `Main` mantiene el esqueleto persistente; `ZoneLoader` carga una zona cada vez ([travel.md](travel.md)).
 > La zona de granja se genera a partir de la semilla del mundo y de la visita.
-> Specs: [004](../../specs/004-green-zone/spec.md), [006](../../specs/006-zombies/spec.md), [008](../../specs/008-death-recovery/spec.md), [009](../../specs/009-base-placement-charging/spec.md), [010](../../specs/010-save-profile-world/spec.md), [013](../../specs/013-loot-box-sites-container-ui/spec.md) · [016](../../specs/016-hostile-robot/spec.md) · Última actualización: spec 016 (dos poblaciones de enemigos)
+> Specs: [004](../../specs/004-green-zone/spec.md), [006](../../specs/006-zombies/spec.md), [008](../../specs/008-death-recovery/spec.md), [009](../../specs/009-base-placement-charging/spec.md), [010](../../specs/010-save-profile-world/spec.md), [013](../../specs/013-loot-box-sites-container-ui/spec.md) · [016](../../specs/016-hostile-robot/spec.md) · [020](../../specs/020-menus-options/spec.md) · Última actualización: spec 020 (`Main` arranca el mundo pedido y congela por pausa); antes, spec 016 (dos poblaciones de enemigos)
 
 ## Piezas
 
 | Pieza | Tipo | Archivo | Responsabilidad |
 |---|---|---|---|
-| `Main` | Escena | `game/scenes/main.tscn`, `main.gd` | Esqueleto (`World`, `ZoneSlot` vacío al arrancar, `ZombiePool`, `HostileRobotPool`, `Players`, `UI`); carga el guardado con `SaveFlow`, viaja a la posición guardada o a la base y cablea señales |
+| `Main` | Escena | `game/scenes/main.tscn`, `main.gd` | Esqueleto (`World`, `ZoneSlot` vacío al arrancar, `ZombiePool`, `HostileRobotPool`, `Players`, `UI`); carga el guardado con `SaveFlow` (el mundo que le pide `MainMenu`, [main_menu.md](main_menu.md)), viaja a la posición guardada o a la base, congela `World` por motivos (`DEATH`, `TRAVEL`, `pause`) y cablea señales |
 | `Zone` | Clase base | `game/scenes/zones/zone.gd` | Contrato común de `FarmZone` y `BaseZone` ([travel.md](travel.md)) |
 | `FarmZone` | Escena (`extends Zone`) | `game/scenes/farm_zone/farm_zone.gd`, `farm_zone_green.tscn` | Suelo (`GridMap`), decoración, límites, marcadores, `ExitPoint`, `generate()`, `populate()`, `get_visit_state()`, `spawn_zombies()`, `spawn_hostile_robots()` |
 | `ZoneData` | Resource | `game/scripts/data/zone_data.gd` | `zone_id`, `kind`, `scene_path`, tamaño, rango de cajas, rango y entradas de spawn de zombies (`enemy_*`) y de robots hostiles (`hostile_robot_*`, 016) |

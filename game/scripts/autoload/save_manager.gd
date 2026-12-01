@@ -30,15 +30,24 @@ const REASON_CHEST_CLOSED := &"chest_closed"
 const REASON_ENGRAM_SLOT_SET := &"engram_slot_set"
 const REASON_CLOSE := &"close"
 const REASON_BACKGROUND := &"background"
+## "Save" of the game menu (spec 020, R-020-28).
+const REASON_MANUAL := &"manual"
+## "Exit to menu" (spec 020, R-020-29).
+const REASON_EXIT_TO_MENU := &"exit_to_menu"
 const ERR_SAVE_FAILED := ISaveStore.ERR_SAVE_FAILED
 const MSG_WORLD_DAMAGED := &"MSG_WORLD_DAMAGED"
 const MSG_PROFILE_DAMAGED := &"MSG_PROFILE_DAMAGED"
 const MSG_SAVE_NEWER_VERSION := &"MSG_SAVE_NEWER_VERSION"
+## A damaged World left out of the world list (spec 020, R-020-19, plan D25).
+const MSG_WORLD_SET_ASIDE := &"MSG_WORLD_SET_ASIDE"
+## Text of R-020-15 and the error key of a refused creation.
+const MSG_WORLD_LIMIT := &"MSG_WORLD_LIMIT"
 
 enum _Found { DOCUMENT, MISSING, DAMAGED, TOO_NEW }
 
 
-## What looking for a Profile or a World gave; the document only for DOCUMENT.
+## What looking for a Profile or a World gave; the document for DOCUMENT and,
+## unvalidated, for TOO_NEW (the world list reads its header, plan D5).
 class _Search:
 	var found: _Found = _Found.MISSING
 	var document: Dictionary = {}
@@ -64,6 +73,8 @@ var _quit_pending: bool = false
 ## The World format and its migration chain; tests may inject a chain (R-010-53).
 var _world_version: int = SaveMigrations.WORLD_VERSION
 var _world_steps: Array[Callable] = []
+## Worlds whose set aside failed and was already reported this session (plan D25).
+var _aside_failures_reported: Dictionary[String, bool] = {}
 
 
 func _ready() -> void:
@@ -102,6 +113,7 @@ func use_store(store: ISaveStore) -> void:
 	_has_world = false
 	_blocked = false
 	_quit_pending = false
+	_aside_failures_reported.clear()
 	_world_version = SaveMigrations.WORLD_VERSION
 	_world_steps = []
 	_reset_requests()
@@ -155,30 +167,164 @@ func get_profile() -> ProfileData:
 	return _profile.copy() if _profile != null else null
 
 
-## The only World (R-010-18), its BACKUP if MAIN is damaged (R-010-48), or a
-## new one. Both damaged → set aside, a new World and MSG_WORLD_DAMAGED
+## The World world_id, its BACKUP if MAIN is damaged (R-010-48). "" → the
+## World with the latest saved_at among every one found, playable or not, so a
+## newer only World still blocks (spec 020, plan §3); no World → a new one
+## (R-010-19). Both damaged → set aside, a new World and MSG_WORLD_DAMAGED
 ## (R-010-49). A newer schema → failure MSG_SAVE_NEWER_VERSION. Resets holds.
-func load_game() -> ActionResult:
+func load_game(world_id: String = "") -> ActionResult:
 	_reset_requests()
 	if _blocked:
 		return ActionResult.failure(MSG_SAVE_NEWER_VERSION)
-	var ids: PackedStringArray = _store.list_world_ids()
-	if ids.is_empty():
+	# Each World is read once: reading again would report its damage twice.
+	var searches: Dictionary[String, _Search] = {}
+	var chosen: String = world_id if not world_id.is_empty() else _latest_world_id(searches)
+	if chosen.is_empty():
 		return create_world(_new_world_seed())
-	if ids.size() > 1:
-		push_error("SaveManager: %d worlds found; the MVP plays the first, %s." % [ids.size(), ids[0]])
-	var search: _Search = _find_world(ids[0])
+	var search: _Search = searches[chosen] if searches.has(chosen) else _find_world(chosen)
+	return _load_found(chosen, search)
+
+
+## What load_game does with the World it chose. A requested World that is gone
+## (deleted between the list and "Play") goes through the limit (R-020-15).
+func _load_found(world_id: String, search: _Search) -> ActionResult:
 	match search.found:
 		_Found.DOCUMENT:
 			_apply_world(search.document)
 			return ActionResult.success()
 		_Found.TOO_NEW:
-			return _block("the World %s" % ids[0])
+			return _block("the World %s" % world_id)
+		_Found.MISSING:
+			push_error("SaveManager: the World %s does not exist; a new one is asked for." % world_id)
+			return create_new_world()
 		_Found.DAMAGED:
-			if not _store.set_aside_world(ids[0]).ok:
+			if not _store.set_aside_world(world_id).ok:
 				return _begin_unsaved_world()
 			save_notice.emit(MSG_WORLD_DAMAGED)
 	return create_world(_new_world_seed())
+
+
+## The id with the latest saved_at among the Worlds that can be read, newer
+## ones included; else the first id (a damaged one, R-010-49); "" for none.
+## Nothing is set aside here: load_game does it for the one it chose. Every
+## search is left in searches, by id.
+func _latest_world_id(searches: Dictionary[String, _Search]) -> String:
+	var ids: PackedStringArray = _store.list_world_ids()
+	var readable: Array[WorldSummary] = []
+	for id: String in ids:
+		searches[id] = _find_world(id)
+		var summary: WorldSummary = _summary_of(id, searches[id])
+		if summary != null:
+			readable.append(summary)
+	if not readable.is_empty():
+		return WorldListRules.sort_newest_first(readable)[0].world_id
+	return ids[0] if not ids.is_empty() else ""
+
+
+## Every World of the store, newest first (R-020-11). A damaged one (both
+## copies) is set aside, reported once with MSG_WORLD_SET_ASIDE and left out
+## (R-020-19); a newer one is listed as not playable and blocks nothing
+## (R-020-18). Blocked by a newer Profile → empty, nothing set aside. A World
+## that could not be set aside this session is left out without reading it again.
+func list_worlds() -> Array[WorldSummary]:
+	var worlds: Array[WorldSummary] = []
+	if _blocked:
+		return worlds
+	for id: String in _store.list_world_ids():
+		if _aside_failures_reported.has(id):
+			continue
+		var search: _Search = _find_world(id)
+		if search.found == _Found.DAMAGED:
+			_set_aside_listed(id)
+			continue
+		var summary: WorldSummary = _summary_of(id, search)
+		if summary != null:
+			worlds.append(summary)
+	return WorldListRules.sort_newest_first(worlds)
+
+
+## The maximum of Worlds for the entitlements of the store (R-020-13). No
+## limits in the catalog → push_error and 0: nothing can be created (fail closed).
+func get_max_worlds() -> int:
+	var catalog: DataCatalog = DataRegistry.get_catalog()
+	var limits: WorldLimitData = catalog.world_limits if catalog != null else null
+	if limits == null:
+		push_error("SaveManager: the data catalog has no world_limits; no World can be created.")
+		return 0
+	var has_full_game: bool = GameManager.get_store().has_entitlement(limits.full_game_entitlement)
+	return WorldListRules.max_worlds(has_full_game, limits)
+
+
+## Counts every listed World, playable or not (R-020-18).
+func can_create_world() -> bool:
+	return WorldListRules.can_create(list_worlds().size(), get_max_worlds())
+
+
+## A new World with a random seed, NORMAL and the next number, written at once
+## (R-020-14). The limit is checked here too (fail closed): refused →
+## push_error and failure MSG_WORLD_LIMIT. Builds the document from the tree,
+## so Main calls it from its start.
+func create_new_world() -> ActionResult:
+	var worlds: Array[WorldSummary] = list_worlds()
+	var max_worlds: int = get_max_worlds()
+	if not WorldListRules.can_create(worlds.size(), max_worlds):
+		push_error("SaveManager: the World limit (%d) is reached; no World created." % max_worlds)
+		return ActionResult.failure(MSG_WORLD_LIMIT)
+	return _create(_new_world_seed(), WorldListRules.next_number(worlds))
+
+
+## A playable World and its backup are deleted (R-020-17); a newer one is set
+## aside (R-020-18). Decided by reading the World again, never by the UI. The
+## Profile is never written (R-020-20). A failure → push_error and ERR_SAVE_FAILED.
+func discard_world(world_id: String) -> ActionResult:
+	var newer: bool = _find_world(world_id).found == _Found.TOO_NEW
+	var result: ActionResult = _store.set_aside_world(world_id) if newer else _store.delete_world(world_id)
+	if not result.ok:
+		var action: String = "set aside" if newer else "deleted"
+		push_error("SaveManager: the World %s could not be %s." % [world_id, action])
+		save_notice.emit(ERR_SAVE_FAILED)
+	return result
+
+
+## After "Exit to menu" (R-020-29): no World, no holds, no pending saves nor
+## quit; GameManager.end_world(). A later close or background saves nothing.
+func close_world() -> void:
+	_has_world = false
+	_quit_pending = false
+	_reset_requests()
+	GameManager.end_world()
+
+
+## The close path of R-010-40, for the menu's "Quit" (R-020-06).
+func quit_game() -> void:
+	_on_close_requested()
+
+
+## The header of a World as the list shows it; null when it is missing or damaged.
+func _summary_of(world_id: String, search: _Search) -> WorldSummary:
+	if search.found != _Found.DOCUMENT and search.found != _Found.TOO_NEW:
+		return null
+	var summary: WorldSummary = WorldSummary.new()
+	summary.world_id = world_id
+	summary.playable = search.found == _Found.DOCUMENT
+	summary.number = SaveFields.to_int(
+		search.document.get(SaveDocuments.KEY_NUMBER), SaveDocuments.DEFAULT_WORLD_NUMBER
+	)
+	summary.saved_at_unix = SaveFields.to_int(search.document.get(SaveDocuments.KEY_SAVED_AT), 0)
+	return summary
+
+
+## A damaged World found by the list: set aside with its notice; when that
+## fails, ERR_SAVE_FAILED once per session and World (plan D25).
+func _set_aside_listed(world_id: String) -> void:
+	if _store.set_aside_world(world_id).ok:
+		save_notice.emit(MSG_WORLD_SET_ASIDE)
+		return
+	if _aside_failures_reported.has(world_id):
+		return
+	_aside_failures_reported[world_id] = true
+	push_error("SaveManager: the damaged World %s could not be set aside; it is left out of the list." % world_id)
+	save_notice.emit(ERR_SAVE_FAILED)
 
 
 ## The damaged World could not be set aside: never written over (R-010-49),
@@ -191,9 +337,14 @@ func _begin_unsaved_world() -> ActionResult:
 	return ActionResult.failure(ERR_SAVE_FAILED)
 
 
-## A new World with the catalog's new_world_ruleset (NORMAL), written at once
-## (R-010-19). Resets holds.
+## A new World with the catalog's new_world_ruleset (NORMAL) and the next
+## number (spec 020), written at once (R-010-19). No limit: tests and
+## load_game use it. Resets holds.
 func create_world(world_seed: int) -> ActionResult:
+	return _create(world_seed, WorldListRules.next_number(list_worlds()))
+
+
+func _create(world_seed: int, world_number: int) -> ActionResult:
 	_reset_requests()
 	if _blocked:
 		return ActionResult.failure(MSG_SAVE_NEWER_VERSION)
@@ -202,7 +353,7 @@ func create_world(world_seed: int) -> ActionResult:
 	if ruleset == null:
 		push_error("SaveManager: the data catalog has no new_world_ruleset; no World created.")
 		return ActionResult.failure(ERR_SAVE_FAILED)
-	GameManager.begin_world(Uid.generate(), "", world_seed, ruleset)
+	GameManager.begin_world(Uid.generate(), "", world_seed, ruleset, world_number)
 	_has_world = true
 	return save_game(REASON_NEW_WORLD)
 
@@ -357,7 +508,7 @@ func _find(read: Callable, what: String, migrate: Callable, validate: Callable) 
 			continue
 		var migrated: SaveMigrations.Result = migrate.call(decoded)
 		if migrated.outcome == SaveMigrations.Outcome.TOO_NEW:
-			return _Search.new(_Found.TOO_NEW)
+			return _Search.new(_Found.TOO_NEW, migrated.document)
 		var problems: PackedStringArray = validate.call(migrated.document)
 		if migrated.outcome == SaveMigrations.Outcome.INVALID or not problems.is_empty():
 			damage.append("the %s copy is not valid (%s)" % [_copy_name(copy), ", ".join(problems)])
@@ -396,7 +547,7 @@ func _apply_world(document: Dictionary) -> void:
 	var header: SaveDocuments.WorldHeader = SaveDocuments.read_header(document)
 	GameManager.begin_world(
 		header.world_id, header.world_name, header.world_seed,
-		DataRegistry.get_ruleset(header.ruleset_id)
+		DataRegistry.get_ruleset(header.ruleset_id), header.world_number
 	)
 	_has_world = true
 	var players: Dictionary[String, Dictionary] = SaveDocuments.read_players(document)
@@ -416,6 +567,7 @@ func _build_world_document() -> Dictionary:
 	header.world_id = GameManager.get_world_id()
 	header.world_name = GameManager.get_world_name()
 	header.world_seed = GameManager.get_world_seed()
+	header.world_number = GameManager.get_world_number()
 	header.ruleset_id = GameManager.get_ruleset().id if GameManager.get_ruleset() != null else &""
 	header.saved_at_unix = GameManager.get_time_service().now_unix()
 	var players: Dictionary[String, Dictionary] = {}

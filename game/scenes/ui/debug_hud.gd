@@ -17,7 +17,9 @@ extends CanvasLayer
 ## covered the screens (spec 015 test). Spec 018: it has no button of its own;
 ## the list shows only while the game menu is open (set_menu_open, wired by
 ## GameMenuFlow) and only in debug builds: in a release build it is hidden and
-## inert (apply_build, R-018-33).
+## inert (apply_build, R-018-33). Spec 020: the game menu pauses, so the FPS
+## sit outside the list, at the top of the screen, shown at all times in debug
+## builds to measure while playing (R-020-48).
 
 ## "New world" was pressed.
 signal new_world_requested
@@ -47,8 +49,8 @@ func _ready() -> void:
 	_new_world_button.pressed.connect(_on_new_world_button_pressed)
 
 
-## Debug build: shown and refreshing; release: hidden, not refreshing, and the
-## list never opens (R-018-33). _ready() calls it with OS.is_debug_build().
+## Debug build: shown (the FPS at all times) and refreshing; release: hidden,
+## not refreshing, and the list never opens (R-018-33, R-020-48). _ready() calls it with OS.is_debug_build().
 func apply_build(is_debug: bool) -> void:
 	_is_debug = is_debug
 	visible = is_debug

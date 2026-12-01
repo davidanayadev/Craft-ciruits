@@ -16,9 +16,11 @@ static func start_world() -> MemorySaveStore:
 	return store
 
 
-## A new empty in-memory store: no World, no Profile, nothing pending, and a
-## quit action that does not quit.
+## A new empty in-memory store: no World, no Profile, nothing pending, a
+## quit action that does not quit and a LocalStore, so a test's FakeStore never
+## reaches the next test (spec 020, plan D20).
 static func reset() -> MemorySaveStore:
+	GameManager.use_entitlement_store(LocalStore.new())
 	var store: MemorySaveStore = MemorySaveStore.new()
 	SaveManager.use_store(store)
 	SaveManager.quit_action = _no_quit

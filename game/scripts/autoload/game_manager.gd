@@ -2,7 +2,8 @@ extends Node
 ## Autoload "GameManager": global state of the current game (architecture §5):
 ## the World it plays (id, name, seed and ruleset, spec 010), the visit
 ## counter of each zone and the zone that is loaded (spec 009), plus access to
-## the clock and the store. Never per-player state (PMV §4.5 hook 7). No
+## the clock, the store and the device settings (spec 020). Never per-player
+## state (PMV §4.5 hook 7). No
 ## class_name: it would clash with the autoload name.
 ## SaveManager gives it the World with begin_world() when one is loaded or
 ## created; it owns the visit counters in the save (zone_visits).
@@ -17,16 +18,22 @@ const SAVE_KEY := &"zone_visits"
 const _ZONES_KEY := "zones"
 const _ZONE_ID_KEY := "zone_id"
 const _VISIT_KEY := "visit"
+## Limits and defaults of the device settings (BALANCE §11, spec 020).
+const _OPTIONS: OptionsConfigData = preload("res://resources/config/options.tres")
+const _CONTROLS: ControlConfigData = preload("res://resources/config/controls.tres")
 
 var _world_id: String = ""
 var _world_name: String = ""
 var _world_seed: int = 0
+## The N of "World N" (spec 020, plan D8).
+var _world_number: int = SaveDocuments.DEFAULT_WORLD_NUMBER
 var _ruleset: RulesetData
 ## Zones that are missing are on their first visit.
 var _visit_counts: Dictionary[Vector2i, int] = {}
 var _time_service: ITimeService = LocalTimeService.new()
 ## Always the demo in the MVP (spec 010, plan D1); native billing in v1.1.
 var _store: IStore = LocalStore.new()
+var _settings: DeviceSettings = DeviceSettings.new(DeviceSettings.DEFAULT_PATH, _OPTIONS, _CONTROLS)
 ## Set only by ZoneLoader, when a travel ends (R-009-09).
 var _current_zone_id: Vector2i = Vector2i.ZERO
 var _has_current_zone: bool = false
@@ -38,15 +45,26 @@ func _ready() -> void:
 
 ## The World being played, from its file or just created (R-010-20). Only
 ## SaveManager calls it (a test guards it). Clears the visit counters and the
-## current zone: nothing of the previous World stays.
-func begin_world(world_id: String, world_name: String, world_seed: int, ruleset: RulesetData) -> void:
+## current zone: nothing of the previous World stays. world_number defaults to
+## 1: Worlds from before spec 020 have none (plan D8).
+func begin_world(
+	world_id: String, world_name: String, world_seed: int, ruleset: RulesetData,
+	world_number: int = SaveDocuments.DEFAULT_WORLD_NUMBER
+) -> void:
 	_world_id = world_id
 	_world_name = world_name
 	_world_seed = world_seed
+	_world_number = world_number
 	_ruleset = ruleset
 	_visit_counts.clear()
 	_current_zone_id = Vector2i.ZERO
 	_has_current_zone = false
+
+
+## After "Exit to menu" (spec 020, R-020-29): the state of begin_world back to
+## empty. Only SaveManager.close_world calls it (a test guards it).
+func end_world() -> void:
+	begin_world("", "", 0, null)
 
 
 ## Empty before a World begins.
@@ -62,6 +80,10 @@ func get_world_seed() -> int:
 	return _world_seed
 
 
+func get_world_number() -> int:
+	return _world_number
+
+
 ## How this world reacts to a death; read its fields, never its id.
 func get_ruleset() -> RulesetData:
 	return _ruleset
@@ -75,6 +97,23 @@ func get_time_service() -> ITimeService:
 ## The only store of the game (architecture §10.1, R-010-58).
 func get_store() -> IStore:
 	return _store
+
+
+## Tests only (spec 020, plan D20): a store with chosen entitlements.
+## SaveTestSupport.reset() gives a LocalStore back.
+func use_entitlement_store(store: IStore) -> void:
+	_store = store
+
+
+## The settings of this device (spec 020, R-020-41): access only, like the
+## clock; never per-player. Not read from disk until ensure_loaded().
+func get_settings() -> DeviceSettings:
+	return _settings
+
+
+## Tests only (plan D20): SettingsTestSupport installs settings on a test file.
+func use_settings(settings: DeviceSettings) -> void:
+	_settings = settings
 
 
 ## Entering or generating a zone never counts a visit (BALANCE §7.2).

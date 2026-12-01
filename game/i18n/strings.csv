@@ -78,6 +78,8 @@ HUD_EDIT_BASE,Edit base,Editar base
 ERR_STORE_DEMO,Purchases are not available in the demo,Las compras no están disponibles en la demo
 ERR_SAVE_FAILED,The game could not be saved,No se pudo guardar la partida
 MSG_WORLD_DAMAGED,The saved game was damaged; a new world starts,La partida guardada estaba dañada; empieza un mundo nuevo
+MSG_WORLD_SET_ASIDE,A damaged world was set aside,Un mundo dañado se ha guardado aparte
+MSG_WORLD_LIMIT,The demo holds one world. Delete it to create another.,La demo admite un mundo. Bórralo para crear otro.
 MSG_PROFILE_DAMAGED,The profile was damaged; a new one was created,El perfil estaba dañado; se ha creado uno nuevo
 MSG_SAVE_NEWER_VERSION,This save comes from a newer version of the game. Update it to keep playing.,Esta partida es de una versión más nueva del juego. Actualízalo para seguir jugando.
 MSG_GAME_SAVED,Game saved,Partida guardada
@@ -157,3 +159,43 @@ TOAST_REPEAT,×%d,×%d
 NOTICE_SEVERITY_FEEDBACK,Message,Mensaje
 NOTICE_SEVERITY_SUCCESS,Achievement,Logro
 NOTICE_SEVERITY_WARNING,Warning,Alerta
+LOADING_TIP_CHARGING,The base does not recharge: build a charging station at the bench.,La base no recarga: construye una estación de carga en el banco.
+LOADING_TIP_RUN,Running drains more battery than walking.,Correr gasta más batería que andar.
+LOADING_TIP_DROPPED,"When you die, what you carried stays where you fell, but not forever.","Al morir, lo que llevabas se queda donde caíste, pero no para siempre."
+LOADING_TIP_SONAR,"The sonar marks nearby enemies and loot, but it costs battery.","El sonar marca enemigos y botín cercanos, pero cuesta batería."
+LOADING_TIP_REPAIR,Every hit wears a piece. Repair it at the bench before it breaks.,Cada golpe desgasta una pieza. Repárala en el banco antes de que se rompa.
+LOADING_TIP_CORE,When you die you keep your Core; arms and legs fall with the inventory.,Al morir conservas el Core; brazos y piernas caen con el inventario.
+LOADING_TIP_LORE_EXPERIMENT,You are the failed result of an experiment to move human minds into machines.,Eres el fruto fallido de un experimento para pasar consciencias humanas a máquinas.
+LOADING_TIP_LORE_HIVE,The infected are not mindless: they think as one mind.,Los infectados no son torpes: piensan como una sola mente.
+LOADING_TIP_LORE_REBEL_AI,The rebel AI was born from the same programme as you and turned on its makers.,La IA rebelde nació del mismo programa que tú y se volvió contra sus creadores.
+LOADING_TIP_LORE_TRANSFER,"Each time you fall, your mind travels back to the base.","Cada vez que caes, tu consciencia vuelve a la base."
+CONFIRM_DELETE_WORLD,Delete %s? This cannot be undone. Your profile stays.,¿Borrar %s? No se puede deshacer. Tu perfil se conserva.
+CONFIRM_SET_ASIDE_WORLD,Remove %s from the list? It is kept apart in case you update the game. Your profile stays.,¿Quitar %s de la lista? Se guarda aparte por si actualizas el juego. Tu perfil se conserva.
+CONFIRM_YES,Yes,Sí
+CONFIRM_NO,No,No
+OPTIONS_TITLE,Options,Opciones
+OPTIONS_VOLUME_MASTER,Master volume,Volumen general
+OPTIONS_VOLUME_MUSIC,Music,Música
+OPTIONS_VOLUME_SFX,Effects,Efectos
+OPTIONS_QUALITY,Graphics quality,Calidad gráfica
+OPTIONS_QUALITY_LOW,Low,Baja
+OPTIONS_QUALITY_MEDIUM,Medium,Media
+OPTIONS_QUALITY_HIGH,High,Alta
+OPTIONS_SENSITIVITY,Push to run (joystick),Empuje para correr (joystick)
+OPTIONS_PERCENT,%d %%,%d %%
+MENU_BACK,Back,Volver
+GAME_MENU_CONTINUE,Continue,Continuar
+GAME_MENU_SAVE,Save,Guardar
+GAME_MENU_OPTIONS,Options,Opciones
+GAME_MENU_EXIT,Exit to menu,Salir al menú
+MENU_CONTINUE,Continue,Continuar
+MENU_PLAY,Play,Jugar
+MENU_WORLDS,Worlds,Mundos
+MENU_OPTIONS,Options,Opciones
+MENU_QUIT,Quit,Salir
+MENU_BACKGROUND,A robot in its base among the ruins,Un robot en su base entre las ruinas
+WORLDS_TITLE,Worlds,Mundos
+WORLDS_PLAY,Play,Jugar
+WORLDS_DELETE,Delete,Borrar
+WORLDS_NEW,New world,Nuevo mundo
+WORLD_NAME_NUMBER,World %d,Mundo %d

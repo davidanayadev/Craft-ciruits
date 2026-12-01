@@ -12,6 +12,9 @@ extends Node
 ## node hangs from Main, outside World, so it keeps processing meanwhile.
 
 signal travel_started(zone_id: Vector2i)
+## While a travel loads: the progress of the threaded load in [0, 1]; 1.0
+## once loaded, before the zone is placed (spec 020, R-020-42).
+signal load_progressed(ratio: float)
 ## The new zone is in ZoneSlot, populated, with the players on it. Whoever
 ## wires zone-specific signals connects them here.
 signal zone_loaded(zone: Zone)
@@ -74,15 +77,19 @@ func get_current_zone() -> Zone:
 
 
 func _process(_delta: float) -> void:
+	var progress: Array = []
 	var status: ResourceLoader.ThreadLoadStatus = ResourceLoader.load_threaded_get_status(
-		_target.scene_path
+		_target.scene_path, progress
 	)
 	if status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		var ratio: float = progress[0] if not progress.is_empty() else 0.0
+		load_progressed.emit(ratio)
 		return
 	set_process(false)
 	if status != ResourceLoader.THREAD_LOAD_LOADED:
 		_fail("the scene '%s' did not load" % _target.scene_path)
 		return
+	load_progressed.emit(1.0)
 	var zone: Zone = _instantiate(ResourceLoader.load_threaded_get(_target.scene_path) as PackedScene)
 	if zone == null:
 		return

@@ -1,4 +1,4 @@
-[gd_scene load_steps=30 format=3]
+[gd_scene load_steps=31 format=3]
 
 [ext_resource type="Script" path="res://scenes/main.gd" id="1_main"]
 [ext_resource type="PackedScene" path="res://scenes/entities/robot.tscn" id="3_robot"]
@@ -29,6 +29,7 @@
 [ext_resource type="Script" path="res://scenes/base/structure_use_flow.gd" id="27_structure_use_flow"]
 [ext_resource type="Script" path="res://scenes/entities/dropped_item_flow.gd" id="28_dropped_item_flow"]
 [ext_resource type="Script" path="res://scenes/ui/game_menu_flow.gd" id="29_game_menu_flow"]
+[ext_resource type="Script" path="res://scenes/settings/settings_applier.gd" id="30_settings_applier"]
 
 [node name="Main" type="Node"]
 script = ExtResource("1_main")
@@ -132,6 +133,11 @@ dropped_items = NodePath("../World/DroppedItems")
 unique_name_in_owner = true
 script = ExtResource("29_game_menu_flow")
 ui_manager = NodePath("../UI/UIManager")
+
+[node name="SettingsApplier" type="Node" parent="." node_paths=PackedStringArray("zone_loader")]
+unique_name_in_owner = true
+script = ExtResource("30_settings_applier")
+zone_loader = NodePath("../ZoneLoader")
 
 [node name="CameraRig" parent="." instance=ExtResource("4_camera")]
 unique_name_in_owner = true

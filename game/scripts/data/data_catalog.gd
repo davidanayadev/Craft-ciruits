@@ -17,6 +17,8 @@ extends Resource
 @export var repair_costs: RepairCostData
 ## Memories of BALANCE §6.3 (spec 017, R-017-01).
 @export var engrams: Array[EngramData] = []
+## How many Worlds the player may hold (spec 020, R-020-13).
+@export var world_limits: WorldLimitData
 
 var _items_by_id: Dictionary[StringName, ItemData] = {}
 var _enemies_by_id: Dictionary[StringName, EnemyData] = {}

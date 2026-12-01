@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="UIScreenCatalog" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/ui_screen_catalog.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/menu/world_list_screen.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/ui/options_screen.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/ui/confirm_screen.tscn" id="4"]
+
+[resource]
+script = ExtResource("1")
+screens = Dictionary[StringName, PackedScene]({
+&"world_list": ExtResource("2"),
+&"options": ExtResource("3"),
+&"confirm": ExtResource("4")
+})

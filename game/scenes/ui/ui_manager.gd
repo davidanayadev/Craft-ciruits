@@ -5,10 +5,15 @@ extends Control
 ## Android back request go to the top one, which handles them itself
 ## (UIScreen.handle_back, spec 009) or is closed; a tap outside the top
 ## screen's panel takes the same path (spec 012). It never pauses the tree: whoever
-## listens to modal_state_changed decides what a screen blocks.
+## listens to modal_state_changed decides what a screen blocks. With no screen
+## open, "back" is not lost: unhandled_back tells the scene, so one node owns
+## every "back" and one press never closes a screen and opens another (spec 020).
 
 ## Only when going from no screen to some, and back.
 signal modal_state_changed(is_open: bool)
+## The pause action or Android back arrived with no screen open (R-020-07,
+## R-020-27): the scene decides (Main opens the game menu, MainMenu ignores it).
+signal unhandled_back
 
 @export var catalog: UIScreenCatalog
 
@@ -18,14 +23,14 @@ var _screen_ids: Array[StringName] = []
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if is_modal_open() and event.is_action_pressed(&"pause"):
-		_back()
+	if event.is_action_pressed(&"pause"):
+		_on_back_pressed()
 		get_viewport().set_input_as_handled()
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_GO_BACK_REQUEST and is_modal_open():
-		_back()
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		_on_back_pressed()
 
 
 ## The screen it opened (spec 012, plan D15); unknown id or id already open →
@@ -74,6 +79,13 @@ func is_modal_open() -> bool:
 
 func is_open(screen_id: StringName) -> bool:
 	return _screen_ids.has(screen_id)
+
+
+func _on_back_pressed() -> void:
+	if is_modal_open():
+		_back()
+	else:
+		unhandled_back.emit()
 
 
 ## The top screen handles "back" itself or is closed.

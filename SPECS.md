@@ -541,6 +541,7 @@ Sustituye al modelo anterior (F2P + anuncios + IAP). Referencia: Minecraft móvi
 - **Nunca se quita lo que ya era gratis**: el contenido publicado gratis en el PMV sigue siendo la demo.
 - **Por qué prueba por contenido y no por tiempo**: un límite de tiempo en un juego local se burla cambiando la hora o reinstalando, y obligaría a volver a la verificación NTP.
 - **Los mundos creados en la demo se conservan** al comprar el desbloqueo.
+- **El límite de un mundo es un derecho, no código** (decisión 29 nov 2026, spec 020): la lista de mundos (jugar, crear, borrar) existe desde el PMV y su máximo sale de los derechos del Perfil; la demo admite uno y el desbloqueo lo sube. Si un jugador tiene más mundos que su máximo, los conserva todos y solo no puede crear más.
 
 **Arquitectura que lo permite sin atarnos las manos** (detalle en PMV.md §4.5):
 - **Catálogo como dato**: cada producto es un SKU que otorga un derecho (`entitlement`). El juego comprueba derechos, no productos. Permite cambiar de modelo (pago directo, paquetes, otro precio) sin tocar código.

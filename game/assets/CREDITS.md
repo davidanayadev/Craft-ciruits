@@ -22,3 +22,4 @@ without a row here cannot ship (MVP budget: free CC0/CC assets only).
 | `textures/icons/hud/notice_feedback.svg` | Own work (HUD icon made for spec 019) | CC0 1.0 |
 | `textures/icons/hud/notice_success.svg` | Own work (HUD icon made for spec 019) | CC0 1.0 |
 | `textures/icons/hud/notice_warning.svg` | Own work (HUD icon made for spec 019) | CC0 1.0 |
+| `textures/ui/main_menu_background.png` | Own work (screenshot of the base rendered by the game, made for spec 020; placeholder until the visual identity) | CC0 1.0 |

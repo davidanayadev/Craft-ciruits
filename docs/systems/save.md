@@ -3,7 +3,7 @@
 > `SaveManager` guarda y carga el estado en dos niveles: un Perfil que sobrevive a los mundos y un Mundo por partida.
 > Cada dueño de estado serializa solo lo suyo; el guardado no conoce ningún campo. `IStore` es el contrato de la tienda
 > (en el PMV, siempre la demo).
-> Specs: [010](../../specs/010-save-profile-world/spec.md), [011](../../specs/011-crafting-repair/spec.md), [012](../../specs/012-wind-generator-chests/spec.md), [013](../../specs/013-loot-box-sites-container-ui/spec.md), [014](../../specs/014-chassis-level/spec.md) · [017](../../specs/017-memories-core-slots/spec.md) · Última actualización: spec 017 (parte `engrams`, campo `unclaimed_loot`, orden de carga); sin cambio de `schema_version`
+> Specs: [010](../../specs/010-save-profile-world/spec.md), [011](../../specs/011-crafting-repair/spec.md), [012](../../specs/012-wind-generator-chests/spec.md), [013](../../specs/013-loot-box-sites-container-ui/spec.md), [014](../../specs/014-chassis-level/spec.md) · [017](../../specs/017-memories-core-slots/spec.md) · [020](../../specs/020-menus-options/spec.md) · Última actualización: spec 020 (varios mundos, `REASON_MANUAL`, `REASON_EXIT_TO_MENU`, campo `number`; ver [worlds.md](worlds.md)); antes, spec 017; sin cambio de `schema_version`
 
 ## Piezas
 
@@ -55,7 +55,7 @@ JSON plano solo en builds de depuración (`should_encrypt`).
 **Cargar.**
 1. `SaveFlow.start` conecta `save_notice` al HUD y llama `load_profile()`: principal, si no copia, si no Perfil nuevo
    escrito al momento. El robot toma el uuid (`Robot.set_player_uid`).
-2. `load_game()`: busca el Mundo (`list_world_ids`; si hay varios juega el primero con `push_error`); lee principal y
+2. `load_game(world_id = "")`: con id carga ese Mundo; con `""` el de `saved_at` más reciente (spec 020, [worlds.md](worlds.md)); lee principal y
    copia, decodifica, **migra antes de que nadie lo lea** y valida. Sin Mundo, `create_world(semilla nueva)`.
 3. `_apply_world` da la cabecera a `GameManager.begin_world` y entrega cada parte a su dueño por clave. Una clave
    ausente deja al dueño en su estado de partida nueva.
@@ -64,7 +64,7 @@ JSON plano solo en builds de depuración (`should_encrypt`).
 
 **Daños y versiones.** Ambas copias dañadas: se apartan, se crea Mundo o Perfil nuevo y se avisa
 (`MSG_WORLD_DAMAGED`, `MSG_PROFILE_DAMAGED`). Si no se pueden apartar, no se escribe encima y esa sesión juega un
-Mundo en memoria sin guardar. Un `schema_version` más nuevo bloquea: `SaveManager` queda `_blocked`, no carga ni
+Mundo en memoria sin guardar. Un `schema_version` más nuevo bloquea (el Perfil, o el Mundo al jugarlo; en la lista de mundos solo se marca no jugable): `SaveManager` queda `_blocked`, no carga ni
 escribe, y `SaveFlow` abre `NoticeScreen` con `MSG_SAVE_NEWER_VERSION`; `Main` congela `World`.
 
 **Señales de estado y de hecho.** Cargar emite las señales de estado de cada dueño (`battery_changed`,
@@ -101,8 +101,8 @@ juego. Claves de traducción en `game/i18n/strings.csv`: `ERR_SAVE_FAILED`, `MSG
 | Perfil o Mundo más nuevos bloquean sin sobrescribir | Una versión vieja no debe estropear un guardado nuevo | R-010-55, plan 010 D16 |
 | Mundo nuevo: semilla de `Crypto`, nunca el RNG global | Crear no es generar, pero `test_no_global_rng` lo vigila | plan 010 D8 |
 | `IStore` por `GameManager.get_store()` | Mismo patrón que el reloj | plan 010 D1 |
-| Aviso bloqueante en pantalla que no se cierra | No hay menú principal aún | plan 010 D11, ACTION_PLAN 4.2 |
-| "Mundo nuevo" borra y recarga la escena | Sin menús, con `delete_save()` probado | plan 010 D12 |
+| Aviso bloqueante en pantalla que no se cierra | No había menú principal; sigue así dentro de `Main` | plan 010 D11, ACTION_PLAN 4.2, [plan 020 §8](../../specs/020-menus-options/plan.md) |
+| "Mundo nuevo" de depuración borra y reinicia `Main` en un mundo nuevo (ya no recarga la escena) | `reload_current_scene` recargaría el menú | plan 010 D12, [plan 020 D18](../../specs/020-menus-options/plan.md) |
 | Posición guardada como (`zone_id`, local) | Mundo de celdas acotadas | PMV §4.5 gancho 2, R-010-23 |
 | Crear y reparar guardan como construir (`item_crafted`, `piece_repaired`), en silencio | Mismo disparador que `structure_built` | R-011-28, [plan 011 D8](../../specs/011-crafting-repair/plan.md) |
 | Cofres y generadores se guardan dentro de la parte de `BaseStructures`, no como dueños `persistent` | Su carga depende de qué `uid` están colocados, sin depender del orden de carga | [plan 012 D5, D6](../../specs/012-wind-generator-chests/plan.md), R-012-39, R-012-42 |
@@ -128,8 +128,9 @@ Cada dueño documenta su formato: [battery.md](battery.md), [inventory.md](inven
 - Con el Perfil perdido entero, el `player_uuid` nuevo no casa con el del Mundo: ver
   [plan 010 D13](../../specs/010-save-profile-world/plan.md).
 - El borrado conserva el Perfil; hall of fame, cosméticos y planos están vacíos en el PMV.
-- Sin menú, sin varios mundos y sin nombre de Mundo (queda vacío). Compra real: v1.1.
-- Todos los guardados son silenciosos salvo el de la estación de carga ([ui.md](ui.md)); crear, reparar, recoger baterías y cerrar un cofre también lo son.
+- El nombre de Mundo sigue vacío (la lista enseña "Mundo N" desde `number`). Compra real: v1.1.
+- Razones nuevas (spec 020): `REASON_MANUAL` ("Guardar", se anuncia con `MSG_GAME_SAVED`) y `REASON_EXIT_TO_MENU` (silencioso). Tras `close_world()` un cierre o segundo plano no escriben.
+- Todos los guardados son silenciosos salvo el de la estación de carga y el manual ([ui.md](ui.md)); crear, reparar, recoger baterías y cerrar un cofre también lo son.
 - Una carga de batería por encima de la máxima base no es error al cargar (queda pendiente hasta que llegue la bonificación del generador); ver [battery.md](battery.md).
 - El `marker` guardado de las cajas abiertas es el índice plano de `FarmZone` (sitios y marcadores en orden de
   escena, [world_zones.md](world_zones.md)). Los guardados anteriores a la spec 013 lo leen con otro significado:
@@ -150,7 +151,7 @@ el paso `migrate_vN_to_vN1` y su fixture. Un disparador nuevo: señal de hecho e
 |---|---|
 | `tests/unit/test_save_codec.gd`, `test_save_fields.gd`, `test_save_documents.gd`, `test_save_migrations.gd` | JSON exacto, lecturas tipadas, documentos, cadena de migración |
 | `tests/unit/test_i_save_store.gd`, `test_local_save_store.gd` | Contrato, escritura segura, copia, apartado, cifrado y JSON plano |
-| `tests/unit/test_save_manager.gd` | Perfil, Mundo, copias, bloqueo, peticiones, retenciones, cierre |
+| `tests/unit/test_save_manager.gd` | Perfil, Mundo, copias, bloqueo, peticiones, retenciones, cierre; lista, límite, crear, descartar y `close_world` ([worlds.md](worlds.md)) |
 | `tests/unit/test_i_store.gd`, `test_local_store.gd`, `test_no_network.gd` | Tienda demo, señales diferidas, sin red |
 | `tests/unit/test_notice_screen.gd`, `test_location_component.gd`, `test_item_stack.gd` | Aviso, ubicación, durabilidad y uid |
 | `tests/integration/test_save_contract.gd` | Todo dueño cumple el contrato y no repite claves |

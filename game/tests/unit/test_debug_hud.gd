@@ -11,6 +11,8 @@ extends GutTest
 ## After the phone test of spec 015: everything sits in one list, closed at
 ## start, so it covers no screen. Spec 018: the list has no button of its own;
 ## it shows while the game menu is open, and never in a release build (R-018-33).
+## Spec 020: the game menu pauses, so the FPS leave the list and show at all
+## times in debug builds, to measure while playing (R-020-48).
 
 const DEBUG_HUD_SCENE := preload("res://scenes/ui/debug_hud.tscn")
 const ROBOT_SCENE := preload("res://scenes/entities/robot.tscn")
@@ -50,14 +52,32 @@ func test_r_007_22_shows_current_xp_when_bound() -> void:
 	assert_eq(_xp_label.text, "XP: 7", "XP earned before binding is shown")
 
 
-func test_r_007_22_xp_below_fps() -> void:
-	var fps_label: Label = _debug_hud.get_node("%FpsLabel") as Label
-	assert_eq(_xp_label.get_parent(), fps_label.get_parent(), "in the same list")
-	assert_gt(_xp_label.get_index(), fps_label.get_index(), "the XP sits under the FPS")
-
-
 func _menu() -> Control:
 	return _debug_hud.get_node("%Menu") as Control
+
+
+func _fps_label() -> Label:
+	return _debug_hud.get_node("%FpsLabel") as Label
+
+
+func test_r_020_48_fps_outside_the_list() -> void:
+	assert_false(_menu().is_ancestor_of(_fps_label()), "the FPS are not in the game menu's list")
+	assert_eq(_xp_label.get_index(), 0, "the XP heads the list now")
+
+
+func test_r_020_48_fps_always_shown_in_debug() -> void:
+	_debug_hud.apply_build(true)
+	assert_true(_fps_label().is_visible_in_tree(), "shown with the game menu closed")
+	_debug_hud.set_menu_open(true)
+	assert_true(_fps_label().is_visible_in_tree(), "and with it open")
+	_debug_hud.set_menu_open(false)
+	assert_true(_fps_label().is_visible_in_tree(), "and after it closes")
+
+
+func test_r_020_48_fps_text_refreshes() -> void:
+	_debug_hud.apply_build(true)
+	(_debug_hud.get_node("%Refresh") as Timer).timeout.emit()
+	assert_string_starts_with(_fps_label().text, "FPS: ", "the frame rate")
 
 
 func test_r_018_33_list_only_with_menu_open() -> void:
@@ -66,7 +86,7 @@ func test_r_018_33_list_only_with_menu_open() -> void:
 		return
 	assert_null(_debug_hud.get_node_or_null("%MenuToggle"), "no button of its own (R-018-23 owns the menu)")
 	assert_false(_menu().visible, "the data starts closed")
-	for unique: String in ["%FpsLabel", "%XpLabel", "%LevelLabel", "%LevelUpButton", "%FillBaseButton", "%SeedLabel", "%NewWorldButton"]:
+	for unique: String in ["%XpLabel", "%LevelLabel", "%LevelUpButton", "%FillBaseButton", "%SeedLabel", "%NewWorldButton"]:
 		assert_true(_menu().is_ancestor_of(_debug_hud.get_node(unique)), "%s is in the menu" % unique)
 		var control: Control = _debug_hud.get_node(unique) as Control
 		if control is Button:
@@ -84,6 +104,7 @@ func test_r_018_33_set_menu_open_toggles_data() -> void:
 func test_r_018_33_release_build_has_no_tools() -> void:
 	_debug_hud.apply_build(false)
 	assert_false(_debug_hud.visible, "hidden in a release build")
+	assert_false(_fps_label().is_visible_in_tree(), "the FPS too (R-020-48)")
 	assert_true((_debug_hud.get_node("%Refresh") as Timer).is_stopped(), "not refreshing")
 	_debug_hud.set_menu_open(true)
 	assert_false(_menu().visible, "the game menu never shows it")

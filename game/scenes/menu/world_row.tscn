@@ -1,0 +1,65 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scenes/menu/world_row.gd" id="1_row"]
+
+[sub_resource type="StyleBoxFlat" id="row"]
+bg_color = Color(0.14, 0.15, 0.17, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+content_margin_left = 20.0
+content_margin_top = 12.0
+content_margin_right = 20.0
+content_margin_bottom = 12.0
+
+[node name="WorldRow" type="PanelContainer"]
+theme_override_styles/panel = SubResource("row")
+script = ExtResource("1_row")
+
+[node name="Columns" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="Texts" type="VBoxContainer" parent="Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="NameLabel" type="Label" parent="Columns/Texts"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+layout_mode = 2
+theme_override_font_sizes/font_size = 36
+
+[node name="DateLabel" type="Label" parent="Columns/Texts"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 0.65)
+theme_override_font_sizes/font_size = 28
+
+[node name="NewerLabel" type="Label" parent="Columns/Texts"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(520, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.75, 0.3, 1)
+theme_override_font_sizes/font_size = 26
+text = "MSG_SAVE_NEWER_VERSION"
+autowrap_mode = 3
+
+[node name="PlayButton" type="Button" parent="Columns"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 88)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_font_sizes/font_size = 32
+text = "WORLDS_PLAY"
+
+[node name="DeleteButton" type="Button" parent="Columns"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 88)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_font_sizes/font_size = 32
+text = "WORLDS_DELETE"

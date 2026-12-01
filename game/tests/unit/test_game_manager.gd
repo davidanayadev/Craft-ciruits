@@ -1,6 +1,7 @@
 extends GutTest
 ## GameManager holds the world of the current game (spec 004 R-004-08, spec 008,
-## spec 009 R-009-09, spec 010 R-010-09, R-010-20, R-010-21, R-010-26).
+## spec 009 R-009-09, spec 010 R-010-09, R-010-20, R-010-21, R-010-26, spec 020
+## R-020-11, R-020-14, R-020-29: the World number, end_world and use_entitlement_store).
 ## It is an autoload shared by every test, so a sane world is restored around each one.
 
 const KNOWN_SEED := 20261115
@@ -10,10 +11,12 @@ const EXPECTED_VARIABLES: PackedStringArray = [
 	"_world_id",
 	"_world_name",
 	"_world_seed",
+	"_world_number",
 	"_ruleset",
 	"_visit_counts",
 	"_time_service",
 	"_store",
+	"_settings",
 	"_current_zone_id",
 	"_has_current_zone",
 ]
@@ -228,3 +231,46 @@ func _collect_callers(directory: String, needle: String, callers: PackedStringAr
 			continue
 		if FileAccess.get_file_as_string(path).contains(needle):
 			callers.append(path)
+
+
+## Spec 020: the number of the World (plan D8), ending it (D4) and the store
+## tests replace (D20).
+func test_r_020_14_world_number() -> void:
+	var ruleset: RulesetData = DataRegistry.get_ruleset(&"normal")
+	GameManager.begin_world("numbered", "", 5, ruleset, 4)
+	assert_eq(GameManager.get_world_number(), 4, "the number given")
+	GameManager.begin_world("unnumbered", "", 5, ruleset)
+	assert_eq(GameManager.get_world_number(), 1, "1 by default: Worlds from before spec 020")
+
+
+func test_r_020_29_end_world_clears_the_world() -> void:
+	GameManager.increment_visit_count(ZONE_A)
+	GameManager.set_current_zone(ZONE_B)
+	GameManager.end_world()
+	assert_eq(GameManager.get_world_id(), "", "no World id")
+	assert_eq(GameManager.get_world_name(), "", "no name")
+	assert_eq(GameManager.get_world_seed(), 0, "no seed")
+	assert_eq(GameManager.get_world_number(), 1, "number back to its default")
+	assert_null(GameManager.get_ruleset(), "no ruleset")
+	assert_eq(GameManager.get_visit_count(ZONE_A), ZonePopulation.FIRST_VISIT, "counters cleared")
+	assert_false(GameManager.has_current_zone(), "no zone")
+
+
+func test_r_020_29_only_save_manager_ends_a_world() -> void:
+	var callers: PackedStringArray = PackedStringArray()
+	for directory: String in SCRIPT_DIRS:
+		_collect_callers(directory, "end_world(", callers)
+	var others: PackedStringArray = PackedStringArray()
+	for caller: String in callers:
+		if caller != SAVE_MANAGER_PATH:
+			others.append(caller)
+	assert_eq(others, PackedStringArray(), "only SaveManager ends a world")
+
+
+func test_r_020_13_use_entitlement_store_replaces_the_store() -> void:
+	var store: IStore = LocalStore.new()
+	GameManager.use_entitlement_store(store)
+	assert_same(GameManager.get_store(), store, "the given store")
+	SaveTestSupport.reset()
+	assert_true(GameManager.get_store() is LocalStore, "reset gives a LocalStore back")
+	assert_ne(GameManager.get_store(), store, "a new one")

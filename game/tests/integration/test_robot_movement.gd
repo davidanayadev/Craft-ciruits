@@ -60,3 +60,19 @@ func test_r_002_09_blocked_by_obstacle() -> void:
 	Input.action_press(&"move_forward")
 	await wait_physics_frames(90)
 	assert_gt(_robot.global_position.z, -2.0, "the wall stops the robot (1.5 s would reach z=-4.5)")
+
+
+## Spec 020 (R-020-40): the joystick sensitivity never changes running with
+## the run action (Shift).
+func test_r_020_40_keyboard_run_unchanged() -> void:
+	var settings: DeviceSettings = SettingsTestSupport.reset()
+	var options: OptionsConfigData = load(SettingsTestSupport.OPTIONS_PATH) as OptionsConfigData
+	settings.set_run_percent(options.run_percent_max)
+	Input.action_press(&"move_forward")
+	await wait_physics_frames(3)
+	var walking: float = _robot.velocity.length()
+	Input.action_press(&"run")
+	await wait_physics_frames(3)
+	assert_gt(_robot.velocity.length(), walking + 0.01, "Shift still runs at the highest sensitivity")
+	Input.action_release(&"run")
+	SettingsTestSupport.reset()
