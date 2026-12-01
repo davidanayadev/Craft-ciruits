@@ -5,17 +5,17 @@
 > dueña del estado.
 > Specs: [002](../../specs/002-iso-scene-player-movement/spec.md), [003](../../specs/003-battery/spec.md),
 > [005](../../specs/005-inventory/spec.md), [007](../../specs/007-melee-combat/spec.md),
-> [008](../../specs/008-death-recovery/spec.md), [009](../../specs/009-base-placement-charging/spec.md), [010](../../specs/010-save-profile-world/spec.md), [011](../../specs/011-crafting-repair/spec.md), [012](../../specs/012-wind-generator-chests/spec.md), [013](../../specs/013-loot-box-sites-container-ui/spec.md), [015](../../specs/015-pieces-slots-degradation/spec.md), [017](../../specs/017-memories-core-slots/spec.md), [018](../../specs/018-full-hud/spec.md), [019](../../specs/019-notice-priority/spec.md) ·
-> Última actualización: spec 019 (avisos con severidad y toasts); antes, spec 018 (HUD completo, menú de juego, lista de avisos); antes, spec 017 (pestaña Recuerdos del banco); antes, spec 015 (`UIManager.close`, `Kind.DROPPED`, panel de equipo, aviso "Pieza rota", barra naranja)
+> [008](../../specs/008-death-recovery/spec.md), [009](../../specs/009-base-placement-charging/spec.md), [010](../../specs/010-save-profile-world/spec.md), [011](../../specs/011-crafting-repair/spec.md), [012](../../specs/012-wind-generator-chests/spec.md), [013](../../specs/013-loot-box-sites-container-ui/spec.md), [015](../../specs/015-pieces-slots-degradation/spec.md), [017](../../specs/017-memories-core-slots/spec.md), [018](../../specs/018-full-hud/spec.md), [019](../../specs/019-notice-priority/spec.md), [020](../../specs/020-menus-options/spec.md) ·
+> Última actualización: spec 020 (`unhandled_back`, menú de juego como pausa, `OptionsScreen`, `ConfirmScreen`, barra y consejos de carga); antes, spec 019 (avisos con severidad y toasts); antes, spec 018 (HUD completo, menú de juego, lista de avisos); antes, spec 017 (pestaña Recuerdos del banco); antes, spec 015 (`UIManager.close`, `Kind.DROPPED`, panel de equipo, aviso "Pieza rota", barra naranja)
 
 ## Piezas
 
 | Pieza | Tipo | Archivo | Responsabilidad |
 |---|---|---|---|
-| `UIManager` | Escena/`Control` (nodo bajo `UI`, **no** autoload) | `game/scenes/ui/ui_manager.gd` | Pila de pantallas por id; `pause`, atrás de Android y un toque fuera del panel van a la de arriba (`handle_back`) o la cierran; `is_open(id)`; `open()` devuelve la pantalla (spec 012); `close(pantalla)` cierra una pantalla esté donde esté de la pila (spec 015) |
+| `UIManager` | Escena/`Control` (nodo bajo `UI`, **no** autoload) | `game/scenes/ui/ui_manager.gd` | Pila de pantallas por id; `pause`, atrás de Android y un toque fuera del panel van a la de arriba (`handle_back`) o la cierran; `is_open(id)`; `open()` devuelve la pantalla (spec 012); `close(pantalla)` cierra una pantalla esté donde esté de la pila (spec 015); `unhandled_back` se emite si `pause` o atrás de Android llegan sin pantalla abierta (spec 020, [pause_menu.md](pause_menu.md)) |
 | `UIScreen` | Clase base | `game/scenes/ui/ui_screen.gd` | `setup(context)`, `close_requested`, `handle_back() -> bool`, `on_closed()` y, de la spec 012, `closed`, `back_requested` y `closes_on_outside_tap` |
 | `UIScreenCatalog` | Recurso | `game/scripts/data/ui_screen_catalog.gd` | Diccionario id → `PackedScene` |
-| `screens.tres` | `.tres` | `game/resources/ui/screens.tres` | Registra `inventory`, `container` (antes `loot`), `bench`, `placement`, `notice` y `game_menu` |
+| `screens.tres` | `.tres` | `game/resources/ui/screens.tres` | Registra `inventory`, `container` (antes `loot`), `bench`, `placement`, `notice`, `game_menu` y `options` (spec 020); el menú principal tiene su propio catálogo, `menu_screens.tres` ([main_menu.md](main_menu.md)) |
 | `Hud` | Escena | `game/scenes/ui/hud.gd` | Presentación pura enlazada con `bind(robot)`: batería (naranja si `is_low()`), nivel y progreso, un `PieceIndicator` por ranura, sonar, botones Interact, almacenamiento, atacar, consumibles, "•••" y "Editar base" (solo con la base cargada), `show_notice` (única entrada de avisos, spec 019), `clear_toasts()`, borde rojo y la lista de avisos (`get_notice_log()`) |
 | `SafeArea` | `Control` | `game/scenes/ui/safe_area.gd` | Hijo de `Hud` y padre de todos sus controles menos `DamageFlash`; se ajusta a la zona segura con `fit_rect` (puro); ignora el toque |
 | `PieceIndicator` | `VBoxContainer` | `game/scenes/ui/piece_indicator.gd`, `.tscn` | Icono de la pieza y su `DurabilityBar`; sin pieza, contorno de la ranura atenuado y sin barra |
@@ -31,13 +31,14 @@
 | `ToastView` | `PanelContainer` | `game/scenes/ui/toast_view.gd`, `.tscn` | Un toast: acento, icono con nombre de accesibilidad, texto y "×N"; se retraduce al cambiar el idioma |
 | `ToastConfigData`, `ToastStyleData` | Recursos | `game/scripts/data/toast_config_data.gd`, `toast_style_data.gd` | Visibles, ancho, separación y letra; duración, icono, nombre de accesibilidad y acento por severidad |
 | `toasts.tres`, `alert_fill.tres` | `.tres` | `game/resources/ui/` | Valores de UI de los toasts; el naranja de alerta que comparten la barra de batería y el acento `WARNING` |
-| `GameMenuScreen` | `UIScreen` | `game/scenes/ui/game_menu_screen.gd`, `.tscn` | Menú de juego (`SCREEN_ID = &"game_menu"`): enseña la lista de avisos; se cierra tocando fuera |
-| `GameMenuFlow` | `Node` (hijo de `Main`) | `game/scenes/ui/game_menu_flow.gd` | `bind(hud, debug_hud)`: abre o cierra el menú con `Hud.menu_pressed` y avisa a `DebugHud.set_menu_open` |
-| `LoadingScreen` | `Control` | `game/scenes/ui/loading_screen.gd` | Cubre el juego durante un viaje; fuera de `UIManager` ([travel.md](travel.md)) |
+| `GameMenuScreen` | `UIScreen` | `game/scenes/ui/game_menu_screen.gd`, `.tscn` | Menú de juego (`SCREEN_ID = &"game_menu"`): fondo oscuro, Continuar, Guardar, Opciones y Salir al menú sobre la lista de avisos; se cierra tocando fuera ([pause_menu.md](pause_menu.md)) |
+| `GameMenuFlow` | `Node` (hijo de `Main`) | `game/scenes/ui/game_menu_flow.gd` | `bind(hud, debug_hud, settings)`: abre o cierra el menú con `Hud.menu_pressed` o `open_menu()`, avisa a `DebugHud.set_menu_open` (también la apaga mientras Opciones está encima, porque la capa 10 la taparía) y emite `menu_open_changed`, `save_requested`, `exit_to_menu_requested` |
+| `OptionsScreen`, `ConfirmScreen` | `UIScreen` | `game/scenes/ui/options_screen.gd`, `confirm_screen.gd` | Opciones ([device_settings.md](device_settings.md)) y pregunta Sí/No ([main_menu.md](main_menu.md)) |
+| `LoadingScreen` | `Control` | `game/scenes/ui/loading_screen.gd` | Cubre el juego durante un viaje, con barra y consejo; fuera de `UIManager` ([travel.md](travel.md), [loading_screen.md](loading_screen.md)) |
 | `BenchScreen`, `PlacementScreen` | Pantallas | [crafting.md](crafting.md), [base.md](base.md) | Banco con pestañas Construir, Crear y Reparar (sustituye a `BuildScreen`) y modo colocar/editar |
 | `AttackButton` | `Button` | `game/scenes/ui/attack_button.gd` | Botón grande de mantener, abajo a la derecha, visible en PC y móvil; emite `held_changed` |
 | `DamageFlash` | `TextureRect` | `game/scenes/ui/damage_flash.gd` | Borde rojo radial que se desvanece; `flash(duration_s)` |
-| `DebugHud` | Escena (`CanvasLayer`, capa 10) | `game/scenes/ui/debug_hud.gd` | FPS, XP, nivel, "Level up" (`add_xp`), semilla y "New world"; sin botón propio desde la spec 018: `set_menu_open(open)` enseña su lista mientras el menú de juego está abierto y `apply_build(is_debug)` lo deja oculto e inerte en *release* |
+| `DebugHud` | Escena (`CanvasLayer`, capa 10) | `game/scenes/ui/debug_hud.gd` | XP, nivel, "Level up" (`add_xp`), semilla y "New world"; sin botón propio desde la spec 018: `set_menu_open(open)` enseña su lista mientras el menú de juego está abierto. `%FpsLabel` va fuera de la lista, arriba junto al sonar, y se ve siempre en depuración, también en pausa, porque el menú pausa y no dejaba medir jugando ([spec 020](../../specs/020-menus-options/spec.md), R-020-48). `apply_build(is_debug)` lo deja todo oculto e inerte en *release* |
 | `NoticeScreen` | `UIScreen` | `game/scenes/ui/notice_screen.gd`, `.tscn` | Aviso a pantalla completa que ni Escape ni atrás cierran; lo abre `SaveFlow` con `MSG_SAVE_NEWER_VERSION` ([save.md](save.md)) |
 | `TransferScreen` | `Control` | `game/scenes/ui/transfer_screen.gd` | "Transferencia de Consciencia" entre la muerte y la reaparición (spec 008) |
 | `QuantitySelector` | `HBoxContainer` | `game/scenes/ui/quantity_selector.gd` | − / + y deslizador de 1 a la cantidad de una pila; emite `value_changed`; `set_editable(bool)` lo desactiva sin ocultarlo (spec 013) |
@@ -71,8 +72,8 @@ el centro), que sirve para cerrarla; `test_main_scene.gd` lo mide con el inventa
    inventario y `blocked_changed` de `PlayerInput` (el botón Interact se oculta con cualquier motivo de bloqueo:
    pantalla, muerte o viaje; `set_modal_open` ya no existe), y pinta el estado inicial con los mismos manejadores.
    `show_notice(clave, args)` es la **única** entrada de avisos (spec 019, ver paso 18); la usan el inventario lleno, `use_refused`,
-   el generador, `SaveManager.save_notice` (conectado por `SaveFlow`), `MSG_GAME_SAVED` (solo con la razón de la estación de
-   carga, [save.md](save.md)) y los hechos del robot.
+   el generador, `SaveManager.save_notice` (conectado por `SaveFlow`), `MSG_GAME_SAVED` (con la razón de la estación de
+   carga y, desde la spec 020, la de "Guardar", [save.md](save.md)) y los hechos del robot.
    Emite `interact_pressed`, `storage_pressed` (botón o acción `open_storage`) y `edit_base_pressed`; `main.gd` y
    `BuildFlow` las enrutan. `set_edit_base_available` muestra el botón solo con la base cargada. No lee estado en
    `_process`.
@@ -208,6 +209,8 @@ es de `toast_view.tscn`. Los valores del joystick están en
 | `UIManager` va antes que `Hud` en `UI` | El HUD queda por encima de las pantallas; desvía architecture §6 | plan 005 §6 |
 | `close_all()` y `UIScreen` añadidos a architecture §9.5 | Los usan el game over y las pantallas | plan 005 §6 (P14) |
 | Atrás de Android sin pantalla abierta no cierra el juego | Consecuencia de R-005-28 | R-005-33 |
+| Sin pantalla abierta, `pause` y atrás salen por `unhandled_back` | Un solo dueño de "atrás"; sustituye la intención de `test_r_005_28_nothing_open_does_not_consume_pause` | R-020-07, R-020-27, [plan 020 D14](../../specs/020-menus-options/plan.md) |
+| Con la lista del menú de juego el HUD sigue sobre el fondo oscuro | El fondo tapa el mundo 3D, no el HUD | [plan 020 D9](../../specs/020-menus-options/plan.md) |
 | Solo el robot local abre pantallas | En co-op otro robot no abre pantallas en este cliente | plan 005 §1, architecture §9.5 |
 | `TransferScreen` fuera de `UIManager` | Escape y atrás la cerrarían | [plan 008 §1](../../specs/008-death-recovery/plan.md) "Alternativas descartadas" |
 | `GameOverScreen` eliminada y la escena ya no se recarga al morir | Lo pide R-008-33 (sustituye a R-003-12) | R-008-33 |
@@ -269,7 +272,7 @@ es de `toast_view.tscn`. Los valores del joystick están en
 - El HUD se dibuja sobre las pantallas: un toast puede tapar unos segundos la cabecera del banco o del contenedor (plan 019 §8).
 - Ya no existen `%MessageLabel`, `%MessageTimer` ni `Hud._on_message_timer_timeout`.
 - Que un toque en Android llegue una sola vez al fondo y no al joystick está probado con `push_input`; falta confirmarlo en el móvil (M3 del plan 012).
-- `UIManager` solo reacciona a `pause` si hay pantalla abierta; sin ella, esa acción queda libre.
+- `UIManager` consume `pause` siempre (spec 020): con pantalla la cierra y sin ella emite `unhandled_back`; ya no queda libre para el juego. `MainMenu` ignora la señal, `Main` abre el menú de juego.
 - `%ActionCard` fija ancho y alto con `custom_minimum_size` (plan 013 D16), y sus filas reservan la altura de
   los botones y de la línea de aviso: si se añade una fila, hay que subir también ese mínimo. El test compara el
   tamaño de la ficha entre estados e idiomas.
@@ -285,7 +288,7 @@ es de `toast_view.tscn`. Los valores del joystick están en
 - Un dedo que estaba pulsado al morir no llega a soltar (la transferencia traga la suelta): por eso `main.gd`
   cancela el joystick y el botón de atacar. Se comprueba a mano en el móvil.
 - Atrás en Android y Tab dependen del motor y se verifican a mano en el móvil.
-- Sin vibración ni sonido con los avisos (spec 019 §4: tareas 4.2 y 4.3). Sin pausa ni ajustes todavía: el menú de juego solo lista avisos (ACTION_PLAN 4.2).
+- Sin vibración ni sonido con los avisos (spec 019 §4: tareas 4.2 y 4.3). El menú de juego ya pausa y tiene Opciones desde la spec 020.
 
 ## Cómo extenderlo
 
@@ -301,7 +304,7 @@ es de `toast_view.tscn`. Los valores del joystick están en
 | `tests/unit/test_ui_manager.gd` | Pila, ids desconocidos/repetidos, `modal_state_changed`, `close_top`/`close_all`/`close(pantalla)`, `pause` y atrás, `handle_back` que mantiene la pantalla, `on_closed` en cada cierre, `is_open`; tocar fuera (solo la de arriba, vía `handle_back`, evento aceptado) |
 | `tests/unit/test_container_screen.gd` | Cabeceras por tipo, ficha fija (tamaño y sin selección), tocar solo selecciona, botón con destino, modo colocar, atrás y toque fuera salen del modo, coger todo, rechazos, resaltado, sin comprobaciones de plataforma, no se cierra vacía |
 | `tests/unit/test_hud.gd` | Barra y número de batería, barra naranja por debajo del umbral, aviso "Pieza rota", botón Interact con/sin bloqueo, mensaje de inventario lleno, `use_refused`, avisos con argumentos, severidad por catálogo, lista y toasts, `clear_toasts`, botón de atacar, borde rojo, botón "Editar base" solo en la base |
-| `tests/unit/test_loading_screen.gd` | Oculta hasta `show_loading()`, textos como claves, traga toques |
+| `tests/unit/test_loading_screen.gd` | Oculta hasta `show_loading()`, textos como claves, traga toques, barra que no retrocede, consejo ([loading_screen.md](loading_screen.md)) |
 | `tests/unit/test_transfer_screen.gd` | Título traducido, oculta hasta `play()`, traga toques, duración desde la config, `finished` una vez |
 | `tests/unit/test_quantity_selector.gd` | Rango 1..máximo, empieza en el máximo, − / + y deslizador, `set_editable` |
 | `tests/unit/test_debug_hud.gd` | Muestra la XP, la semilla y `new_world_requested`; lista cerrada, `set_menu_open` y `apply_build` en *release* |
@@ -311,6 +314,7 @@ es de `toast_view.tscn`. Los valores del joystick están en
 | `tests/unit/test_toast_queue.gd`, `test_toast_stack.gd`, `test_toast_view.gd` | Tope, espera, prioridad de `WARNING`, fusión, tiempos; vistas según la config y sin entrada; icono, acento, contador y retraducción |
 | `tests/support/toast_test_support.gd` | Ayuda para leer los toasts visibles de un `Hud` y dejar correr su reloj |
 | `tests/unit/test_notice_screen.gd` | Texto como clave y que no se cierra |
+| `tests/unit/test_options_screen.gd`, `test_confirm_screen.gd`, `integration/test_world_list_screen.gd` | Ver [device_settings.md](device_settings.md), [main_menu.md](main_menu.md), [worlds.md](worlds.md) |
 | `tests/integration/test_hud_attack_input.gd` | Un clic en un botón del HUD no es un golpe |
 | `tests/unit/test_floating_joystick.gd` | Joystick táctil y modo ratón de depuración |
 | `tests/unit/test_player_input.gd` | Entrada bloqueada mientras hay pantalla |

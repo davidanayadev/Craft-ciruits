@@ -2,7 +2,7 @@
 
 > `ZoneLoader` mantiene exactamente una zona cargada en `ZoneSlot`, viaja entre zonas con una pantalla de carga y
 > hace que el estado del mundo (objetos caídos, estructuras, contador de visitas) sobreviva a cada descarga.
-> Specs: [009](../../specs/009-base-placement-charging/spec.md), [010](../../specs/010-save-profile-world/spec.md) · [016](../../specs/016-hostile-robot/spec.md) · Última actualización: spec 016 (pool y precalentado del robot hostil)
+> Specs: [009](../../specs/009-base-placement-charging/spec.md), [010](../../specs/010-save-profile-world/spec.md) · [016](../../specs/016-hostile-robot/spec.md) · [020](../../specs/020-menus-options/spec.md) · Última actualización: spec 020 (`load_progressed`, barra y consejos, motivo de pausa); antes, spec 016 (pool y precalentado del robot hostil)
 
 ## Piezas
 
@@ -12,7 +12,7 @@
 | `Zone` | Clase base (`Node3D`) | `game/scenes/zones/zone.gd` | Contrato común: `data`, `get_spawn_position()`, `exit_requested`; exige `%SpawnPoint` y `%ExitPoint` |
 | `ExitPoint` | Escena | `game/scenes/zones/exit_point.gd`, `.tscn` | `InteractableComponent` con `PROMPT_TRAVEL`; el destino es un `ZoneData` exportado en cada instancia |
 | `ZoneData` | Resource | `game/scripts/data/zone_data.gd` | `kind` (`BASE`/`FARM`), `scene_path`, `counts_visits()` |
-| `LoadingScreen` | `Control` | `game/scenes/ui/loading_screen.gd`, `.tscn` | Cubre el juego durante el viaje; fuera de `UIManager` |
+| `LoadingScreen` | `Control` | `game/scenes/ui/loading_screen.gd`, `.tscn` | Cubre el juego durante el viaje, con barra de progreso y consejo ([loading_screen.md](loading_screen.md)); fuera de `UIManager` |
 | `Main` | Escena | `game/scenes/main.gd` | Muestra la pantalla, congela `World` y bloquea la entrada mientras dura el viaje; `_travel_to_start` viaja a lo guardado |
 | `ZoneMemory` | Nodo bajo `World` | `game/scenes/zones/zone_memory.gd` | Estado de la visita de la granja: se guarda al descargar y se devuelve al cargar ([world_zones.md](world_zones.md)) |
 | `LocationComponent` | Componente del robot | `game/scripts/components/location_component.gd` | Dónde está el jugador como (`zone_id`, posición local); guarda y restaura |
@@ -31,7 +31,7 @@
 3. **Inicio.** `ResourceLoader.load_threaded_request(scene_path)`, `travel_started` y `set_process` en diferido.
    `Main._on_travel_started` cierra las pantallas, bloquea la entrada (`REASON_TRAVEL`), suelta el joystick y el
    botón de atacar, llama a `CombatFeedback.release_all()`, muestra `LoadingScreen` y congela `World` en diferido.
-4. **Sondeo.** `ZoneLoader._process` (activo solo durante el viaje) lee el estado de la carga. Fallo: `push_error`,
+4. **Sondeo.** `ZoneLoader._process` (activo solo durante el viaje) lee el estado de la carga y emite `load_progressed` (spec 020; `Main` lo lleva a la barra). Fallo: `push_error`,
    `travel_failed`, la zona actual queda intacta y `Main` descongela.
 5. **Comprobación.** `_instantiate` exige que la raíz sea la `Zone` de ese mismo `ZoneData` y de la clase de su
    `kind` (`FarmZone` con `FARM`, `BaseZone` con `BASE`); si no, es un fallo como el anterior.
@@ -56,8 +56,8 @@ hay viaje, la repuebla en diferido (muerte en la zona, [world_zones.md](world_zo
 cuando la zona ya no está cargada, así que no hay nada que repoblar; la siguiente carga trae la visita nueva.
 
 ### Congelado de `World`
-`Main` lleva un diccionario de motivos (`DEATH`, `TRAVEL`, los mismos nombres que `PlayerInput`): `World` se
-desactiva con `process_mode` mientras haya alguno, sin pausar el árbol. Una muerte y un viaje no se pisan.
+`Main` lleva un diccionario de motivos (`DEATH`, `TRAVEL`, los mismos nombres que `PlayerInput`, y `pause` del menú de juego, spec 020, [pause_menu.md](pause_menu.md)): `World` se
+desactiva con `process_mode` mientras haya alguno, sin pausar el árbol. Una muerte, un viaje y la pausa no se pisan.
 
 ## Datos
 

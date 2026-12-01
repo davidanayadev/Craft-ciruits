@@ -21,7 +21,7 @@
 
 ## Cómo funciona
 
-1. **Proyecto**: `project.godot` vive en `game/` (ADR 0004). Escena principal `res://scenes/main.tscn`.
+1. **Proyecto**: `project.godot` vive en `game/` (ADR 0004). Escena principal `res://scenes/menu/main_menu.tscn` desde la spec 020 (antes `main.tscn`, que ahora instancia el menú; ver [main_menu.md](main_menu.md)).
 2. **Render y pantalla**: `gl_compatibility` también para móvil; viewport 1920x1080, `stretch/mode=canvas_items`,
    `aspect=expand`; orientación `4` (apaisado con sensor, ambas rotaciones). En PC la ventana se abre a 960x540
    (`window_width_override` / `window_height_override`).

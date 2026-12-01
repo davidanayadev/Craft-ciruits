@@ -5,7 +5,7 @@
 > Specs: [002](../../specs/002-iso-scene-player-movement/spec.md), [007](../../specs/007-melee-combat/spec.md)
 > (entrada de ataque y sacudida de cámara), [009](../../specs/009-base-placement-charging/spec.md) (motivos de
 > bloqueo, `place_at`), [015](../../specs/015-pieces-slots-degradation/spec.md) (velocidades de las piernas como stats), [018](../../specs/018-full-hud/spec.md) (acción `sonar_pulse` y pulsaciones del HUD) ·
-> Última actualización: spec 018
+> Spec [020](../../specs/020-menus-options/spec.md) (umbral de correr ajustable). Última actualización: spec 020
 
 ## Piezas
 
@@ -31,7 +31,9 @@
 2. **Joystick**. Solo agarra toques de la mitad izquierda y solo sigue a un dedo (el resto se ignoran). Por debajo
    de la zona muerta no hay muestra activa. Correr empieza al superar el umbral de correr y termina al bajar del
    umbral de volver a andar (histéresis; `was_running` lo guarda el joystick). La dirección es analógica pero
-   normalizada: la velocidad no depende de cuánto se empuja.
+   normalizada: la velocidad no depende de cuánto se empuja. Desde la spec 020 los umbrales llegan como
+   `JoystickLogic.Thresholds` (`interpret_with`, `FloatingJoystick.set_thresholds`): por defecto los de `controls.tres`
+   y, con las opciones, los que fija `SettingsApplier` ([device_settings.md](device_settings.md)). Correr con Shift no cambia.
 3. **UI táctil**. `TouchControls` se muestra si `DisplayServer.is_touchscreen_available()` o si
    `force_touch_debug` es true; con esa opción el botón izquierdo del ratón hace de dedo.
 4. **Cada frame de física** (`Robot._physics_process`):
