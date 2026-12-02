@@ -2,7 +2,7 @@
 
 > Ranuras de ítems por entidad (robot, cajas de loot, cofres), con reglas de apilado puras y las
 > pantallas que las muestran. Es la primera pieza de estado por jugador después de la batería.
-> Specs: [005](../../specs/005-inventory/spec.md), [008](../../specs/008-death-recovery/spec.md), [009](../../specs/009-base-placement-charging/spec.md), [010](../../specs/010-save-profile-world/spec.md), [011](../../specs/011-crafting-repair/spec.md), [012](../../specs/012-wind-generator-chests/spec.md), [013](../../specs/013-loot-box-sites-container-ui/spec.md), [014](../../specs/014-chassis-level/spec.md), [015](../../specs/015-pieces-slots-degradation/spec.md) · [017](../../specs/017-memories-core-slots/spec.md) · Última actualización: spec 017 (marca de loot sin reclamar); antes, spec 015 (`exchange_slot`)
+> Specs: [005](../../specs/005-inventory/spec.md), [008](../../specs/008-death-recovery/spec.md), [009](../../specs/009-base-placement-charging/spec.md), [010](../../specs/010-save-profile-world/spec.md), [011](../../specs/011-crafting-repair/spec.md), [012](../../specs/012-wind-generator-chests/spec.md), [013](../../specs/013-loot-box-sites-container-ui/spec.md), [014](../../specs/014-chassis-level/spec.md), [015](../../specs/015-pieces-slots-degradation/spec.md) · [017](../../specs/017-memories-core-slots/spec.md) · [022](../../specs/022-inventory-screen-action-card/spec.md) · Última actualización: spec 022 (la pantalla de inventario con ficha fija); antes, spec 017 (marca de loot sin reclamar)
 
 ## Piezas
 
@@ -16,7 +16,7 @@
 | `chassis_levels.tres` | `.tres` | `game/resources/progression/chassis_levels.tres` | La tabla real |
 | `InventoryGrid` | Presentación | `game/scenes/ui/inventory_grid.gd` | Una celda por ranura de un componente; se repinta con `inventory_changed`; `flash_slots` y `set_targets_marked` (spec 013) |
 | `InventorySlotView` | Presentación | `game/scenes/ui/inventory_slot.gd` | Una celda (`Button`): icono y cantidad, o aspecto vacío; marco de selección, resaltado que se apaga solo (`flash_highlight`) y contorno de destino (`set_target_marked`), spec 013 |
-| `InventoryScreen` | Pantalla | `game/scenes/ui/inventory_screen.gd` | Inventario del jugador; selecciona una pila y pide tirarla o, si es consumible, usarla (botón "Usar", spec 012). Spec 015: con el robot en el contexto enseña el `EquipmentPanel`, pide "Equipar" / "Quitar" y la ficha muestra la durabilidad de una pieza ("72/100") |
+| `InventoryScreen` | Pantalla | `game/scenes/ui/inventory_screen.gd`, `.tscn` | Inventario del jugador (spec 022): cabecera con ocupación, `EquipmentPanel` al lado (spec 015) y una ficha fija `%ActionCard` con una sola selección (ranura del inventario o del equipo), botón principal "Usar" / "Equipar" / "Quitar", "Colocar…" (modo `PLACING` dentro del mismo inventario) y "Tirar". Solo pide al robot y al `InventoryComponent` |
 | `QuantitySelector` | Presentación | `game/scenes/ui/quantity_selector.gd`, `.tscn` | − / + y deslizador de 1 a la pila; solo informa del número |
 | `ContainerScreen` | Pantalla | `game/scenes/ui/container_screen.gd` | Cofre, caja u objeto caído (`Kind.DROPPED`, spec 015) abierto junto al inventario del jugador: cabeceras con ocupación, ficha fija, pasar, colocar, "Coger todo" (sustituye a `LootScreen`, spec 012; ficha de la spec 013) |
 
@@ -42,21 +42,21 @@
    entre ranuras") y "Coger todo" pasa todas las ranuras ocupadas en orden con `take_from`. Las cabeceras muestran
    `usadas/total` con `InventoryRules.count_used_slots`. La pantalla no se cierra sola al vaciarse el contenedor
    ([ui.md](ui.md)).
-8. `InventoryScreen` se abre con el botón de almacenamiento o Tab (`open_storage`).
+8. `InventoryScreen` se abre con el botón de almacenamiento o Tab (`open_storage`); `close_top()` la cierra también en modo `PLACING`.
 9. `InventoryGrid.bind()` pinta el estado inicial y se repinta solo con `inventory_changed` (nunca por
    `_process`). Las rejillas de la caja y del inventario tienen `interactive = true`.
 
 ### Dividir y tirar (spec 008)
 
-1. Tocar una pila en `InventoryScreen` la selecciona y muestra `QuantitySelector` (de 1 a la pila, por defecto
-   entera). `%ThrowButton` está desactivado sin selección. Los controles solo se ven si el contexto trae
-   `CONTEXT_THROWER` (el `Robot`).
+1. Tocar una pila en `InventoryScreen` la selecciona y fija `QuantitySelector` (de 1 a la pila, por defecto entera).
+   Sin selección, con una ranura de equipo elegida o sin `CONTEXT_THROWER` (el `Robot`), `%ThrowButton` queda
+   desactivado; ningún control de la ficha se oculta nunca (spec 022).
 2. El botón llama `Robot.request_throw(ranura, cantidad)`; la pantalla no toca el inventario. El robot emite
    `throw_requested` (nada con la batería a 0) y `Main` llama `DroppedItemSpawner.drop_from_slot`.
 3. `drop_from_slot` valida con `InventoryRules.can_split` y mueve la parte con
    `InventoryComponent.take_amount_from(origen, ranura, cantidad)` a un `DroppedItem` ([death.md](death.md)). El resto
-   se queda en la ranura. Tras cada `inventory_changed`, la pantalla quita la selección si la ranura quedó vacía o
-   reajusta el selector.
+   se queda en la ranura. Tras cada `inventory_changed`, la pantalla quita la selección (y el modo colocar) si la ranura quedó vacía o
+   reajusta el selector; tirar y usar dejan la selección en lo que queda de la pila.
 4. `InventoryRules.split(slots, índice, cantidad)` devuelve la pila que sale (`null` y sin cambio si la ranura está
    vacía o la cantidad no está en 1..pila); es la regla pura que reutiliza `move_to_slot` (spec 012).
 5. `InventoryComponent.clear(n)` vacía el componente y lo deja con `n` ranuras: lo usan los objetos caídos del pool.
@@ -66,13 +66,29 @@
 
 ### Equipar (spec 015)
 
-1. Con una pieza seleccionada, `%EquipButton` dice "Equipar" y llama `Robot.equip(ranura)`; con una ranura del equipo
-   ocupada seleccionada, dice "Quitar" y llama `Robot.unequip(ranura)`. La pantalla es dueña de la selección: una ranura
-   del inventario o una del equipo, nunca las dos.
+1. Con una pieza seleccionada, `%PrimaryButton` dice "Equipar" y llama `Robot.equip(ranura)`; con una ranura del equipo
+   ocupada seleccionada, dice "Quitar" y llama `Robot.unequip(ranura)` (con un consumible, "Usar"; con un material o sin
+   selección, "Usar" desactivado). La pantalla es dueña de la selección: una ranura del inventario o una del equipo,
+   nunca las dos; tocar una ranura de equipo vacía la limpia.
 2. `EquipmentComponent` pide al inventario `exchange_slot(índice, lo que estaba equipado o null)`: el inventario escribe
    su ranura y devuelve un `ActionResult`; la pieza mantiene `uid` y durabilidad. Quitar usa `add_stacks`: una pieza ocupa
-   la primera ranura vacía; sin ninguna, `ERR_NO_FREE_SLOT`. Un rechazo sale en `%Notice`.
+   la primera ranura vacía; sin ninguna, `ERR_NO_FREE_SLOT`. Un rechazo sale en `%Notice`, dentro de la ficha; un equipar o quitar hecho limpia la selección.
 3. Equipar sale con `inventory_changed` y después `equipment_changed`; la pantalla repinta ambos lados.
+
+### Ficha fija y modo colocar del inventario (spec 022)
+
+1. `InventoryScreen` tiene un estado (`Mode` `BROWSING` / `PLACING`, una selección) y `_refresh_card()` es el único método
+   que pinta la ficha y las marcas, como en `ContainerScreen` ([ui.md](ui.md)). Cabecera: `CONTAINER_HEADER_INVENTORY`
+   con `count_used_slots` y `get_slot_count()`, repintada con `inventory_changed` (también al subir de nivel).
+2. En `BROWSING` tocar una pila la selecciona; la seleccionada o una vacía limpian (las vacías son pulsables:
+   `set_empty_cells_pressable(true)`); otra pila cambia la selección.
+3. "Colocar…" pasa a `PLACING`: marca las celdas, pide la ranura destino y el botón dice "Cancelar". Tocar otra ranura llama
+   `inventory.move_to_slot(origen, inventory, destino, cantidad)` con el mismo inventario en los dos lados; éxito: limpia
+   la selección y resalta solo el destino (`flash_slots`, [BALANCE §11](../../BALANCE.md)). Tocar el origen o "Cancelar"
+   sale conservando la selección; `handle_back()` hace lo mismo y devuelve `true`.
+4. En `PLACING` selector, botón principal y "Tirar" están desactivados y las ranuras de equipo no responden.
+5. Un rechazo (`ERR_SLOT_FULL`, `ERR_PARTIAL_SWAP`, equipar o quitar) sale en `%Notice` y mantiene selección y modo; un "Usar"
+   rechazado sale solo por `use_refused` (toast, [ui.md](ui.md)).
 
 ### Guardado (spec 010)
 
@@ -142,6 +158,8 @@ La capacidad de una caja abierta y de un cofre sale de `container.tres` ([BALANC
 | Dividir una pila es una regla pura (`split`) | Testeable sin escena y reutilizable por cofres | R-008-40 |
 | La pantalla solo pide tirar; lo cambia el dueño del estado | Un escritor por inventario | R-008-42, [architecture §3](../../specs/architecture.md) |
 | `take_amount_from` hermano de `take_from`, sobre `split` | La regla de dividir se escribe una sola vez | [plan 008 §1](../../specs/008-death-recovery/plan.md) |
+| La pantalla de inventario adopta la ficha del contenedor sin escena común | Es la segunda repetición, no la tercera | [plan 022 D1](../../specs/022-inventory-screen-action-card/plan.md) |
+| "Colocar…" dentro del inventario reutiliza `move_to_slot` con el mismo inventario | Sin lógica nueva; la única ranura que recibe es el destino | [plan 022 D2](../../specs/022-inventory-screen-action-card/plan.md), R-022-13, R-022-18 |
 | El inventario no guarda su tamaño | Lo decide el chasis (`ChassisLevelData`) | R-010-24 |
 | Cargar emite `inventory_changed` y nada más | Es una señal de estado | [plan 010 §1.1 D15](../../specs/010-save-profile-world/plan.md) |
 | Un solo camino de llenado, `add_stack`, que copia durabilidad y `uid` | Arregla en un sitio lo que perdían `split` y los sobrantes | [plan 011 D3](../../specs/011-crafting-repair/plan.md), R-011-09 |
@@ -166,7 +184,7 @@ La capacidad de una caja abierta y de un cofre sale de `container.tres` ([BALANC
 - `count()` de un id desconocido hace `push_error` y devuelve 0.
 - `set_slot_count` no reduce (error y `ERR_INVALID_REQUEST`).
 - No hay arrastrar ni ordenar ([spec 005 §4](../../specs/005-inventory/spec.md)). Dividir y colocar por
-  ranura solo existe en `ContainerScreen`; `InventoryScreen` (Tab) sigue solo con tirar, usar y equipar.
+  ranura existe en `ContainerScreen` y, desde la spec 022, en `InventoryScreen` ("Colocar…", dentro del mismo inventario).
 - `exchange_slot` solo es para quien ya tiene en la mano la pila entrante (el equipo): llamarlo de otro modo duplicaría
   objetos. Lo que queda en una caja
   se descarta al repoblar la zona.
@@ -180,6 +198,8 @@ La capacidad de una caja abierta y de un cofre sale de `container.tres` ([BALANC
   `InventoryComponent` en `robot.tscn` o se pierden pilas de las ranuras de más ([chassis_level.md](chassis_level.md)).
   El `stack_max` de los materiales lo fija BALANCE §2 y toda receta cabe en una pila (R-014-22).
 - Los controles de las pantallas tienen `focus_mode = NONE` para que Tab siga llegando a `open_storage`.
+- Spec 022: `%Title`, `%ThrowControls`, `%UseButton`, `%EquipButton`, `%SelectedDetail` y la clave `INVENTORY_TITLE` ya no existen; los botones son `%PrimaryButton`, `%PlaceButton` y `%ThrowButton`, y la cabecera reutiliza `CONTAINER_HEADER_INVENTORY`.
+- Las dos fichas (inventario y contenedor) repiten la disposición sin escena común: si cambias el tamaño o una fila de una, cambia la otra. Una ranura vacía es pulsable siempre en el inventario, pero solo en el modo colocar en el contenedor.
 
 ## Cómo extenderlo
 
@@ -197,5 +217,5 @@ La capacidad de una caja abierta y de un cofre sale de `container.tres` ([BALANC
 | `tests/unit/test_chassis_level_data.gd` | Tabla y `validate()` (spec 014: primer umbral 0, ranuras no decrecientes) |
 | `tests/unit/test_item_stack.gd` | `durability`, `uid` y `copy()` |
 | `tests/integration/test_save_contract.gd`, `test_save_load.gd` | Formato de ranuras, ranuras malas, una sola señal |
-| `tests/unit/test_inventory_screen.gd`, `test_container_screen.gd` | Celdas, repintado por señal, selección, selector, botones "Tirar", "Usar" y "Equipar"/"Quitar", ficha de durabilidad; contenedor: seleccionar, colocar, transferir, coger todo, no se cierra al vaciarse |
+| `tests/unit/test_inventory_screen.gd`, `test_container_screen.gd` | Inventario (spec 022): cabecera y su seguimiento, ficha fija (tamaño y controles iguales en `es`/`en`), tocar solo selecciona, botón principal por tipo de selección, tirar con la cantidad del selector, modo colocar (partir, juntar, intercambiar, cancelar, atrás), rechazos en la ficha, selección tras cada acción, durabilidad viva, claves traducidas, cabe en 1920x1080; contenedor: seleccionar, colocar, transferir, coger todo, no se cierra al vaciarse |
 | `tests/integration/test_robot_inventory.gd` | El robot tiene su inventario con las ranuras del nivel 1, ningún autoload guarda contenido y `request_throw` emite |

@@ -16,7 +16,7 @@
 | `DurabilityDisplayData` | Resource | `game/scripts/data/durability_display_data.gd` | `band_of(durability, maximum)` devuelve `GREEN`, `YELLOW` o `RED` |
 | `EquipmentPanel` | `PanelContainer` | `game/scenes/ui/equipment_panel.gd`, `.tscn` | Dos columnas: las tres celdas (icono, nombre o "sin pieza", `DurabilityBar`) y la lista de stats; emite `slot_pressed`. Desde la spec 018 ya no tiene `display` ni `band_colors`: los lleva cada barra |
 | `DurabilityBar` | `ProgressBar` | `game/scenes/ui/durability_bar.gd`, `.tscn` | Extraída del panel: `show_durability(durabilidad, máximo)` fija el rango y pinta el relleno de su franja; `get_band()`. La comparten el panel y los `PieceIndicator` del HUD ([ui.md](ui.md)) |
-| `InventoryScreen` | `UIScreen` | `game/scenes/ui/inventory_screen.gd` | Dueña de la selección y de "Equipar" / "Quitar" ([inventory.md](inventory.md)) |
+| `InventoryScreen` | `UIScreen` | `game/scenes/ui/inventory_screen.gd` | Dueña de la selección y del botón principal "Equipar" / "Quitar" (`%PrimaryButton`, spec 022; [inventory.md](inventory.md)) |
 | `Hud` | Escena | `game/scenes/ui/hud.gd` | Un `PieceIndicator` por ranura (`equipment_changed`, `durability_changed`) y "Pieza rota" con `piece_broken` como aviso `WARNING` (lista y toast, [ui.md](ui.md)) |
 
 ## Cómo funciona
@@ -58,7 +58,7 @@ solo si se creó llama a `take_slots` ([death.md](death.md)).
 **Pantalla de equipo.** `InventoryScreen.setup` enlaza el `EquipmentPanel` con `robot.equipment` y `robot.stats`. El panel
 sigue `equipment_changed`, `durability_changed` y `stats_changed` sin `_process`; pinta cada barra con
 `DurabilityDisplayData.band_of` (el rojo es el primer tramo de `repair_costs`) y los colores (`band_colors`) son de la
-escena. La pantalla elige entre una ranura del inventario o una del equipo, nunca las dos.
+escena. La pantalla elige entre una ranura del inventario o una del equipo, nunca las dos; tocar una ranura de equipo vacía limpia la selección y, en el modo colocar, el panel no responde (spec 022).
 
 **Guardado y mundo nuevo.** `Equipment` es el primer nodo `persistent` de `robot.tscn`, antes de `BatteryComponent`: al
 cargar, la batería ya tiene la máxima del Core guardado ([save.md](save.md)). `_ready()` pone `starting_pieces` (Core y

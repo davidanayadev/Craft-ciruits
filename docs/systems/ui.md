@@ -5,8 +5,8 @@
 > dueña del estado.
 > Specs: [002](../../specs/002-iso-scene-player-movement/spec.md), [003](../../specs/003-battery/spec.md),
 > [005](../../specs/005-inventory/spec.md), [007](../../specs/007-melee-combat/spec.md),
-> [008](../../specs/008-death-recovery/spec.md), [009](../../specs/009-base-placement-charging/spec.md), [010](../../specs/010-save-profile-world/spec.md), [011](../../specs/011-crafting-repair/spec.md), [012](../../specs/012-wind-generator-chests/spec.md), [013](../../specs/013-loot-box-sites-container-ui/spec.md), [015](../../specs/015-pieces-slots-degradation/spec.md), [017](../../specs/017-memories-core-slots/spec.md), [018](../../specs/018-full-hud/spec.md), [019](../../specs/019-notice-priority/spec.md), [020](../../specs/020-menus-options/spec.md) ·
-> Última actualización: spec 020 (`unhandled_back`, menú de juego como pausa, `OptionsScreen`, `ConfirmScreen`, barra y consejos de carga); antes, spec 019 (avisos con severidad y toasts); antes, spec 018 (HUD completo, menú de juego, lista de avisos); antes, spec 017 (pestaña Recuerdos del banco); antes, spec 015 (`UIManager.close`, `Kind.DROPPED`, panel de equipo, aviso "Pieza rota", barra naranja)
+> [008](../../specs/008-death-recovery/spec.md), [009](../../specs/009-base-placement-charging/spec.md), [010](../../specs/010-save-profile-world/spec.md), [011](../../specs/011-crafting-repair/spec.md), [012](../../specs/012-wind-generator-chests/spec.md), [013](../../specs/013-loot-box-sites-container-ui/spec.md), [015](../../specs/015-pieces-slots-degradation/spec.md), [017](../../specs/017-memories-core-slots/spec.md), [018](../../specs/018-full-hud/spec.md), [019](../../specs/019-notice-priority/spec.md), [020](../../specs/020-menus-options/spec.md), [022](../../specs/022-inventory-screen-action-card/spec.md) ·
+> Última actualización: spec 022 (la pantalla de inventario adopta la ficha fija); antes, spec 020 (`unhandled_back`, menú de juego como pausa, `OptionsScreen`, `ConfirmScreen`, barra y consejos de carga); antes, spec 019 (avisos con severidad y toasts); antes, spec 018 (HUD completo, menú de juego, lista de avisos); antes, spec 017 (pestaña Recuerdos del banco); antes, spec 015 (`UIManager.close`, `Kind.DROPPED`, panel de equipo, aviso "Pieza rota", barra naranja)
 
 ## Piezas
 
@@ -16,7 +16,7 @@
 | `UIScreen` | Clase base | `game/scenes/ui/ui_screen.gd` | `setup(context)`, `close_requested`, `handle_back() -> bool`, `on_closed()` y, de la spec 012, `closed`, `back_requested` y `closes_on_outside_tap` |
 | `UIScreenCatalog` | Recurso | `game/scripts/data/ui_screen_catalog.gd` | Diccionario id → `PackedScene` |
 | `screens.tres` | `.tres` | `game/resources/ui/screens.tres` | Registra `inventory`, `container` (antes `loot`), `bench`, `placement`, `notice`, `game_menu` y `options` (spec 020); el menú principal tiene su propio catálogo, `menu_screens.tres` ([main_menu.md](main_menu.md)) |
-| `Hud` | Escena | `game/scenes/ui/hud.gd` | Presentación pura enlazada con `bind(robot)`: batería (naranja si `is_low()`), nivel y progreso, un `PieceIndicator` por ranura, sonar, botones Interact, almacenamiento, atacar, consumibles, "•••" y "Editar base" (solo con la base cargada), `show_notice` (única entrada de avisos, spec 019), `clear_toasts()`, borde rojo y la lista de avisos (`get_notice_log()`) |
+| `Hud` | Escena | `game/scenes/ui/hud.gd` | Presentación pura enlazada con `bind(robot)`: batería (naranja si `is_low()`), nivel y progreso, un `PieceIndicator` por ranura, sonar, botones Interact, almacenamiento, atacar, consumibles, "•••" y "Editar base" (solo con la base cargada y sin otra pantalla encima, salvo la de colocación), `show_notice` (única entrada de avisos, spec 019), `clear_toasts()`, borde rojo y la lista de avisos (`get_notice_log()`) |
 | `SafeArea` | `Control` | `game/scenes/ui/safe_area.gd` | Hijo de `Hud` y padre de todos sus controles menos `DamageFlash`; se ajusta a la zona segura con `fit_rect` (puro); ignora el toque |
 | `PieceIndicator` | `VBoxContainer` | `game/scenes/ui/piece_indicator.gd`, `.tscn` | Icono de la pieza y su `DurabilityBar`; sin pieza, contorno de la ranura atenuado y sin barra |
 | `DurabilityBar` | `ProgressBar` | `game/scenes/ui/durability_bar.gd`, `.tscn` | Única copia de la regla de colores por franja de durabilidad (`show_durability`, `get_band`); la usan `EquipmentPanel` y `PieceIndicator` |
@@ -43,7 +43,7 @@
 | `TransferScreen` | `Control` | `game/scenes/ui/transfer_screen.gd` | "Transferencia de Consciencia" entre la muerte y la reaparición (spec 008) |
 | `QuantitySelector` | `HBoxContainer` | `game/scenes/ui/quantity_selector.gd` | − / + y deslizador de 1 a la cantidad de una pila; emite `value_changed`; `set_editable(bool)` lo desactiva sin ocultarlo (spec 013) |
 | `TouchControls` + `FloatingJoystick` | Escena | `game/scenes/ui/touch_controls.gd`, `floating_joystick.gd` | Joystick flotante, solo con pantalla táctil |
-| Pantallas de inventario | Pantallas | [inventory.md](inventory.md) | `InventoryScreen`, `ContainerScreen` y sus rejillas |
+| `InventoryScreen` | `UIScreen` | `game/scenes/ui/inventory_screen.gd`, `.tscn` | Inventario del jugador (spec 022): `%Header` con ocupación, `EquipmentPanel` y ficha fija `%ActionCard` (`%SelectedIcon`, `%SelectedLabel`, `%SelectedDurability`, `%QuantitySelector`, `%Hint`, `%PrimaryButton`, `%PlaceButton`, `%ThrowButton`, `%Notice`); modos `BROWSING` / `PLACING`; [inventory.md](inventory.md) |
 | `EquipmentPanel` | `PanelContainer` | `game/scenes/ui/equipment_panel.gd`, `.tscn` | Panel de equipo y stats dentro de `InventoryScreen` ([equipment.md](equipment.md)) |
 | `ContainerScreen` | `UIScreen` | `game/scenes/ui/container_screen.gd`, `.tscn` | Cofre o caja abierta junto al inventario, cada rejilla con cabecera y ocupación, y una ficha fija `%ActionCard` (selección, selector de cantidad, `%MoveButton`, `%PlaceButton`, `%TakeAllButton`, `%Notice`); modos `BROWSING` / `PLACING` (spec 013) |
 
@@ -75,11 +75,12 @@ el centro), que sirve para cerrarla; `test_main_scene.gd` lo mide con el inventa
    el generador, `SaveManager.save_notice` (conectado por `SaveFlow`), `MSG_GAME_SAVED` (con la razón de la estación de
    carga y, desde la spec 020, la de "Guardar", [save.md](save.md)) y los hechos del robot.
    Emite `interact_pressed`, `storage_pressed` (botón o acción `open_storage`) y `edit_base_pressed`; `main.gd` y
-   `BuildFlow` las enrutan. `set_edit_base_available` muestra el botón solo con la base cargada. No lee estado en
+   `BuildFlow` las enrutan. `set_edit_base_available` muestra el botón; `BuildFlow` lo pide solo con la base cargada y sin otra pantalla
+   abierta que no sea la de colocación (R-022-22). No lee estado en
    `_process`.
 6. **Almacenamiento.** `main.gd`: batería agotada o viaje en curso, nada; pantalla abierta, `close_top()` (con la
-   colocación abierta, esto la cancela sin gastar nada); si no, abre
-   `inventory` con el inventario y el robot como `CONTEXT_THROWER`.
+   colocación abierta, esto la cancela sin gastar nada; con el modo colocar del inventario, cierra la pantalla
+   entera); si no, abre `inventory` con el inventario y el robot como `CONTEXT_THROWER`.
 7. **Atacar** (007). `AttackButton` solo usa `button_down`/`button_up` (responde a cualquier dedo, así se golpea
    con un pulgar mientras el otro mueve el joystick) y emite `held_changed`; si se oculta pulsado, emite
    `held_changed(false)`. El `Hud` lo reemite como `attack_held_changed` y `main.gd` lo conecta a
@@ -95,10 +96,17 @@ el centro), que sirve para cerrarla; `test_main_scene.gd` lo mide con el inventa
    `_process` y emite `finished` al cumplir `DeathConfigData.transfer_duration_s`, y `main.gd` reaparece al robot.
    Qué pasa en el mundo está en [death.md](death.md). No hay game over ni recarga de escena: `GameOverScreen` se
    borró en la spec 008.
-10. **Tirar items** (008). `InventoryScreen` (ver [inventory.md](inventory.md)) selecciona una pila al tocarla,
-    muestra `QuantitySelector` y el botón "Tirar", y solo llama a `Robot.request_throw(ranura, cantidad)`; la
-    pantalla nunca cambia el inventario. `QuantitySelector.set_maximum(n)` fija el rango 1..n y empieza en n sin
-    emitir; el valor se lee del deslizador. Sin `CONTEXT_THROWER` los controles de tirar no se muestran.
+10. **Inventario** (008, 012, 015, 022). `InventoryScreen` (ver [inventory.md](inventory.md)) usa la misma ficha fija que el
+    contenedor. Tocar solo selecciona (una ranura del inventario o del equipo, nunca las dos). `%PrimaryButton` nombra la
+    acción ("Usar", "Equipar", "Quitar") y solo pide al robot (`request_use_consumable`, `equip`, `unequip`); "Tirar" llama
+    a `Robot.request_throw(ranura, cantidad)`; la pantalla nunca cambia el inventario ni el equipo. `QuantitySelector.set_maximum(n)`
+    fija el rango 1..n y empieza en n sin emitir. Sin selección, con una ranura de equipo o sin `CONTEXT_THROWER` los
+    botones se desactivan, nunca se ocultan.
+    - `_refresh_card()` pinta todo; `inventory_changed`, `equipment_changed` y `durability_changed` (los golpes llegan con la
+      pantalla abierta, no hay pausa) la refrescan y limpian la selección y el modo si lo elegido desapareció.
+    - `PLACING` ("Colocar…" / "Cancelar"): `move_to_slot` dentro del mismo inventario; `handle_back()` sale del modo y
+      devuelve `true`; el panel de equipo ignora toques. Equipar, quitar y colocar limpian la selección; usar y tirar la
+      dejan en lo que queda. Un rechazo sale en `%Notice`; un uso rechazado, solo por `use_refused`.
 11. **Carga y colocación** (009). `LoadingScreen` es como `TransferScreen`: fuera de `UIManager`, traga los toques y
     no tiene mínimo de duración. `PlacementScreen` recibe los clics del suelo en `_gui_input` (un toque llega como
     clic de ratón emulado) y usa `handle_back`/`on_closed` ([base.md](base.md)).
@@ -231,7 +239,10 @@ es de `toast_view.tscn`. Los valores del joystick están en
 | Ficha de acción fija pintada por un solo método | Nada aparece ni desaparece por caminos distintos | R-013-13, [plan 013 D9, D16](../../specs/013-loot-box-sites-container-ui/plan.md) |
 | `CONTEXT_KIND` (enum) en vez de `CONTEXT_TITLE` | Tres textos por tipo de contenedor sin combinaciones incoherentes | [plan 013 D8](../../specs/013-loot-box-sites-container-ui/plan.md) |
 | Duración del resaltado en `ControlConfigData.move_highlight_s` | El número es de BALANCE §11 | R-013-19, [plan 013 D15](../../specs/013-loot-box-sites-container-ui/plan.md) |
-| La pantalla de inventario (Tab) no adopta la ficha fija | Queda para la UI de la Fase 4 | [spec 013 pregunta 8](../../specs/013-loot-box-sites-container-ui/spec.md) |
+| La pantalla de inventario (Tab) adopta la ficha fija | Cumple lo que la spec 013 dejó para la Fase 4: dos pantallas, una forma de manejarlas | [spec 013 pregunta 8](../../specs/013-loot-box-sites-container-ui/spec.md), R-022-03 |
+| Un botón principal que nombra la acción, más "Colocar…" y "Tirar" fijos | Cuatro botones fijos dejaban dos casi siempre desactivados | [spec 022 pregunta 2](../../specs/022-inventory-screen-action-card/spec.md), R-022-10 |
+| Cabecera con ocupación en lugar del título "Inventario" | El título diría dos veces lo mismo | [spec 022 pregunta 1](../../specs/022-inventory-screen-action-card/spec.md), R-022-01 |
+| Un "Usar" rechazado no se repite en la ficha | Ya sale como toast por `use_refused`: un solo camino | [spec 022 pregunta 4](../../specs/022-inventory-screen-action-card/spec.md), R-022-17 |
 | `UIManager.close(pantalla)` público | Nadie emite señales de otro nodo: el flujo pide el cierre | [plan 015 D13](../../specs/015-pieces-slots-degradation/plan.md) |
 | Panel de equipo dentro de la pantalla de inventario, sin pantalla propia | Se equipa en cualquier sitio, con los stats junto a la rejilla | R-015-35, [plan 015 D17](../../specs/015-pieces-slots-degradation/plan.md) |
 | Los hechos van a una lista de avisos y el mensaje corto queda para respuestas | Sustituida por la spec 019: un solo canal con severidad | [plan 018 D13, D14](../../specs/018-full-hud/plan.md), plan 019 D1 |
@@ -273,6 +284,7 @@ es de `toast_view.tscn`. Los valores del joystick están en
 - Ya no existen `%MessageLabel`, `%MessageTimer` ni `Hud._on_message_timer_timeout`.
 - Que un toque en Android llegue una sola vez al fondo y no al joystick está probado con `push_input`; falta confirmarlo en el móvil (M3 del plan 012).
 - `UIManager` consume `pause` siempre (spec 020): con pantalla la cierra y sin ella emite `unhandled_back`; ya no queda libre para el juego. `MainMenu` ignora la señal, `Main` abre el menú de juego.
+- La ficha de `InventoryScreen` copia la estructura de la del contenedor sin escena común ([plan 022 D1](../../specs/022-inventory-screen-action-card/plan.md)); una fila nueva exige subir el mínimo en las dos.
 - `%ActionCard` fija ancho y alto con `custom_minimum_size` (plan 013 D16), y sus filas reservan la altura de
   los botones y de la línea de aviso: si se añade una fila, hay que subir también ese mínimo. El test compara el
   tamaño de la ficha entre estados e idiomas.
@@ -303,6 +315,7 @@ es de `toast_view.tscn`. Los valores del joystick están en
 |---|---|
 | `tests/unit/test_ui_manager.gd` | Pila, ids desconocidos/repetidos, `modal_state_changed`, `close_top`/`close_all`/`close(pantalla)`, `pause` y atrás, `handle_back` que mantiene la pantalla, `on_closed` en cada cierre, `is_open`; tocar fuera (solo la de arriba, vía `handle_back`, evento aceptado) |
 | `tests/unit/test_container_screen.gd` | Cabeceras por tipo, ficha fija (tamaño y sin selección), tocar solo selecciona, botón con destino, modo colocar, atrás y toque fuera salen del modo, coger todo, rechazos, resaltado, sin comprobaciones de plataforma, no se cierra vacía |
+| `tests/unit/test_inventory_screen.gd` | Ficha fija, selección, botón principal, tirar, modo colocar, rechazos y encaje en 1920x1080 ([inventory.md](inventory.md)) |
 | `tests/unit/test_hud.gd` | Barra y número de batería, barra naranja por debajo del umbral, aviso "Pieza rota", botón Interact con/sin bloqueo, mensaje de inventario lleno, `use_refused`, avisos con argumentos, severidad por catálogo, lista y toasts, `clear_toasts`, botón de atacar, borde rojo, botón "Editar base" solo en la base |
 | `tests/unit/test_loading_screen.gd` | Oculta hasta `show_loading()`, textos como claves, traga toques, barra que no retrocede, consejo ([loading_screen.md](loading_screen.md)) |
 | `tests/unit/test_transfer_screen.gd` | Título traducido, oculta hasta `play()`, traga toques, duración desde la config, `finished` una vez |
