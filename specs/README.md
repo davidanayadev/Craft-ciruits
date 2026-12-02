@@ -99,7 +99,8 @@ plan a *Planificado*.
 | [019](019-notice-priority/spec.md) | Avisos con prioridad y toasts | 4.1 (revisión) | Hecho (2026-11-29; M1 en PC y M2 en Android correctas). Reabre la pregunta 7 de la spec 018: alertas y subida de nivel salen como toast; recuerdo y hueco del Core, solo en la lista |
 | [020](020-menus-options/spec.md) | Menús: principal, mundos, pausa, opciones y pantalla de carga | 4.2 | Hecho (2026-12-01; M1 en PC y M2 en Android correctas, 60 FPS en Alta). Lista de mundos con el máximo de la demo (uno) sacado del derecho; el "•••" pausa; números de Opciones en BALANCE §11 |
 | [021](021-enemy-first-hit/spec.md) | Primer golpe de los enemigos al llegar | Revisión de 1.3 y 3.3 | Hecho (2026-12-01; M1 en PC correcta). Preguntas cerradas como se proponían. Sustituye la regla del primer golpe de la spec 006 (pregunta 4) y de R-016-08: golpe al entrar en rango y el intervalo como tiempo mínimo entre golpes (BALANCE §3.1, §3.2) |
-| 022+ | Fases 4-6 (audio, feedback, guía, export) | 4.3-6.x | Por crear |
+| [022](022-inventory-screen-action-card/spec.md) | Pantalla de inventario con ficha de acción fija | Resto de 4.1 (spec 013 pregunta 8, spec 018 pregunta 10) | Hecho (2026-12-02; M1 en PC y M2 en Android correctas). Enmienda R-022-22 tras M1: "Editar base" se oculta con otra pantalla abierta (amplía R-009-59). Preguntas cerradas como se proponían: botón principal que nombra la acción, "Colocar…" dentro del propio inventario |
+| 023+ | Fases 4-6 (audio, feedback, guía, export) | 4.3-6.x | Por crear |
 
 La numeración de "Por crear" es orientativa; se fija al crear cada spec. La spec 013 (2026-11-21) corrió una
 posición las siguientes (nivel de chasis 014, piezas 015, robot hostil 016) y las referencias de specs, docs y

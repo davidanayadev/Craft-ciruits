@@ -476,7 +476,7 @@ Si pieza.durabilidad <= 0 → Pieza rota; el siguiente golpe degrada la siguient
 | **Velocidad de giro del robot** | 10.0 rad/s | Media vuelta en ~0.3 s (plan 002). Ajustar en el móvil (T-002-08) |
 | **Radio de interacción** | 2.0 m | Distancia a la que aparece el botón "Interactuar" para el objeto más cercano (spec 004, decisión nov 2026). Ajustar en el móvil |
 | **Rango de la sensibilidad en Opciones** | Ver "Opciones" | Decisión 29 nov 2026, spec 020 |
-| **Resaltado de la ranura destino** | 0.4 s | Pantalla de contenedor: tras mover una pila, la ranura o ranuras que la reciben se iluminan (decisión nov 2026, spec 013) |
+| **Resaltado de la ranura destino** | 0.4 s | Pantallas de contenedor e inventario: tras mover una pila, la ranura o ranuras que la reciben se iluminan (decisión nov 2026, spec 013; el inventario con "Colocar…", dic 2026, spec 022) |
 
 **HUD** (valores iniciales, decisión nov 2026, spec 018; ajustar en el móvil):
 
