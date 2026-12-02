@@ -405,7 +405,7 @@ Si valoras tu tiempo como freelance GDScript dev ($30-80/h, referencia mercado 2
 
 - [x] **Android primero o ambas plataformas** — ✅ Decidido (nov 2026): Android primero; es el único producto del PMV (specs/decisions/0001).
 - [x] **Mac para iOS** — ✅ Decidido (nov 2026): sin iOS en el PMV. Se decide cuando haya ingresos.
-- [x] **Audio** — ✅ Decidido (nov 2026): packs gratuitos CC0 (freesound, OpenGameArt, itch.io), como en §11. Imprescindible: SFX combate, música zonas, UI feedback.
+- [x] **Audio** — ✅ Decidido (nov 2026): packs gratuitos CC0 (freesound, OpenGameArt, itch.io), como en §11. Imprescindible: SFX combate, música zonas, UI feedback. Precisado (2 dic 2026, spec 023): **solo CC0** en el PMV, aunque OpenGameArt e itch.io publiquen también CC-BY; así no hace falta pantalla de créditos. Cada archivo anota fuente, autor y licencia en el repositorio. Si un sonido imprescindible solo existe en CC-BY, se decide entonces (con una pantalla de créditos en su propia spec).
 - [ ] **Identidad visual final** — Moodboard con 3-5 referencias visuales concretas.
 
 ### Post-PMV

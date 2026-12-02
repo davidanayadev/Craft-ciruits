@@ -560,12 +560,13 @@ Decisión nov 2026 (PMV.md §6.3, BALANCE.md §6.1-§6.3). Depende de la Tarea 2
   - [ ] Zona verde: tema de exploración/tensión baja
 - [ ] Sistema de audio:
   - [ ] Autoload `AudioManager.gd`:
-    - [ ] Métodos: `play_sfx(sound_id)`, `play_music(track_id)`, `set_volume(category, value)`
+    - [ ] Métodos: `play_sfx(sound_id)`, `play_sfx_at(sound_id, position)`, `play_music(track_id)`. Sin `set_volume`: los volúmenes los guarda y aplica la spec 020 en los buses (decisión 2 dic 2026, spec 023)
     - [ ] Pool de AudioStreamPlayer (para SFX simultáneos)
     - [ ] Fade in/out para música
 - [ ] Integración:
   - [ ] Conectar SFX a acciones (golpes, UI, etc.)
-  - [ ] Conectar música a estados (base, zona, combate)
+  - [ ] Conectar música a estados (menú, base, zona; sin música de combate en el PMV, decisión 2 dic 2026, spec 023)
+- [ ] Sonidos y licencias (decisión 2 dic 2026, spec 023): lista cerrada de 18 SFX (con el pulso del sonar) y 3 pistas en la spec; solo CC0, con fuente, autor y licencia anotados por archivo
 - [ ] Test: audio funciona en todas las situaciones
 
 **Entregable**: audio completo con SFX y música.
