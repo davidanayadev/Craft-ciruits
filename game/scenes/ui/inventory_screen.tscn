@@ -1,9 +1,10 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scenes/ui/inventory_screen.gd" id="1_screen"]
 [ext_resource type="PackedScene" path="res://scenes/ui/inventory_grid.tscn" id="2_grid"]
 [ext_resource type="PackedScene" path="res://scenes/ui/quantity_selector.tscn" id="3_selector"]
 [ext_resource type="PackedScene" path="res://scenes/ui/equipment_panel.tscn" id="4_equipment"]
+[ext_resource type="Resource" path="res://resources/config/controls.tres" id="5_controls"]
 
 [node name="InventoryScreen" type="Control"]
 layout_mode = 3
@@ -13,6 +14,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_screen")
+controls = ExtResource("5_controls")
 closes_on_outside_tap = true
 
 [node name="Backdrop" type="ColorRect" parent="."]
@@ -49,87 +51,144 @@ theme_override_constants/margin_bottom = 24
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="Title" type="Label" parent="Center/Panel/Margin/Content"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 40
-text = "INVENTORY_TITLE"
-horizontal_alignment = 1
-
 [node name="Body" type="HBoxContainer" parent="Center/Panel/Margin/Content"]
 layout_mode = 2
-theme_override_constants/separation = 24
+alignment = 1
+theme_override_constants/separation = 32
 
-[node name="Left" type="VBoxContainer" parent="Center/Panel/Margin/Content/Body"]
+[node name="InventorySide" type="VBoxContainer" parent="Center/Panel/Margin/Content/Body"]
 layout_mode = 2
-size_flags_horizontal = 3
 theme_override_constants/separation = 12
 
-[node name="Grid" parent="Center/Panel/Margin/Content/Body/Left" instance=ExtResource("2_grid")]
+[node name="Header" type="Label" parent="Center/Panel/Margin/Content/Body/InventorySide"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+layout_mode = 2
+theme_override_font_sizes/font_size = 32
+
+[node name="Grid" parent="Center/Panel/Margin/Content/Body/InventorySide" instance=ExtResource("2_grid")]
 unique_name_in_owner = true
 layout_mode = 2
-size_flags_horizontal = 4
+size_flags_vertical = 4
 interactive = true
 
-[node name="SelectedDetail" type="Label" parent="Center/Panel/Margin/Content/Body/Left"]
-unique_name_in_owner = true
-visible = false
+[node name="Separator" type="VSeparator" parent="Center/Panel/Margin/Content/Body"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 28
-horizontal_alignment = 1
-
-[node name="Notice" type="Label" parent="Center/Panel/Margin/Content/Body/Left"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.55, 0.45, 1)
-theme_override_font_sizes/font_size = 28
-horizontal_alignment = 1
-autowrap_mode = 3
 
 [node name="EquipmentPanel" parent="Center/Panel/Margin/Content/Body" instance=ExtResource("4_equipment")]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 
-[node name="ThrowControls" type="HBoxContainer" parent="Center/Panel/Margin/Content"]
+[node name="ActionCard" type="PanelContainer" parent="Center/Panel/Margin/Content"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 96)
+custom_minimum_size = Vector2(1440, 264)
 layout_mode = 2
-theme_override_constants/separation = 24
 
-[node name="QuantitySelector" parent="Center/Panel/Margin/Content/ThrowControls" instance=ExtResource("3_selector")]
+[node name="CardMargin" type="MarginContainer" parent="Center/Panel/Margin/Content/ActionCard"]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 12
+
+[node name="CardRows" type="VBoxContainer" parent="Center/Panel/Margin/Content/ActionCard/CardMargin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="SelectionRow" type="HBoxContainer" parent="Center/Panel/Margin/Content/ActionCard/CardMargin/CardRows"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="SelectedIcon" type="TextureRect" parent="Center/Panel/Margin/Content/ActionCard/CardMargin/CardRows/SelectionRow"]
 unique_name_in_owner = true
-visible = false
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+size_flags_vertical = 4
+expand_mode = 1
+stretch_mode = 5
+
+[node name="SelectedLabel" type="Label" parent="Center/Panel/Margin/Content/ActionCard/CardMargin/CardRows/SelectionRow"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+custom_minimum_size = Vector2(200, 0)
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 32
+text_overrun_behavior = 3
 
-[node name="ThrowButton" type="Button" parent="Center/Panel/Margin/Content/ThrowControls"]
+[node name="SelectedDurability" type="Label" parent="Center/Panel/Margin/Content/ActionCard/CardMargin/CardRows/SelectionRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(200, 88)
+auto_translate_mode = 2
+custom_minimum_size = Vector2(340, 0)
 layout_mode = 2
-size_flags_horizontal = 10
-focus_mode = 0
-theme_override_font_sizes/font_size = 36
-disabled = true
-text = "INVENTORY_THROW"
+theme_override_font_sizes/font_size = 30
+vertical_alignment = 1
+text_overrun_behavior = 3
 
-[node name="UseButton" type="Button" parent="Center/Panel/Margin/Content/ThrowControls"]
+[node name="QuantitySelector" parent="Center/Panel/Margin/Content/ActionCard/CardMargin/CardRows/SelectionRow" instance=ExtResource("3_selector")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(200, 88)
 layout_mode = 2
-size_flags_horizontal = 8
+
+[node name="ActionRow" type="HBoxContainer" parent="Center/Panel/Margin/Content/ActionCard/CardMargin/CardRows"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Hint" type="Label" parent="Center/Panel/Margin/Content/ActionCard/CardMargin/CardRows/ActionRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 30
+text = "CONTAINER_HINT_SELECT"
+vertical_alignment = 1
+text_overrun_behavior = 3
+
+[node name="PrimaryButton" type="Button" parent="Center/Panel/Margin/Content/ActionCard/CardMargin/CardRows/ActionRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(260, 88)
+layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 36
 disabled = true
 text = "INVENTORY_USE"
+text_overrun_behavior = 3
 
-[node name="EquipButton" type="Button" parent="Center/Panel/Margin/Content/ThrowControls"]
+[node name="PlaceButton" type="Button" parent="Center/Panel/Margin/Content/ActionCard/CardMargin/CardRows/ActionRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(200, 88)
+custom_minimum_size = Vector2(260, 88)
 layout_mode = 2
-size_flags_horizontal = 8
 focus_mode = 0
 theme_override_font_sizes/font_size = 36
 disabled = true
-text = "EQUIPMENT_EQUIP"
+text = "CONTAINER_PLACE"
+text_overrun_behavior = 3
+
+[node name="ThrowButton" type="Button" parent="Center/Panel/Margin/Content/ActionCard/CardMargin/CardRows/ActionRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(260, 88)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 36
+disabled = true
+text = "INVENTORY_THROW"
+text_overrun_behavior = 3
+
+[node name="NoticeLine" type="Control" parent="Center/Panel/Margin/Content/ActionCard/CardMargin/CardRows"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Notice" type="Label" parent="Center/Panel/Margin/Content/ActionCard/CardMargin/CardRows/NoticeLine"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(1, 0.45, 0.4, 1)
+theme_override_font_sizes/font_size = 28
+vertical_alignment = 1
+text_overrun_behavior = 3
