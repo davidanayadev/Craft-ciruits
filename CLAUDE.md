@@ -18,7 +18,8 @@ Tarea 3.3) is done. Spec 017 (memories, Core slots and new XP sources, ACTION_PL
 HUD: sonar, piece status, consumables and notices, ACTION_PLAN Tarea 4.1) is done. Spec 019 (notices with priority and
 toasts, a revision of ACTION_PLAN Tarea 4.1) is done. Spec 020 (menus: main menu, worlds, pause, options and loading
 screen, ACTION_PLAN Tarea 4.2) is done. Spec 021 (enemies hit on arrival and the attack interval is the minimum time
-between hits, a revision of ACTION_PLAN Tareas 1.3 and 3.3) is done.
+between hits, a revision of ACTION_PLAN Tareas 1.3 and 3.3) is done. Spec 022 (inventory screen with the fixed action card, the rest of
+ACTION_PLAN Tarea 4.1) is done.
 `game/` has its
 settings, i18n, InputMap, GUT 9.7.1 (ADR
 `specs/decisions/0002-test-framework-gut.md`), export presets, CI, and a playable prototype
@@ -139,8 +140,11 @@ back with no screen open) and going to the background open it. `DeviceSettings` 
 `SettingsApplier` applies them (buses of `default_bus_layout.tres`, viewport, shadow atlas, each zone's `%Sun`,
 `FloatingJoystick.set_thresholds`). The `LoadingScreen` shows `ZoneLoader.load_progressed` and a tip of
 `loading_tips.tres` (`TipRules`). Tests get settings on `user://tests/settings.cfg` from the GUT hook
-(`SettingsTestSupport`). The next spec is not chosen yet: the inventory screen with the fixed action card (spec 018,
-question 10) or ACTION_PLAN Tarea 4.3.
+(`SettingsTestSupport`). The inventory screen (spec 022) works like the container screen: a header with occupancy,
+the `EquipmentPanel` beside the grid and a fixed action card with one selection (an inventory or equipment slot), a
+primary button that names its action ("Use", "Equip", "Unequip"), "Place..." inside the same inventory and "Throw";
+the HUD "Edit base" button hides while any screen other than placement is open (`BuildFlow`). The next spec is not
+chosen yet: ACTION_PLAN Tarea 4.3 is next in order.
 
 ## Commands
 

@@ -3,8 +3,9 @@ extends Node
 ## Building and editing in the base (spec 009): the repair bench opens the
 ## bench screen (spec 011) for the local player, a picked recipe opens the placement
 ## screen, and the HUD "Edit base" button, shown only while the base is
-## loaded, opens and closes edit mode. It only opens screens: BaseStructures
-## decides and changes the state.
+## loaded and no other screen than placement is open (spec 022), opens and
+## closes edit mode. It only opens screens: BaseStructures decides and changes
+## the state.
 
 @export var ui_manager: UIManager
 @export var base_structures: BaseStructures
@@ -23,14 +24,26 @@ func bind(player: Robot, hud: Hud, zone_loader: ZoneLoader) -> void:
 	player.build_requested.connect(_on_build_requested)
 	hud.edit_base_pressed.connect(_on_edit_base_pressed)
 	zone_loader.zone_loaded.connect(_on_zone_loaded)
+	ui_manager.modal_state_changed.connect(_on_modal_state_changed)
 
 
 func _on_zone_loaded(zone: Zone) -> void:
 	var base: BaseZone = zone as BaseZone
 	_base = base
-	_hud.set_edit_base_available(base != null)
+	_update_edit_button()
 	if base != null and not base.bench_used.is_connected(_on_bench_used):
 		base.bench_used.connect(_on_bench_used)
+
+
+func _on_modal_state_changed(_is_open: bool) -> void:
+	_update_edit_button()
+
+
+## The HUD is drawn over the screens and the button does nothing under another
+## one, so it would only cover it (R-022-22); in edit mode it leaves the mode.
+func _update_edit_button() -> void:
+	var free_to_edit: bool = not ui_manager.is_modal_open() or ui_manager.is_open(PlacementScreen.SCREEN_ID)
+	_hud.set_edit_base_available(_base != null and free_to_edit)
 
 
 ## Only the local player's screens (architecture §9.5).

@@ -522,6 +522,7 @@ Decisión nov 2026 (PMV.md §6.3, BALANCE.md §6.1-§6.3). Depende de la Tarea 2
   - [ ] Los hechos del juego ("Pieza rota", "Batería baja", "Nivel up", recuerdo aprendido, hueco abierto) van a la lista del menú "•••" con contador de no leídos
   - [ ] "Batería baja" y "Pieza rota" (`WARNING`) y "Nivel up" (`SUCCESS`) salen además como toast; recuerdo aprendido y hueco abierto (`INFO`), solo en la lista
   - [ ] Las respuestas a una acción ("Inventario lleno", "Partida guardada") salen como toast `FEEDBACK` y no entran en la lista; los repetidos se juntan con "×N"
+- [ ] Pantalla de inventario con la ficha de acción fija de la pantalla de contenedor (decisión dic 2026, spec 022): cabecera "Inventario N/M", tocar solo selecciona, un botón principal que nombra la acción ("Usar", "Equipar" o "Quitar"), "Colocar…" para partir y reordenar pilas dentro del inventario y "Tirar"
 - [ ] Test: HUD muestra toda la información necesaria
 
 **Entregable**: HUD completo con minimapa y notificaciones.

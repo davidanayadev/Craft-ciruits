@@ -3,7 +3,7 @@
 > La base es una zona segura con un banco de reparación, una cuadrícula de construcción y estructuras que el jugador
 > coloca y mueve libremente: la estación de carga (spec 009), el generador eólico y el cofre (spec 012,
 > [wind_generator_chests.md](wind_generator_chests.md)).
-> Specs: [009](../../specs/009-base-placement-charging/spec.md), [010](../../specs/010-save-profile-world/spec.md), [011](../../specs/011-crafting-repair/spec.md), [012](../../specs/012-wind-generator-chests/spec.md) · Última actualización: spec 012
+> Specs: [009](../../specs/009-base-placement-charging/spec.md), [010](../../specs/010-save-profile-world/spec.md), [011](../../specs/011-crafting-repair/spec.md), [012](../../specs/012-wind-generator-chests/spec.md), [022](../../specs/022-inventory-screen-action-card/spec.md) · Última actualización: spec 022
 
 ## Piezas
 
@@ -35,7 +35,8 @@
    celdas, cobra con `InventoryComponent.remove_many`** (si el cobro falla, las suelta), instancia la estructura y
    emite `EventBus.structure_built` una vez. Celda inválida: no cambia nada y sigue en el modo.
 
-**Editar.** El botón "Editar base" del `Hud` (visible solo con la base cargada) abre `placement` en `EDIT_PICK`;
+**Editar.** El botón "Editar base" del `Hud` (visible solo con la base cargada y sin otra pantalla abierta que no
+sea la de colocación: `BuildFlow` lo recalcula en `zone_loaded` y en `UIManager.modal_state_changed`) abre `placement` en `EDIT_PICK`;
 tocar una estructura la coge (`MOVE`); confirmar llama a `BaseStructures.move` (sin coste) y vuelve a `EDIT_PICK`.
 Cancelar, Escape o atrás en `MOVE` vuelven a `EDIT_PICK` (`handle_back`); en los otros modos cierran. El banco y el
 punto de salida no son estructuras: nunca se cogen.
@@ -85,6 +86,7 @@ sin coste ni límite de usos, y avisa con `player_recharged`. Entrar en la base 
 | Las estaciones se apagan con `set_interactions_enabled` genérico, no con un método de la estación | Sirve para cualquier estructura futura | plan 009 §5.3 |
 | `ChargingStation` sin estado ni guardado | `SaveManager` escucha `player_recharged` | plan 009 §1 "Estación de carga" |
 | Límite por estructura como dato (`max_count`) y comprobado en `BaseStructures` además del botón | Sin literales y sin cobrar si se salta la UI | R-012-03, R-012-08, R-012-09 |
+| "Editar base" se oculta bajo otra pantalla, la decide `BuildFlow` | El HUD se dibuja encima de las pantallas y ahí el botón no hace nada; tapaba el panel del inventario. `BuildFlow` ya sabía cuándo se ve y conoce `UIManager` | [spec 022](../../specs/022-inventory-screen-action-card/spec.md) (R-022-22, pregunta 8) |
 | `structure_moved` como señal nueva del bus | Mover también es un hecho que se guarda | [plan 010](../../specs/010-save-profile-world/plan.md) (adición a `EventBus`) |
 
 ## Relación con otros sistemas

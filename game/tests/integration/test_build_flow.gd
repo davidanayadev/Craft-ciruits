@@ -2,7 +2,8 @@ extends GutTest
 ## BuildFlow (spec 009): the bench opens the bench screen (spec 011, which
 ## replaced the build screen) for the local player (R-009-64), a build request opens placement without charging (R-009-65),
 ## and the "Edit base" button exists only in the base and toggles edit mode
-## (R-009-59), never on top of another screen.
+## (R-009-59), never on top of another screen. Spec 022 (R-022-22): it hides
+## while another screen than placement is open, which it would cover.
 
 const UI_MANAGER_SCENE := preload("res://scenes/ui/ui_manager.tscn")
 const HUD_SCENE := preload("res://scenes/ui/hud.tscn")
@@ -115,6 +116,45 @@ func test_r_009_59_edit_button_not_over_another_screen() -> void:
 	_edit_button().pressed.emit()
 	assert_false(_manager.is_open(PlacementScreen.SCREEN_ID), "no placement over the bench screen")
 	assert_true(_manager.is_open(BenchScreen.SCREEN_ID), "the bench screen stays")
+
+
+func _open_inventory() -> void:
+	_manager.open(
+		InventoryScreen.SCREEN_ID,
+		{InventoryScreen.CONTEXT_INVENTORY: _robot.inventory, InventoryScreen.CONTEXT_THROWER: _robot}
+	)
+
+
+func test_r_022_22_edit_button_hidden_under_screen() -> void:
+	_open_inventory()
+	assert_false(_edit_button().visible, "hidden under the inventory")
+	_manager.close_top()
+	assert_true(_edit_button().visible, "back when it closes")
+	_use_bench(_robot)
+	assert_false(_edit_button().visible, "hidden under the bench screen")
+	_manager.close_all()
+	assert_true(_edit_button().visible, "back when it closes")
+
+
+func test_r_022_22_edit_button_stays_in_edit_mode() -> void:
+	_edit_button().pressed.emit()
+	assert_true(_manager.is_open(PlacementScreen.SCREEN_ID), "edit mode opens")
+	assert_true(_edit_button().visible, "stays to leave the mode")
+	_edit_button().pressed.emit()
+	assert_false(_manager.is_modal_open(), "pressed again it closes")
+	assert_true(_edit_button().visible, "still shown in the base")
+
+
+func test_r_022_22_closing_outside_base_keeps_hidden() -> void:
+	_open_inventory()
+	var farm: FarmZone = GREEN_ZONE_SCENE.instantiate() as FarmZone
+	add_child_autofree(farm)
+	_loader.zone_loaded.emit(farm)
+	_manager.close_top()
+	assert_false(_edit_button().visible, "never outside the base")
+	_open_inventory()
+	_loader.zone_loaded.emit(_base)
+	assert_false(_edit_button().visible, "a screen is open when the base loads")
 
 
 ## Spec 012 (R-012-07): the generator and the chest are built like the
