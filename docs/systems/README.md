@@ -13,6 +13,7 @@
 | — | **Números**: `BALANCE.md` (aquí solo se cita la sección) |
 | — | **Requisitos**: `spec.md` de cada spec (aquí solo se citan sus IDs) |
 | — | **Firma de cada método**: los docstrings `##` del código |
+| — | **Teclas de PC y candidatas**: [../controls.md](../controls.md) |
 
 Si una página y el código no coinciden, manda el código y la página se corrige. Si el código no coincide con su
 spec o su plan, es un hallazgo: se anota en la página y se avisa, no se documenta como si fuera lo previsto.

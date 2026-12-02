@@ -241,6 +241,7 @@ The documents cross-reference each other. Treat each one as the source of truth 
 | `SPECS.md` | Post-MVP features (v1.1+): advanced pieces, red zone, abilities, vehicles, fuel, lore, business model (§23), worlds by seed (§26), Normal/Hardcore modes (§27), factions (§28), crafting tiers (§29) |
 | `ONLINE.md` | Multiplayer roadmap (async, then co-op, then PvP) and the decoupling rules the MVP code must follow now |
 | `TOOLING.md` | Third-party services and **the phase in which each one may be introduced** |
+| `docs/controls.md` | PC keys, the InputMap actions they trigger, and candidate keys for new actions |
 | `docs/systems/` | How the implemented code works today, one page per system, linking to the why in specs and ADRs (never numbers or requirements) |
 
 Rules that follow from this:
