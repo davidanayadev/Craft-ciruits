@@ -92,4 +92,5 @@ Si el porqué de algo no está escrito en ninguna fuente, se pone **"Sin documen
 | Lista de mundos y límites | [worlds.md](worlds.md) | 020 | `SaveManager` (`list_worlds`, `create_new_world`, `discard_world`, `close_world`), `WorldListRules`, `WorldSummary`, `WorldLimitData`, `WorldListScreen` |
 | Pausa en el menú de juego | [pause_menu.md](pause_menu.md) | 018, 020 | `GameMenuFlow`, `GameMenuScreen`, `UIManager.unhandled_back`, `Main` (`_FREEZE_PAUSE`) |
 | Opciones del dispositivo | [device_settings.md](device_settings.md) | 020 | `DeviceSettings`, `SettingsRules`, `SettingsApplier`, `OptionsScreen`, `options.tres`, `default_bus_layout.tres` |
+| Audio (SFX y música) | [audio.md](audio.md) | 023 | `AudioManager`, `AudioCatalog`, `AudioRules`, `StepCadence`, `MusicCrossfade`, `AudioFeedback`, `UiSounds`, `LoopingSound`, `EnemyVoice` |
 | Pantalla de carga | [loading_screen.md](loading_screen.md) | 009, 020 | `LoadingScreen`, `ZoneLoader.load_progressed`, `TipRules`, `LoadingTipsData` |

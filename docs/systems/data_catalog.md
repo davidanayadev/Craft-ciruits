@@ -102,7 +102,7 @@ enemigo), [death.md](death.md) (ruleset, `player_died`, `player_respawned`, relo
   `id` de texto, a diferencia del resto de tipos.
 - `GameManager` está vacío (`get_world_id()` es `""`) hasta que `SaveManager` empieza un Mundo; solo `SaveManager` llama a
   `begin_world` (lo vigila un test).
-- `AudioManager` y `TutorialManager` aún no existen.
+- `AudioManager` existe desde la spec 023 ([audio.md](audio.md)) y usa su propio `AudioCatalog`, no `DataCatalog`; `TutorialManager` aún no existe.
 - Una señal nueva de `EventBus` necesita su fila en architecture §7. Las que se emiten fuera del bus llevan
   `@warning_ignore("unused_signal")`.
 - Un test que instancia `main.tscn` o un `DeathController` debe llamar a `GameManager.clear_visit_counts()` antes

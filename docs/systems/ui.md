@@ -6,7 +6,7 @@
 > Specs: [002](../../specs/002-iso-scene-player-movement/spec.md), [003](../../specs/003-battery/spec.md),
 > [005](../../specs/005-inventory/spec.md), [007](../../specs/007-melee-combat/spec.md),
 > [008](../../specs/008-death-recovery/spec.md), [009](../../specs/009-base-placement-charging/spec.md), [010](../../specs/010-save-profile-world/spec.md), [011](../../specs/011-crafting-repair/spec.md), [012](../../specs/012-wind-generator-chests/spec.md), [013](../../specs/013-loot-box-sites-container-ui/spec.md), [015](../../specs/015-pieces-slots-degradation/spec.md), [017](../../specs/017-memories-core-slots/spec.md), [018](../../specs/018-full-hud/spec.md), [019](../../specs/019-notice-priority/spec.md), [020](../../specs/020-menus-options/spec.md), [022](../../specs/022-inventory-screen-action-card/spec.md) ·
-> Última actualización: spec 022 (la pantalla de inventario adopta la ficha fija); antes, spec 020 (`unhandled_back`, menú de juego como pausa, `OptionsScreen`, `ConfirmScreen`, barra y consejos de carga); antes, spec 019 (avisos con severidad y toasts); antes, spec 018 (HUD completo, menú de juego, lista de avisos); antes, spec 017 (pestaña Recuerdos del banco); antes, spec 015 (`UIManager.close`, `Kind.DROPPED`, panel de equipo, aviso "Pieza rota", barra naranja)
+> Última actualización: spec 023 (`UiSounds`, `AttackButton` en el grupo `silent_buttons`); antes, spec 022 (la pantalla de inventario adopta la ficha fija); antes, spec 020 (`unhandled_back`, menú de juego como pausa, `OptionsScreen`, `ConfirmScreen`, barra y consejos de carga); antes, spec 019 (avisos con severidad y toasts); antes, spec 018 (HUD completo, menú de juego, lista de avisos); antes, spec 017 (pestaña Recuerdos del banco); antes, spec 015 (`UIManager.close`, `Kind.DROPPED`, panel de equipo, aviso "Pieza rota", barra naranja)
 
 ## Piezas
 
@@ -300,7 +300,7 @@ es de `toast_view.tscn`. Los valores del joystick están en
 - Un dedo que estaba pulsado al morir no llega a soltar (la transferencia traga la suelta): por eso `main.gd`
   cancela el joystick y el botón de atacar. Se comprueba a mano en el móvil.
 - Atrás en Android y Tab dependen del motor y se verifican a mano en el móvil.
-- Sin vibración ni sonido con los avisos (spec 019 §4: tareas 4.2 y 4.3). El menú de juego ya pausa y tiene Opciones desde la spec 020.
+- Sin vibración con los avisos (spec 019 §4). El sonido llegó con la spec 023: `UiSounds` suena `ui_click` y `ui_open` ([audio.md](audio.md)); los avisos suenan por el hecho del robot, no por el toast. El menú de juego ya pausa y tiene Opciones desde la spec 020.
 
 ## Cómo extenderlo
 

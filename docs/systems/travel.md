@@ -88,6 +88,7 @@ Usa [world_zones.md](world_zones.md) (`FarmZone`, `generate`, `repopulate`), [ba
 
 ## Trampas y límites
 
+- Spec 023: `AudioFeedback` escucha `travel_started` (con una zona cargada para sus sonidos del mundo y suena `travel`) y `zone_changed` (cambia la música); la zona nueva trae su `%AmbientWind` ([audio.md](audio.md)).
 - Una ruta de escena inexistente: la petición devuelve `OK` y el fallo llega en el sondeo, con errores del motor.
 - Con una ventana de, como mucho, el resto del paso de física de la salida un zombi aún puede golpear (el congelado
   es en diferido). Si el robot muere en ese mismo paso, la zona de origen suma dos visitas (muerte y salida):
