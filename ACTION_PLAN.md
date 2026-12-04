@@ -185,7 +185,7 @@ Hecha con el spec 004, salvo los modelos 3D, la animación y el inventario. Revi
   - [ ] Aplicar daño a HealthComponent del enemigo
   - [ ] Consumo de batería: 1 punto/golpe lanzado, también si falla (BALANCE.md §1.1)
   - [ ] Al matar: otorgar XP directa (zombie lento 2, rápido 3; BALANCE.md §6.2)
-- [ ] Feedback visual (valores en BALANCE.md §11, "Combate"; los SFX de golpe y de daño pasan a la Tarea 4.3, que crea `AudioManager`):
+- [ ] Feedback visual (valores en BALANCE.md §11, "Combate"; los SFX de golpe y de daño pasan a la Tarea 4.3, que crea `AudioManager`: hechos en la spec 023):
   - [ ] Screen shake al golpear (Camera3D shake)
   - [ ] Partículas de impacto con pool (GPUParticles3D, o CPUParticles3D si no van en Compatibility)
   - [ ] Flash blanco en enemigo (modulate temporal)
@@ -382,7 +382,7 @@ Depende de la Tarea 1.2 (inventario) y la Tarea 2.3 (guardado). Antes no existí
 - [x] Lógica pura (`scripts/systems/`): calcular el nivel a partir de la XP total
 - [x] Al ganar XP: si se supera el siguiente umbral, subir de nivel (también varios niveles de golpe) y emitir la señal `level_up(new_level)`
 - [x] Al subir: ampliar los slots del `InventoryComponent` del jugador
-- [ ] Conectar `level_up` a la notificación "Nivel up" (Tarea 4.1: hecho en la spec 019, toast `SUCCESS` y lista "•••") y al SFX de nivel (Tarea 4.3: pendiente)
+- [x] Conectar `level_up` a la notificación "Nivel up" (Tarea 4.1: hecho en la spec 019, toast `SUCCESS` y lista "•••") y al SFX de nivel (Tarea 4.3: hecho en la spec 023)
 - [x] Solo la XP se guarda con la Tarea 2.3; al cargar, recalcular el nivel desde la XP y los slots desde el nivel, antes de que el inventario lea sus slots (decisión nov 2026, spec 014: el nivel es un valor derivado, R-010-24)
 - [x] Test: con 499 XP nivel 4 y 5 slots; con 500 XP nivel 5 y 6 slots; con 1000 XP nivel 7 y 8 slots; con 2000 XP nivel 10 y 8 slots; ganar XP de sobra no pasa del nivel 10
 - [x] Bajar el `stack_max` de chatarra, cables y hierro a 20 / 10 / 10 en sus `.tres` (BALANCE.md §2, decisión nov 2026) y actualizar el test del catálogo que los guarda
@@ -532,12 +532,12 @@ Decisión nov 2026 (PMV.md §6.3, BALANCE.md §6.1-§6.3). Depende de la Tarea 2
   - [x] Botones: Continuar (último mundo jugado) o Jugar (sin mundos), Mundos, Opciones, Salir
   - [x] Lista de mundos (decisión 29 nov 2026): jugar, crear y borrar con confirmación; el máximo sale del derecho del Perfil (demo: un mundo, SPECS.md §23.1)
   - [x] Fondo: imagen de robot en entorno post-apocalíptico (provisional: captura de la base desde el juego)
-  - [ ] Música de fondo (loop): pasa a la Tarea 4.3, que crea `AudioManager` (spec 020)
+  - [x] Música de fondo (loop): pasa a la Tarea 4.3, que crea `AudioManager` (spec 020; hecho en la spec 023)
 - [x] Menú de pausa (dentro del menú de juego "•••", spec 018):
   - [x] Botones: Continuar, Guardar, Opciones, Salir al menú
   - [x] Overlay oscuro sobre juego; congela el mundo mientras está abierto (decisión 29 nov 2026). Escape, atrás y pasar a segundo plano lo abren
 - [x] Menú de opciones (valores en BALANCE.md §11, "Opciones"; se guardan en `user://settings.cfg`):
-  - [x] Volumen: música, SFX, master (buses de audio; los sonidos llegan con la Tarea 4.3)
+  - [x] Volumen: música, SFX, master (buses de audio; los sonidos llegaron con la Tarea 4.3, spec 023)
   - [x] Gráficos: calidad (baja, media, alta)
   - [x] Controles: sensibilidad de joystick (umbral a partir del cual se corre; por defecto 80 %, Tarea 0.3)
 - [x] Pantalla de carga:
@@ -548,27 +548,28 @@ Decisión nov 2026 (PMV.md §6.3, BALANCE.md §6.1-§6.3). Depende de la Tarea 2
 **Entregable**: menús funcionales con opciones.
 
 ### Tarea 4.3: Audio (SFX + música) (20h)
-- [ ] SFX (15-20 sonidos):
-  - [ ] Combate: golpes, impactos, daño recibido, muerte zombie, muerte robot (los SFX de golpe y de daño salieron de la Tarea 1.4, spec 007)
-  - [ ] UI: click botón, abrir menú, crafteo exitoso
-  - [ ] Movimiento: pasos robot, viaje
-  - [ ] Ambiente: viento, máquinas en base, zombies lejanos
-  - [ ] Feedback: batería baja, pieza rota, nivel up
-- [ ] Música (3 tracks):
-  - [ ] Menú principal: tema épico/post-apocalíptico
-  - [ ] Base: tema tranquilo/industrial
-  - [ ] Zona verde: tema de exploración/tensión baja
-- [ ] Sistema de audio:
-  - [ ] Autoload `AudioManager.gd`:
-    - [ ] Métodos: `play_sfx(sound_id)`, `play_music(track_id)`, `set_volume(category, value)`
-    - [ ] Pool de AudioStreamPlayer (para SFX simultáneos)
-    - [ ] Fade in/out para música
-- [ ] Integración:
-  - [ ] Conectar SFX a acciones (golpes, UI, etc.)
-  - [ ] Conectar música a estados (base, zona, combate)
-- [ ] Test: audio funciona en todas las situaciones
+- [x] SFX (15-20 sonidos):
+  - [x] Combate: golpes, impactos, daño recibido, muerte zombie, muerte robot (los SFX de golpe y de daño salieron de la Tarea 1.4, spec 007)
+  - [x] UI: click botón, abrir menú, crafteo exitoso
+  - [x] Movimiento: pasos robot, viaje
+  - [x] Ambiente: viento, máquinas en base, zombies lejanos
+  - [x] Feedback: batería baja, pieza rota, nivel up
+- [x] Música (3 tracks):
+  - [x] Menú principal: tema épico/post-apocalíptico
+  - [x] Base: tema tranquilo/industrial
+  - [x] Zona verde: tema de exploración/tensión baja
+- [x] Sistema de audio:
+  - [x] Autoload `AudioManager.gd`:
+    - [x] Métodos: `play_sfx(sound_id)`, `play_sfx_at(sound_id, position)`, `play_music(track_id)`. Sin `set_volume`: los volúmenes los guarda y aplica la spec 020 en los buses (decisión 2 dic 2026, spec 023)
+    - [x] Pool de AudioStreamPlayer (para SFX simultáneos)
+    - [x] Fade in/out para música
+- [x] Integración:
+  - [x] Conectar SFX a acciones (golpes, UI, etc.)
+  - [x] Conectar música a estados (menú, base, zona; sin música de combate en el PMV, decisión 2 dic 2026, spec 023)
+- [x] Sonidos y licencias (decisión 2 dic 2026, spec 023): lista cerrada de 18 SFX (con el pulso del sonar) y 3 pistas en la spec; solo CC0, con fuente, autor y licencia anotados por archivo
+- [x] Test: audio funciona en todas las situaciones
 
-**Entregable**: audio completo con SFX y música.
+**Entregable**: audio completo con SFX y música. Hecho en la spec 023 (2026-12-04); pendiente para la Tarea 5.1 cambiar `zombie_death`, que casi no se oye en altavoces pequeños (`specs/023-audio/tasks.md`).
 
 ### Tarea 4.4: Animaciones y feedback visual (16h)
 - [ ] Animaciones de personaje:

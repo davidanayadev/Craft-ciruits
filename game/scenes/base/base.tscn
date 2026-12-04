@@ -1,4 +1,4 @@
-[gd_scene load_steps=24 format=3]
+[gd_scene load_steps=25 format=3]
 
 [ext_resource type="Script" path="res://scenes/base/base_zone.gd" id="1_base"]
 [ext_resource type="Resource" path="res://resources/zones/base.tres" id="2_data"]
@@ -8,6 +8,7 @@
 [ext_resource type="Resource" path="res://resources/zones/green_zone.tres" id="6_green"]
 [ext_resource type="PackedScene" path="res://scenes/base/repair_bench.tscn" id="7_bench"]
 [ext_resource type="Script" path="res://scenes/base/build_area.gd" id="8_area"]
+[ext_resource type="Script" path="res://scenes/audio/looping_sound.gd" id="20_ambient"]
 
 [sub_resource type="BoxShape3D" id="wall_shape"]
 size = Vector3(20.6, 4, 0.3)
@@ -237,3 +238,8 @@ omni_range = 8.0
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("environment")
+
+[node name="AmbientWind" type="Node3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("20_ambient")
+sound_id = &"ambient_wind"

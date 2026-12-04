@@ -18,3 +18,4 @@ xp_reward = 10
 ai = ExtResource("2")
 drop_table = ExtResource("3")
 piece_drop = ExtResource("4")
+death_sound_id = &"machine_death"

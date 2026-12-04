@@ -478,6 +478,17 @@ Si pieza.durabilidad <= 0 → Pieza rota; el siguiente golpe degrada la siguient
 | **Rango de la sensibilidad en Opciones** | Ver "Opciones" | Decisión 29 nov 2026, spec 020 |
 | **Resaltado de la ranura destino** | 0.4 s | Pantallas de contenedor e inventario: tras mover una pila, la ranura o ranuras que la reciben se iluminan (decisión nov 2026, spec 013; el inventario con "Colocar…", dic 2026, spec 022) |
 
+**Audio** (valores iniciales, decisión 2 dic 2026, spec 023; estimaciones a ajustar en el móvil). El nivel de mezcla de cada sonido (dB) no es balance: vive solo en su `.tres`:
+
+| Parámetro | Valor | Notas |
+|---|---|---|
+| **SFX a la vez** | 8 | Tamaño del pool de reproductores. Lleno: el sonido nuevo usa el reproductor que empezó primero |
+| **Fundido de música** | 1,5 s | Al cambiar de pista sale la anterior y entra la nueva en este tiempo; también al apagarla |
+| **Intervalo de pasos al andar** | 0,5 s | Un `footstep` por paso |
+| **Intervalo de pasos al correr** | 0,33 s | |
+| **Gemido de zombie** | Cada 6 a 12 s, al azar | Por cada zombie vivo en la zona cargada |
+| **Distancia máxima de los sonidos posicionales** | 20 m | Desde el robot. Igual que el alcance del sonar ("HUD"): lo que aún no se ve ya se oye |
+
 **HUD** (valores iniciales, decisión nov 2026, spec 018; ajustar en el móvil):
 
 | Parámetro | Valor | Notas |

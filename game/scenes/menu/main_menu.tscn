@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://scenes/menu/main_menu.gd" id="1_menu"]
 [ext_resource type="PackedScene" path="res://scenes/main.tscn" id="2_main"]
@@ -9,6 +9,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/toast_stack.tscn" id="7_toast_stack"]
 [ext_resource type="Resource" path="res://resources/ui/toasts.tres" id="8_toasts"]
 [ext_resource type="Script" path="res://scenes/settings/settings_applier.gd" id="9_applier"]
+[ext_resource type="Script" path="res://scenes/ui/ui_sounds.gd" id="20_ui_sounds"]
 
 [sub_resource type="StyleBoxFlat" id="blocked"]
 bg_color = Color(0.08, 0.09, 0.1, 0.9)
@@ -136,3 +137,8 @@ config = ExtResource("8_toasts")
 [node name="SettingsApplier" type="Node" parent="."]
 unique_name_in_owner = true
 script = ExtResource("9_applier")
+
+[node name="UiSounds" type="Node" parent="." node_paths=PackedStringArray("root")]
+unique_name_in_owner = true
+script = ExtResource("20_ui_sounds")
+root = NodePath("..")

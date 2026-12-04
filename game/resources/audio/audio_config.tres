@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="AudioConfigData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/audio_config_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+sfx_voices = 8
+music_fade_s = 1.5
+step_interval_walk_s = 0.5
+step_interval_run_s = 0.33
+groan_interval_min_s = 6.0
+groan_interval_max_s = 12.0
+positional_max_distance_m = 20.0

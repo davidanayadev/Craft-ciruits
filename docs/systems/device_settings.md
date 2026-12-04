@@ -56,7 +56,7 @@ Baja/Media/Alta" (estimaciones a medir en Android). Claves del archivo: `[audio]
 | Lista blanca del texto antes de `ConfigFile.parse` | `ConfigFile` construye objetos (`Resource(...)`); verificado en 4.7.2 | [plan D11](../../specs/020-menus-options/plan.md), R-020-37 |
 | Solo `;` es comentario | Para `ConfigFile`, `#` empieza una clave | [plan D11, §9](../../specs/020-menus-options/plan.md) |
 | Sensibilidad y margen derivados de `controls.tres` | Una sola fuente (P2) | [plan D10](../../specs/020-menus-options/plan.md), R-020-40 |
-| Buses Master, Music, SFX sin `AudioManager` | El audio llega con ACTION_PLAN 4.3 | [spec 020 pregunta 5](../../specs/020-menus-options/spec.md), [plan D13](../../specs/020-menus-options/plan.md) |
+| Buses Master, Music, SFX sin `AudioManager` (hasta la spec 023) | El audio llegó con ACTION_PLAN 4.3: `AudioManager` solo elige el bus de cada sonido y no tiene volumen propio ([audio.md](audio.md)) | [spec 020 pregunta 5](../../specs/020-menus-options/spec.md), [plan D13](../../specs/020-menus-options/plan.md), R-023-05 |
 | `default_bus_layout.tres` se carga solo | Verificado en 4.7.2; `project.godot` no cambia | [plan D13](../../specs/020-menus-options/plan.md) |
 | Calidad: viewport, atlas y sol de la zona | Compatibility admite MSAA y escala 3D | [plan D12](../../specs/020-menus-options/plan.md), R-020-39 |
 | Tests con archivo propio bajo `user://tests/` | Ningún test toca `user://settings.cfg` | [plan D20](../../specs/020-menus-options/plan.md) |

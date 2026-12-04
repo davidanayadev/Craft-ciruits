@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="SoundData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/sound_data.gd" id="1"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/battery_low.ogg" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"battery_low"
+stream = ExtResource("2")
+bus = &"SFX"

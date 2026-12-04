@@ -2,7 +2,7 @@
 
 > Las dos estructuras que completan la base: el generador sube la batería máxima y fabrica baterías portátiles con el
 > tiempo, y el cofre es el único almacén que sobrevive a la muerte. Su estado vive bajo `World`, no en la instancia.
-> Specs: [012](../../specs/012-wind-generator-chests/spec.md) · Última actualización: spec 012
+> Specs: [012](../../specs/012-wind-generator-chests/spec.md) · Última actualización: spec 012; spec 023 añade el zumbido (`%Hum`)
 
 ## Piezas
 
@@ -94,6 +94,7 @@ y el reloj `ITimeService` de `GameManager.get_time_service()` ([death.md](death.
 
 ## Trampas y límites
 
+- Spec 023: `WindGenerator` lleva un `LoopingSound` `%Hum` (`generator_hum`, posicional) que `bind_state` arranca con estado y para sin él; la vista previa de colocación nunca se enlaza y no suena ([audio.md](audio.md)).
 - La hora solo se lee por `ITimeService`; un test busca `Time.get_unix_time` fuera de `LocalTimeService`. Cambiar la hora del móvil adelanta el generador (aceptado en el PMV).
 - `BaseStructures.time_service` se toma en `_ready()`; los tests asignan un `FakeTimeService` antes de colocar o enlazar la base.
 - `WindGenerator.bind_state` guarda el servicio de hora: si un test lo cambia, hay que volver a enlazar la base.

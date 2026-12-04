@@ -3,7 +3,7 @@
 > `MainMenu` es la escena principal del juego: sin zona, sin mundo aplicado y sin robot. Ofrece Continuar, Jugar,
 > Mundos, Opciones y Salir, y arranca una partida cambiando a un `Main` que ya sabe qué mundo cargar. "Salir al menú"
 > hace el camino inverso y libera `Main` entero.
-> Specs: [020](../../specs/020-menus-options/spec.md) · Última actualización: spec 020
+> Specs: [020](../../specs/020-menus-options/spec.md) · Última actualización: spec 023 (música del menú y `UiSounds`); antes, spec 020
 
 ## Piezas
 
@@ -73,6 +73,7 @@ Usa [worlds.md](worlds.md), [device_settings.md](device_settings.md), [save.md](
 
 ## Trampas y límites
 
+- Spec 023: `MainMenu._ready` pide la pista `menu` a `AudioManager` y su nodo `UiSounds` suena sus botones y pantallas ([audio.md](audio.md)).
 - Un mundo que pasa a ser de versión más nueva entre listarlo y jugarlo deja `Main` bloqueado con la `NoticeScreen`
   hasta cerrar la app ([plan §8](../../specs/020-menus-options/plan.md)).
 - `change_scene_to_node` falla dentro del `_ready` de la escena que entra: por eso la vuelta al menú de la creación

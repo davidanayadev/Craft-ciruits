@@ -35,6 +35,8 @@ extends CharacterBody3D
 ## it asks the sonar first and only then queries the sonar targets of the tree
 ## once, pays the pulse with battery like a swing and is ready again after a
 ## death or a travel (R-018-16, R-018-17, R-018-21).
+## It publishes its gait as state when it changes (spec 023, plan D5), so the
+## footsteps follow the gait it already computes for the battery.
 
 ## A hit landed on this robot, after its wear and its battery damage were
 ## applied (spec 006, spec 015 R-015-54).
@@ -47,6 +49,9 @@ signal throw_requested(player: Robot, slot_index: int, quantity: int)
 signal build_requested(player: Robot, recipe: RecipeData)
 ## A request to use a consumable was refused; the HUD shows tr(error_key) (spec 012, plan D19).
 signal use_refused(error_key: StringName)
+## The gait of the last physics step changed (state, spec 023 plan D5): IDLE,
+## WALK or RUN from the intent, as the battery drains.
+signal gait_changed(gait: LocomotionSystem.Gait)
 
 ## Group of every player entity; set in robot.tscn. Enemies look their target
 ## up here instead of holding a reference, so co-op needs no change.
@@ -70,6 +75,8 @@ var _movement: MovementStatsData = null
 ## Memory modifiers of the last recompute: engrams_changed and level_changed
 ## recompute only when these change (plan 017 D12).
 var _applied_engram_modifiers: Array[StatModifier] = []
+## The gait of the last physics step, published by gait_changed.
+var _gait: LocomotionSystem.Gait = LocomotionSystem.Gait.IDLE
 
 @onready var player_input: PlayerInput = %PlayerInput
 @onready var battery: BatteryComponent = %BatteryComponent
@@ -312,7 +319,9 @@ func _move(delta: float) -> void:
 	velocity = LocomotionSystem.horizontal_velocity(world_dir, run_intent, _movement)
 	# The gait comes from the intent, not from the real displacement: pushing
 	# against a wall drains like walking (plan 003 §7).
-	battery.tick(delta, LocomotionSystem.gait(world_dir, run_intent, _movement))
+	var gait: LocomotionSystem.Gait = LocomotionSystem.gait(world_dir, run_intent, _movement)
+	battery.tick(delta, gait)
+	_set_gait(gait)
 	if world_dir != Vector3.ZERO:
 		rotation.y = LocomotionSystem.rotate_toward_yaw(
 			rotation.y,
@@ -321,6 +330,13 @@ func _move(delta: float) -> void:
 			delta
 		)
 	move_and_slide()
+
+
+func _set_gait(gait: LocomotionSystem.Gait) -> void:
+	if gait == _gait:
+		return
+	_gait = gait
+	gait_changed.emit(gait)
 
 
 ## Every swing costs battery, hit or miss (R-007-10). The animation is only

@@ -2,7 +2,7 @@
 
 > El menú "•••" es la pausa: mientras está abierto `World` está congelado. Ofrece Continuar, Guardar, Opciones y
 > Salir al menú; Escape, atrás de Android y pasar a segundo plano lo abren.
-> Specs: [018](../../specs/018-full-hud/spec.md), [020](../../specs/020-menus-options/spec.md) · Última actualización: spec 020
+> Specs: [018](../../specs/018-full-hud/spec.md), [020](../../specs/020-menus-options/spec.md) · Última actualización: spec 023 (sonido con el menú abierto); antes, spec 020
 
 ## Piezas
 
@@ -59,6 +59,7 @@ Sin recursos ni números. Textos `GAME_MENU_CONTINUE`, `GAME_MENU_SAVE`, `GAME_M
 
 ## Trampas y límites
 
+- Spec 023: con el menú abierto la música sigue y el viento, los gemidos y los pasos se paran con `World` (`Main` avisa a `AudioFeedback`); abrirlo suena `ui_open` ([audio.md](audio.md)).
 - En el PC `NOTIFICATION_APPLICATION_PAUSED` no llega: la pausa al segundo plano solo se prueba en Android.
 - La pausa congela todo `World` porque el PMV es de un jugador; en cooperativo (v2.0) no podrá ([spec 020 §4](../../specs/020-menus-options/spec.md)).
 - Muerte y transferencia quedan fuera por `_can_open_overlay` (el robot muerto no tiene batería hasta reaparecer).

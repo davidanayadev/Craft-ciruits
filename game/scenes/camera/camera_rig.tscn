@@ -9,3 +9,6 @@ config = ExtResource("2_config")
 
 [node name="Camera" type="Camera3D" parent="."]
 unique_name_in_owner = true
+
+[node name="Listener" type="AudioListener3D" parent="."]
+unique_name_in_owner = true

@@ -19,7 +19,7 @@ HUD: sonar, piece status, consumables and notices, ACTION_PLAN Tarea 4.1) is don
 toasts, a revision of ACTION_PLAN Tarea 4.1) is done. Spec 020 (menus: main menu, worlds, pause, options and loading
 screen, ACTION_PLAN Tarea 4.2) is done. Spec 021 (enemies hit on arrival and the attack interval is the minimum time
 between hits, a revision of ACTION_PLAN Tareas 1.3 and 3.3) is done. Spec 022 (inventory screen with the fixed action card, the rest of
-ACTION_PLAN Tarea 4.1) is done.
+ACTION_PLAN Tarea 4.1) is done. Spec 023 (audio: SFX, music and `AudioManager`, ACTION_PLAN Tarea 4.3) is done.
 `game/` has its
 settings, i18n, InputMap, GUT 9.7.1 (ADR
 `specs/decisions/0002-test-framework-gut.md`), export presets, CI, and a playable prototype
@@ -92,7 +92,7 @@ a fixed action card; a tap only selects, the move button names its destination, 
 with Cancel or back, "Take all", and the receiving slots light up; moves through `InventoryRules.move_to_slot` /
 `transfer`) or collects from a generator. Bench, inventory
 and container screens close with a tap outside their panel (`UIScreen.closes_on_outside_tap`). The `EventBus`,
-`GameManager`, `DataRegistry` and `SaveManager` autoloads exist. Pieces are equipped (spec 015): the robot's
+`GameManager`, `DataRegistry`, `SaveManager` and `AudioManager` autoloads exist. Pieces are equipped (spec 015): the robot's
 `EquipmentComponent` (first of the `persistent` group in `robot.tscn`) holds an Arms, a Legs and a Core slot, the inventory
 screen's `EquipmentPanel` equips and unequips with durability bars and the resulting stats, and `StatsComponent`
 computes the final stats from `robot_base_stats.tres` and the pieces' `StatModifier`s (pure `StatsCalculator`) for the
@@ -143,8 +143,17 @@ back with no screen open) and going to the background open it. `DeviceSettings` 
 (`SettingsTestSupport`). The inventory screen (spec 022) works like the container screen: a header with occupancy,
 the `EquipmentPanel` beside the grid and a fixed action card with one selection (an inventory or equipment slot), a
 primary button that names its action ("Use", "Equip", "Unequip"), "Place..." inside the same inventory and "Throw";
-the HUD "Edit base" button hides while any screen other than placement is open (`BuildFlow`). The next spec is not
-chosen yet: ACTION_PLAN Tarea 4.3 is next in order.
+the HUD "Edit base" button hides while any screen other than placement is open (`BuildFlow`). Audio (spec 023): the
+`AudioManager` autoload only plays by id from `resources/audio/audio_catalog.tres` (`AudioCatalog` of `SoundData` and
+`MusicTrackData`, numbers in `AudioConfigData`), one-shots through a fixed pool of voices (the oldest is reused when
+all are busy) and music with a crossfade (`MusicCrossfade`); it never decides when something sounds. `AudioFeedback`
+in `Main` turns the local robot's facts and the `EventBus` into sounds and the zone's `music_track_id` into music,
+`UiSounds` clicks buttons and opens screens (not those in the `silent_buttons` group), `LoopingSound` plays the wind of
+each zone and the hum of a placed generator, and `EnemyVoice` groans on a seeded RNG stream and sounds its
+`EnemyData.death_sound_id`. Positional sounds are heard from an `AudioListener3D` under the camera rig. Freezing
+`World` pauses world sounds (`SoundData.plays_while_frozen` keeps interface sounds going) and the game mutes in the
+background. Every audio file is CC0 with its source in `game/assets/CREDITS.md`. The next spec is not chosen yet:
+ACTION_PLAN Tarea 4.4 is next in order.
 
 ## Commands
 

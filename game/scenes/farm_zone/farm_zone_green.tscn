@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://scenes/farm_zone/enemy_spawner.gd" id="6_spawner"]
 [ext_resource type="PackedScene" path="res://scenes/zones/exit_point.tscn" id="7_exit"]
 [ext_resource type="Resource" path="res://resources/zones/base.tres" id="8_base"]
+[ext_resource type="Script" path="res://scenes/audio/looping_sound.gd" id="20_ambient"]
 
 [sub_resource type="CylinderShape3D" id="CylinderShape3D_8p0ua"]
 
@@ -599,3 +600,8 @@ shadow_enabled = true
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1807763741]
 environment = SubResource("Environment_oraat")
+
+[node name="AmbientWind" type="Node3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("20_ambient")
+sound_id = &"ambient_wind"

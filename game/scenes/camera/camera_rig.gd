@@ -4,6 +4,9 @@ extends Node3D
 ## follows the target, keeping the same angle and distance.
 ## It can shake (spec 007): the camera is displaced in the plane of the screen
 ## with its offsets, so the position that follows the target is never touched.
+## Spec 023: the audio listener sits at the rig's origin, the followed robot,
+## with the camera's yaw so left and right match the screen (plan D4): with the
+## camera as listener every sound would be at its distance from the robot.
 
 ## Seed of the shake directions. Presentation only: the world seed has no say.
 const SHAKE_SEED := 1
@@ -17,12 +20,14 @@ var _shake_seconds_left: float = 0.0
 var _shake_rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 @onready var camera: Camera3D = %Camera
+@onready var listener: AudioListener3D = %Listener
 
 
 func _ready() -> void:
 	_shake_rng.seed = SHAKE_SEED
 	set_process(false)
 	apply_config()
+	listener.make_current()
 
 
 func _process(delta: float) -> void:

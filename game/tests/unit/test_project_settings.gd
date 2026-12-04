@@ -113,6 +113,18 @@ func test_r_010_02_save_manager_autoload_after_game_manager() -> void:
 	assert_gt(save_manager.get_index(), game_manager.get_index(), "after GameManager")
 
 
+## Spec 023: AudioManager only plays what it is asked to; it loads after SaveManager.
+func test_r_023_01_audio_manager_autoload() -> void:
+	assert_eq(_get_string("autoload/AudioManager"), "*res://scripts/autoload/audio_manager.gd")
+	var root: Window = get_tree().root
+	var save_manager: Node = root.get_node_or_null("SaveManager")
+	var audio_manager: Node = root.get_node_or_null("AudioManager")
+	assert_not_null(audio_manager, "AudioManager is a node under /root")
+	if save_manager == null or audio_manager == null:
+		return
+	assert_gt(audio_manager.get_index(), save_manager.get_index(), "after SaveManager")
+
+
 func test_r_004_12_interaction_physics_layer_named() -> void:
 	# The name is what the editor shows; the number lives in the component.
 	var setting: String = "layer_names/3d_physics/layer_%d" % InteractableComponent.PHYSICS_LAYER

@@ -4,7 +4,7 @@
 > script y una sola IA (máquina de estados pura) sirven a las dos escenas; cada población se coloca desde la semilla
 > del mundo con su propio spawner y sale de su propio pool.
 > Specs: [006](../../specs/006-zombies/spec.md), [007](../../specs/007-melee-combat/spec.md),
-> [008](../../specs/008-death-recovery/spec.md) · [010](../../specs/010-save-profile-world/spec.md) · [016](../../specs/016-hostile-robot/spec.md) · [021](../../specs/021-enemy-first-hit/spec.md) · Última actualización: spec 021 (primer golpe al llegar)
+> [008](../../specs/008-death-recovery/spec.md) · [010](../../specs/010-save-profile-world/spec.md) · [016](../../specs/016-hostile-robot/spec.md) · [021](../../specs/021-enemy-first-hit/spec.md) · Última actualización: spec 023 (`EnemyVoice`, `death_sound_id`, `idle_sound_id`); antes, spec 021 (primer golpe al llegar)
 
 ## Piezas
 
@@ -21,6 +21,7 @@
 | `EnemyAiData` | Recurso | `game/scripts/data/enemy_ai_data.gd` | Radios y pausas de la IA; los dos zombies comparten uno y el robot tiene el suyo |
 | `EnemySpawnEntryData` | Recurso | `game/scripts/data/enemy_spawn_entry_data.gd` | Una línea de `enemy_spawns` o `hostile_robot_spawns` de `ZoneData`: enemigo, `min_count`, `weight` |
 | `EnemySpawner` | Nodo 3D de la zona | `game/scenes/farm_zone/enemy_spawner.gd` | Coloca una población de una visita y la devuelve al pool. `enum Population { ZOMBIES, HOSTILE_ROBOTS }` y `rules_for()` |
+| `EnemyVoice` | Nodo 3D hijo del enemigo | `game/scenes/entities/enemy_voice.gd` | Gemido y sonido de muerte (spec 023); `Enemy.activate` lo arranca con una semilla derivada de `brain_seed`. Ver [audio.md](audio.md) |
 | `ObjectPool` | Componente genérico | `game/scripts/components/object_pool.gd` | Reutiliza instancias de una escena: `World/ZombiePool` y `World/HostileRobotPool` |
 | `ZonePopulation` | Sistema puro | `game/scripts/systems/zone_population.gd` | `pick_enemy_spawns()`: número, tipo y marcador; sirve a las dos poblaciones |
 | `.tres` | Datos | `resources/enemies/` (`zombie_slow`, `zombie_fast`, `hostile_robot_basic`), `resources/ai/` (`zombie_ai`, `hostile_robot_ai`), `resources/loot/` (`zombie_drop`, `hostile_robot_drop`), `resources/piece_drops/`, `resources/zones/green_zone.tres` | Valores reales |
@@ -144,7 +145,7 @@ que el máximo de cada población. `drop_table = null` o `piece_drop = null` sig
 
 ## Cómo extenderlo
 
-- Enemigo nuevo: `.tres` de `EnemyData` en `resources/enemies/` (valores a BALANCE primero), registrarlo en el catálogo,
+- Enemigo nuevo: `.tres` de `EnemyData` en `resources/enemies/` (valores a BALANCE primero), con `death_sound_id` e `idle_sound_id` si suena (ids de [audio.md](audio.md)), registrarlo en el catálogo,
   con su `ai`, `drop_table` y `piece_drop` si procede. Si comparte población, una entrada en `enemy_spawns`; si no,
   su escena con `enemy.gd`, su pool y una `Population` nueva **al final** del enum con su `rules_for` y sus flujos.
 - Otro comportamiento: nuevo `EnemyAiData`. Una subclase de `Enemy` solo con la primera diferencia de comportamiento real.

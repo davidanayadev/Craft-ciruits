@@ -86,8 +86,8 @@ visita, luego el elemento), así que las semillas anteriores no cambian. Flujos:
 
 | Recurso | Clase | Valores en BALANCE |
 |---|---|---|
-| `resources/zones/green_zone.tres` | `ZoneData` (`box_max_per_site`, spec 013) | [§7.1](../../BALANCE.md) (cajas, sitios, máximo por sitio, enemigos, tamaño), reposición [§7.2](../../BALANCE.md) |
-| `scenes/farm_zone/farm_zone_green.tscn` (sitios y marcadores) | Diseño de nivel | [§7.1](../../BALANCE.md) "Sitios de cajas"; lo comprueba un test |
+| `resources/zones/green_zone.tres` | `ZoneData` (`box_max_per_site`, spec 013; `music_track_id`, spec 023) | [§7.1](../../BALANCE.md) (cajas, sitios, máximo por sitio, enemigos, tamaño), reposición [§7.2](../../BALANCE.md) |
+| `scenes/farm_zone/farm_zone_green.tscn` (sitios y marcadores; `%AmbientWind`, spec 023) | Diseño de nivel | [§7.1](../../BALANCE.md) "Sitios de cajas"; lo comprueba un test |
 | `resources/config/world_grid.tres` | `WorldGridConfigData` | [§7](../../BALANCE.md) (celda del mapa global) |
 
 ## Decisiones

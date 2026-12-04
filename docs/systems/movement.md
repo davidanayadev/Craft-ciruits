@@ -5,7 +5,7 @@
 > Specs: [002](../../specs/002-iso-scene-player-movement/spec.md), [007](../../specs/007-melee-combat/spec.md)
 > (entrada de ataque y sacudida de cámara), [009](../../specs/009-base-placement-charging/spec.md) (motivos de
 > bloqueo, `place_at`), [015](../../specs/015-pieces-slots-degradation/spec.md) (velocidades de las piernas como stats), [018](../../specs/018-full-hud/spec.md) (acción `sonar_pulse` y pulsaciones del HUD) ·
-> Spec [020](../../specs/020-menus-options/spec.md) (umbral de correr ajustable). Última actualización: spec 020
+> Spec [020](../../specs/020-menus-options/spec.md) (umbral de correr ajustable). Última actualización: spec 023 (`Robot.gait_changed`, `%Listener`); antes, spec 020
 
 ## Piezas
 
@@ -19,7 +19,7 @@
 | `LocomotionSystem` | sistema puro | `game/scripts/systems/locomotion_system.gd` | Dirección relativa a cámara, marcha, velocidad, giro |
 | `MovementStatsData` | Resource (objeto de valor) | `game/scripts/data/movement_stats_data.gd` | Velocidades y si puede correr; lo construye `StatsComponent.get_movement()`, sin `.tres` ([stats.md](stats.md)) |
 | `ControlConfigData` | Resource | `game/scripts/data/control_config_data.gd` | Umbrales del joystick y giro (`resources/config/controls.tres`) |
-| `CameraRig` | Node3D | `game/scenes/camera/camera_rig.gd` | Aplica la config, sigue al objetivo y sacude (`shake()`, spec 007) |
+| `CameraRig` | Node3D | `game/scenes/camera/camera_rig.gd` | Aplica la config, sigue al objetivo y sacude (`shake()`, spec 007); su `%Listener` (`AudioListener3D`, spec 023) es el oído del juego: en el origen del rig, con el yaw de la cámara |
 | `CameraConfigData` | Resource | `game/scripts/data/camera_config_data.gd` | Ángulos, distancia y tamaño ortográfico (`resources/config/camera.tres`) |
 
 ## Cómo funciona
@@ -113,6 +113,7 @@ y suelta el joystick durante la transferencia).
 - Mientras la colocación está abierta (incluido `EDIT_PICK`) el robot no se mueve: es una pantalla de `UIManager`.
 - `force_touch_debug` es un flag exportado del nodo `TouchControls`; la UI táctil solo se oculta si no hay pantalla
   táctil y el flag está apagado.
+- `Robot.gait_changed(gait)` (spec 023) es una señal de estado que se emite al cambiar la marcha; la escucha `AudioFeedback` para los pasos ([audio.md](audio.md)).
 - Si falta `config` en `CameraRig` solo se registra error; si falta `camera_rig` en `Robot` se usa el yaw 0.
 - Un evento de ratón emulado desde un toque (`device = -1`) no casa con la acción `attack` (la del ratón es
   `device = 32`), así que tocar el joystick o el escenario en Android no es un golpe
@@ -140,7 +141,7 @@ y suelta el joystick durante la transferencia).
 | `game/tests/unit/test_joystick_logic.gd` | Zona muerta, histéresis de correr, límite de radio, dirección |
 | `game/tests/unit/test_floating_joystick.gd` | Mitad izquierda, un solo dedo, liberación, UI táctil y debug |
 | `game/tests/unit/test_player_input.gd` | Bloqueo de entrada (joystick, teclado, interactuar), motivos independientes y `blocked_changed`, `poll_attack` (pulsación no encolada, evento no gestionado, ratón emulado, sin quedarse pegado), pulsaciones pendientes del sonar y de consumibles (no se guardan bloqueado, se consumen una vez) |
-| `game/tests/unit/test_camera_rig.gd` | Sacudida: desplaza, no supera la fuerza, vuelve a 0, gana la más fuerte |
+| `game/tests/unit/test_camera_rig.gd` | Sacudida: desplaza, no supera la fuerza, vuelve a 0, gana la más fuerte; el `%Listener` es el actual, sigue al objetivo y lleva el yaw de la cámara (spec 023) |
 | `game/tests/unit/test_movement_resources.gd` | Controles y cámara contra BALANCE |
 | `game/tests/integration/test_robot_equipment.gd` | Con piernas anda y corre; sin ellas anda lento y nunca corre (R-015-15) |
 | `game/tests/integration/test_robot_movement.gd` | Capsule, andar por InputMap, parada sin deslizar, obstáculo |
