@@ -6,6 +6,8 @@ extends Control
 ## the world list, the options and the confirmation through its own UIManager,
 ## shows save notices as toasts (plan D25) and starts a game by switching to a
 ## Main that knows which World to start (plan D2, D3).
+## Spec 023: it asks for the menu track when it shows (R-023-09); its UiSounds
+## clicks its buttons and sounds its screens.
 
 const BUTTON_CONTINUE := &"continue"
 const BUTTON_PLAY := &"play"
@@ -53,6 +55,7 @@ func _ready() -> void:
 	_settings_applier.bind(_settings)
 	_background.accessibility_name = tr(_BACKGROUND_NAME_KEY)
 	_connect_buttons()
+	AudioManager.play_music(AudioIds.TRACK_MENU)
 	# Before anything is read: a damaged file is reported while reading (D25).
 	SaveManager.save_notice.connect(_show_notice)
 	var profile: ActionResult = SaveManager.load_profile()

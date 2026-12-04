@@ -6,6 +6,8 @@ extends StaticBody3D
 ## "full" (R-012-21), repainted on generator_changed and once per second by a
 ## presentation Timer, never in _process (plan D17). The blades turn with a
 ## looping AnimationPlayer (R-012-22). Interacting only announces `used`.
+## A generator with a state hums (spec 023, R-023-27); the placement preview,
+## never bound, stays silent (plan 023 D8).
 
 ## A player interacted with this generator.
 signal used(user: Node3D)
@@ -20,6 +22,7 @@ var _time_service: ITimeService = null
 @onready var _interactable: InteractableComponent = %Interactable
 @onready var _label: Label3D = %Label
 @onready var _refresh_timer: Timer = %RefreshTimer
+@onready var _hum: LoopingSound = %Hum
 
 
 func _ready() -> void:
@@ -37,6 +40,9 @@ func bind_state(state: WindGeneratorComponent, time_service: ITimeService) -> vo
 	_time_service = time_service
 	if _state != null:
 		_state.generator_changed.connect(_refresh)
+		_hum.start()
+	else:
+		_hum.stop()
 	_refresh()
 
 

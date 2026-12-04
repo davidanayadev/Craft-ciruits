@@ -251,7 +251,7 @@ grow_vertical = 0
 focus_mode = 0
 theme_override_font_sizes/font_size = 40
 
-[node name="AttackButton" type="Button" parent="SafeArea"]
+[node name="AttackButton" type="Button" parent="SafeArea" groups=["silent_buttons"]]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 3

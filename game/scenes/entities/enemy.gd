@@ -11,6 +11,8 @@ extends CharacterBody3D
 ## player's hit kills it, announces it on the EventBus (spec 007) and rolls
 ## its drop table once, with the seed it was given (spec 008), then its piece
 ## drop with the same RNG (spec 016).
+## Its EnemyVoice groans and sounds its death (spec 023), seeded from its
+## brain seed on each activate().
 
 ## Its HealthComponent reached 0. Whoever placed it returns it to the pool.
 signal defeated(enemy: Enemy)
@@ -32,6 +34,7 @@ var _patrol_point: Vector3 = Vector3.INF
 @onready var _animation_player: AnimationPlayer = %AnimationPlayer
 @onready var _hurtbox: HurtboxComponent = %Hurtbox
 @onready var _hit_flash: HitFlashComponent = %HitFlash
+@onready var _voice: EnemyVoice = %EnemyVoice
 
 
 func _ready() -> void:
@@ -84,6 +87,8 @@ func activate(data: EnemyData, home: Vector3, brain_seed: int, drop_seed: int) -
 	_hurtbox.reset()
 	_hit_flash.clear()
 	_animation_player.play(ANIMATION_IDLE)
+	# Its groans have their own stream of its brain seed (spec 023, plan D10).
+	_voice.start(data, SeededRng.derive_seed(brain_seed, Vector2i.ZERO, SeededRng.STREAM_ENEMY_VOICE))
 	set_physics_process(true)
 
 

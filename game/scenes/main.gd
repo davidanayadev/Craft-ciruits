@@ -33,6 +33,8 @@ extends Node
 ## its own reason; Escape, Android back (UIManager.unhandled_back) and going to
 ## the background open it when an overlay may open. SettingsApplier applies the
 ## device settings to the engine, the loaded zone and the joystick.
+## Spec 023: AudioFeedback turns the local robot's facts, the travels and the
+## zone's music into sounds; it pauses the world's sounds with World.
 
 @onready var _robot: Robot = %Robot
 @onready var _camera_rig: CameraRig = %CameraRig
@@ -46,6 +48,7 @@ extends Node
 @onready var _transfer_screen: TransferScreen = %TransferScreen
 @onready var _loading_screen: LoadingScreen = %LoadingScreen
 @onready var _combat_feedback: CombatFeedback = %CombatFeedback
+@onready var _audio_feedback: AudioFeedback = %AudioFeedback
 @onready var _debug_hud: DebugHud = %DebugHud
 @onready var _build_flow: BuildFlow = %BuildFlow
 @onready var _base_structures: BaseStructures = %BaseStructures
@@ -93,6 +96,7 @@ func _ready() -> void:
 	_hud.sonar_pressed.connect(_robot.player_input.press_sonar_pulse)
 	_hud.consumable_pressed.connect(_robot.player_input.press_use_consumable)
 	_combat_feedback.bind(_robot, _camera_rig, _hud)
+	_audio_feedback.bind(_robot, _zone_loader)
 	_debug_hud.bind(_robot)
 	_debug_hud.bind_base_structures(_base_structures)
 	_build_flow.bind(_robot, _hud, _zone_loader)
@@ -424,3 +428,4 @@ func _set_world_frozen(frozen: bool, reason: StringName) -> void:
 		_freeze_reasons.erase(reason)
 	var any_reason: bool = not _freeze_reasons.is_empty()
 	_world.process_mode = Node.PROCESS_MODE_DISABLED if any_reason else Node.PROCESS_MODE_INHERIT
+	_audio_feedback.set_world_frozen(any_reason)

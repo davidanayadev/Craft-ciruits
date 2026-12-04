@@ -98,3 +98,18 @@ func test_r_007_24_same_directions_every_run() -> void:
 	other.advance_shake(STEP)
 	var other_offset: Vector2 = Vector2(other.camera.h_offset, other.camera.v_offset)
 	assert_eq(_offset(), other_offset, "its own seeded generator, not the global one")
+
+
+## Spec 023 (R-023-29, plan D4): positional sounds are heard from the robot the
+## rig follows, with the camera's yaw, not from the camera 20 m away.
+func test_r_023_29_listener_is_current_at_target() -> void:
+	var target: Node3D = Node3D.new()
+	add_child_autofree(target)
+	target.global_position = Vector3(4.0, 0.0, -6.0)
+	_rig.target = target
+	await wait_physics_frames(2)
+	assert_true(_rig.listener.is_current(), "the rig's listener is the current one")
+	assert_eq(_rig.listener.global_position, target.global_position, "at the followed target")
+	assert_almost_eq(
+		_rig.listener.global_rotation.y, _rig.camera.global_rotation.y, 0.0001, "with the camera's yaw"
+	)

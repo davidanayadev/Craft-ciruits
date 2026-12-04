@@ -39,3 +39,4 @@ enemy_spawns = Array[ExtResource("2")]([SubResource("slow"), SubResource("fast")
 hostile_robot_count_min = 0
 hostile_robot_count_max = 1
 hostile_robot_spawns = Array[ExtResource("2")]([SubResource("hostile_robot")])
+music_track_id = &"farm"

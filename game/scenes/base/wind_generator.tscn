@@ -1,7 +1,8 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://scenes/base/wind_generator.gd" id="1_generator"]
 [ext_resource type="Script" path="res://scripts/components/interactable_component.gd" id="2_interactable"]
+[ext_resource type="Script" path="res://scenes/audio/looping_sound.gd" id="3_hum"]
 
 [sub_resource type="CylinderShape3D" id="body_shape"]
 height = 3.0
@@ -113,3 +114,10 @@ prompt_key = &"PROMPT_COLLECT"
 
 [node name="InteractableShape" type="CollisionShape3D" parent="Interactable"]
 shape = SubResource("interactable_shape")
+
+[node name="Hum" type="Node3D" parent="."]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.05, 0)
+script = ExtResource("3_hum")
+sound_id = &"generator_hum"
+autostart = false

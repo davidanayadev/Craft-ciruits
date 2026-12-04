@@ -29,6 +29,9 @@ enum Kind { BASE, FARM }
 @export var hostile_robot_count_min: int = 0
 @export var hostile_robot_count_max: int = 0
 @export var hostile_robot_spawns: Array[EnemySpawnEntryData] = []
+## Music track of the audio catalog while this zone is loaded (spec 023,
+## R-023-10, plan D11): an id, so the zone's data carries no audio resource.
+@export var music_track_id: StringName = &""
 
 
 ## Only farm zones count visits (spec 009, question 12): leaving or dying in

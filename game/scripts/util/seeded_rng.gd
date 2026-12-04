@@ -18,6 +18,8 @@ const STREAM_ENEMY_DROP := &"enemy_drop"
 const STREAM_HOSTILE_ROBOT_SPAWN := &"hostile_robot_spawn"
 const STREAM_HOSTILE_ROBOT_BRAIN := &"hostile_robot_brain"
 const STREAM_HOSTILE_ROBOT_DROP := &"hostile_robot_drop"
+## The groans of one enemy life (spec 023, plan D10), derived from its brain seed.
+const STREAM_ENEMY_VOICE := &"enemy_voice"
 
 const _HEADER_SIZE := 20
 const _ZONE_X_OFFSET := 8

@@ -27,3 +27,7 @@ enum Faction { INFECTED, MACHINE, HUMAN }
 ## Rolled after drop_table, with the same RNG, when a player kills it (spec
 ## 016); null drops no piece.
 @export var piece_drop: PieceDropData
+## Sound of its death at its position (spec 023, R-023-16, plan D11).
+@export var death_sound_id: StringName = &""
+## Sound it makes now and then while alive (R-023-28); empty → it never does.
+@export var idle_sound_id: StringName = &""

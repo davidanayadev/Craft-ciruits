@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="SoundData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/sound_data.gd" id="1"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/machine_death.ogg" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"machine_death"
+stream = ExtResource("2")
+bus = &"SFX"
+positional = true
+unit_size_m = 3.0

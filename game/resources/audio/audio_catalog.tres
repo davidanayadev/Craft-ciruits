@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="AudioCatalog" load_steps=24 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/audio_catalog.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/audio/audio_config.tres" id="4"]
+[ext_resource type="Resource" path="res://resources/audio/sounds/attack_swing.tres" id="5"]
+[ext_resource type="Resource" path="res://resources/audio/sounds/hit_impact.tres" id="6"]
+[ext_resource type="Resource" path="res://resources/audio/sounds/player_hurt.tres" id="7"]
+[ext_resource type="Resource" path="res://resources/audio/sounds/zombie_death.tres" id="8"]
+[ext_resource type="Resource" path="res://resources/audio/sounds/machine_death.tres" id="9"]
+[ext_resource type="Resource" path="res://resources/audio/sounds/player_death.tres" id="10"]
+[ext_resource type="Resource" path="res://resources/audio/sounds/ui_click.tres" id="11"]
+[ext_resource type="Resource" path="res://resources/audio/sounds/ui_open.tres" id="12"]
+[ext_resource type="Resource" path="res://resources/audio/sounds/craft_success.tres" id="13"]
+[ext_resource type="Resource" path="res://resources/audio/sounds/footstep.tres" id="14"]
+[ext_resource type="Resource" path="res://resources/audio/sounds/travel.tres" id="15"]
+[ext_resource type="Resource" path="res://resources/audio/sounds/ambient_wind.tres" id="16"]
+[ext_resource type="Resource" path="res://resources/audio/sounds/generator_hum.tres" id="17"]
+[ext_resource type="Resource" path="res://resources/audio/sounds/zombie_groan.tres" id="18"]
+[ext_resource type="Resource" path="res://resources/audio/sounds/battery_low.tres" id="19"]
+[ext_resource type="Resource" path="res://resources/audio/sounds/piece_broken.tres" id="20"]
+[ext_resource type="Resource" path="res://resources/audio/sounds/level_up.tres" id="21"]
+[ext_resource type="Resource" path="res://resources/audio/sounds/sonar_pulse.tres" id="22"]
+[ext_resource type="Resource" path="res://resources/audio/music/menu.tres" id="23"]
+[ext_resource type="Resource" path="res://resources/audio/music/base.tres" id="24"]
+[ext_resource type="Resource" path="res://resources/audio/music/farm.tres" id="25"]
+
+[resource]
+script = ExtResource("1")
+sounds = Array[Resource]([ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8"), ExtResource("9"), ExtResource("10"), ExtResource("11"), ExtResource("12"), ExtResource("13"), ExtResource("14"), ExtResource("15"), ExtResource("16"), ExtResource("17"), ExtResource("18"), ExtResource("19"), ExtResource("20"), ExtResource("21"), ExtResource("22")])
+tracks = Array[Resource]([ExtResource("23"), ExtResource("24"), ExtResource("25")])
+config = ExtResource("4")

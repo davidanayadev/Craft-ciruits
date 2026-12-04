@@ -327,3 +327,11 @@ func test_r_020_14_start_notice_shows_once_up() -> void:
 	assert_eq(stack.get_shown().size(), 1, "one toast")
 	if stack.get_shown().size() == 1:
 		assert_eq(stack.get_shown()[0].key, SaveManager.MSG_WORLD_LIMIT, "the refused creation's key (D23)")
+
+
+## Spec 023 (R-023-09): the menu asks for its track when it shows.
+func test_r_023_09_main_menu_asks_menu_track() -> void:
+	AudioManager.stop_all()
+	_open_menu()
+	assert_eq(AudioManager.get_current_track(), AudioIds.TRACK_MENU, "the menu track plays")
+	AudioManager.stop_all()

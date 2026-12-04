@@ -7,6 +7,7 @@
 [ext_resource type="Material" path="res://resources/materials/hit_flash.tres" id="5_flash_material"]
 [ext_resource type="Resource" path="res://resources/config/combat_feedback.tres" id="6_feedback"]
 [ext_resource type="Script" path="res://scripts/components/sonar_target_component.gd" id="9_sonar"]
+[ext_resource type="Script" path="res://scenes/entities/enemy_voice.gd" id="10_voice"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.45
@@ -277,4 +278,9 @@ feedback = ExtResource("6_feedback")
 [node name="SonarTarget" type="Node3D" parent="." node_paths=PackedStringArray("health")]
 script = ExtResource("9_sonar")
 category = 0
+health = NodePath("../Health")
+
+[node name="EnemyVoice" type="Node3D" parent="." node_paths=PackedStringArray("health")]
+unique_name_in_owner = true
+script = ExtResource("10_voice")
 health = NodePath("../Health")
