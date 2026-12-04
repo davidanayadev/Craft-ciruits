@@ -96,7 +96,7 @@ Lista cerrada. Añadir uno requiere cambiar este documento.
 | `DataRegistry` | Catálogo de datos por id (§8) | Cargar partidas |
 | `GameManager` | Estado global de la partida: mundo (id, nombre, semilla), ruleset, zona actual, contadores de visitas por zona; acceso a `ITimeService` y a `IStore` (spec 010) y a `DeviceSettings`, los ajustes del dispositivo (spec 020) | Guardar estado de un jugador (PMV §4.5 gancho 7) |
 | `SaveManager` | Orquestar guardado y carga (§6); guarda en memoria el Perfil cargado (uuid, derechos), que es estado de la cuenta y no de un robot ni de un mundo (spec 010) | Saber cómo se serializa cada componente; guardar estado de un jugador entre guardados |
-| `AudioManager` | SFX y música con pool de reproductores | Decidir cuándo suena algo (escucha eventos) |
+| `AudioManager` | Reproducir por id de su `AudioCatalog` (§8) los SFX, desde un pool fijo de voces (`play_sfx`, `play_sfx_at`), y la música con fundido (`play_music`); pausar y parar los sonidos del mundo cuando se lo piden; callar el juego en segundo plano (spec 023) | Decidir cuándo suena algo: lo deciden `AudioFeedback`, `UiSounds`, `MainMenu` y las entidades con sonido propio (`LoopingSound`, `EnemyVoice`). No escucha el `EventBus` ni señales de entidades, ni tiene volumen propio (los volúmenes son los buses de la spec 020) |
 | `TutorialManager` | Guía básica (ACTION_PLAN 5.4) | Bloquear el juego fuera de sus pasos |
 
 Más adelante: `OnlineManager` (v1.5, único que habla con un backend) y `MultiplayerManager` (v2.0).
@@ -130,12 +130,21 @@ Main (Node)                          main.gd: arranque y cableado
 │           ├── SonarComponent       pulso del sonar y su espera; no se guarda (spec 018, §9.5)
 │           └── InteractorComponent  objeto interactuable más cercano (§9.1)
 ├── CameraRig                        sigue al jugador local
+│   └── Listener (AudioListener3D)   oyente de los sonidos posicionales, en el robot seguido (spec 023)
 ├── ZoneLoader (Node)                carga y descarga zonas
+├── AudioFeedback (Node)             hechos del robot local, viaje, pasos y música de zona → AudioManager (spec 023)
 └── UI (CanvasLayer)
     ├── HUD                          batería, nivel, piezas, sonar, botones, toasts y lista de avisos (specs 018, 019, §9.5)
     ├── TouchControls                joystick flotante y botones (spec 002)
-    └── UIManager                    pila de pantallas emergentes (§9.5)
+    ├── UIManager                    pila de pantallas emergentes (§9.5)
+    └── UiSounds                     click de los botones y apertura de pantallas bajo UI (spec 023)
 ```
+
+- **Audio** (spec 023): los bucles de ambiente (`LoopingSound` `%AmbientWind` de cada zona, `%Hum` de cada generador
+  eólico) y la voz de cada enemigo (`EnemyVoice`) viven en la escena de su zona o entidad, bajo `World`: se congelan
+  con él y se van al descargar la zona. Las voces del pool y la música viven en el autoload; `Main` pausa las voces del
+  mundo a través de `AudioFeedback.set_world_frozen` al congelar `World`, y la música sigue. `MainMenu` tiene su propio
+  `UiSounds` y pide la pista `menu`.
 
 - **Sin `DegradationComponent`** (spec 015, plan D9): no tendría estado propio, porque la durabilidad vive en las
   pilas del equipo. El desgaste es de `EquipmentComponent` con la regla en el sistema puro `DegradationSystem`.
@@ -164,20 +173,20 @@ Main (Node)                          main.gd: arranque y cableado
 
 | Evento | Argumentos | Lo emite | Lo escuchan (ejemplos) |
 |---|---|---|---|
-| `player_died` | `player_uid: String` | Ruleset (spec 008) | Audio, guía, guardado |
-| `player_respawned` | `player_uid: String` | Ruleset | HUD, audio |
-| `zone_changed` | `zone_id: Vector2i` | `ZoneLoader` | Audio (música), guardado, guía |
+| `player_died` | `player_uid: String` | Ruleset (spec 008) | Audio (`AudioFeedback`, spec 023), guía, guardado |
+| `player_respawned` | `player_uid: String` | Ruleset | HUD |
+| `zone_changed` | `zone_id: Vector2i` | `ZoneLoader` | Audio (música por `ZoneData.music_track_id`, spec 023), guardado, guía |
 | `game_saved` | `reason: StringName` | `SaveManager` | Notificaciones |
-| `enemy_killed` | `enemy_id: StringName`, `killer_uid: String` | Enemigo | Progresión, guía, audio |
-| `item_crafted` | `recipe_id: StringName`, `player_uid: String` | `RepairBench` (spec 011) | Guardado (spec 011), guía, audio |
-| `structure_built` | `structure_uid: String` | Colocación (Tarea 2.8) | Guardado, guía |
+| `enemy_killed` | `enemy_id: StringName`, `killer_uid: String` | Enemigo | Progresión, guía |
+| `item_crafted` | `recipe_id: StringName`, `player_uid: String` | `RepairBench` (spec 011) | Guardado (spec 011), guía, audio (spec 023) |
+| `structure_built` | `structure_uid: String` | Colocación (Tarea 2.8) | Guardado, guía, audio (spec 023; sin `player_uid` todavía, plan 023 D15) |
 | `player_recharged` | `player_uid: String` | Estación de carga (spec 009) | Guardado (spec 010), guía |
 | `structure_moved` | `structure_uid: String` | `BaseStructures` (spec 010) | Guardado |
-| `piece_repaired` | `piece_uid: String`, `player_uid: String` | `RepairBench` (spec 011) | Guardado, guía, audio |
-| `batteries_collected` | `structure_uid: String`, `player_uid: String` | `BaseStructures` (spec 012) | Guardado (spec 012), guía, audio |
+| `piece_repaired` | `piece_uid: String`, `player_uid: String` | `RepairBench` (spec 011) | Guardado, guía, audio (spec 023) |
+| `batteries_collected` | `structure_uid: String`, `player_uid: String` | `BaseStructures` (spec 012) | Guardado (spec 012), guía |
 | `chest_closed` | `structure_uid: String`, `player_uid: String` | `StructureUseFlow` (spec 012), al cerrar la pantalla de un cofre cuyo contenido cambió | Guardado (spec 012) |
 | `engram_slot_set` | `slot: int`, `engram_id: StringName`, `player_uid: String` | `RepairBench` (spec 017), al instalar (`engram_id`) o quitar (`&""`) un recuerdo | Guardado (spec 017) |
-| `loot_claimed` | `item_id: StringName`, `player_uid: String` | `Robot` (spec 017), cuando su inventario reclama una pila de loot | Progresión (XP de loot, spec 017), guía, audio |
+| `loot_claimed` | `item_id: StringName`, `player_uid: String` | `Robot` (spec 017), cuando su inventario reclama una pila de loot | Progresión (XP de loot, spec 017), guía |
 
 **Señales de estado y de hecho** (spec 010, D15). Las **de estado** dicen cuál es un valor ahora y repetirlas no
 tiene efectos (`battery_changed`, `inventory_changed`, `xp_changed`, `level_changed`, `health_changed`); por
@@ -195,7 +204,7 @@ caído emite `opened` y `DroppedItemSpawner` lo reemite como `item_opened`, más
 
 El nivel de chasis (spec 014) emite `level_changed(level)` (estado) y `level_up(new_level)` (hecho, nunca al
 cargar) desde `robot.experience`, el mismo componente que `xp_changed`: ahí se enganchan los avisos del HUD
-(spec 018), el sonido (Tarea 4.3) y los recuerdos (spec 017). No van al `EventBus`; la spec que necesite el evento lo
+(spec 018), el sonido (`AudioFeedback`, spec 023) y los recuerdos (spec 017). No van al `EventBus`; la spec que necesite el evento lo
 añade a la tabla con `player_uid`.
 
 Los recuerdos (spec 017) emiten desde `robot.engrams` `engrams_changed` (estado: aprendidos o instalados, también al
@@ -213,6 +222,14 @@ clave (`NoticeCatalogData`, `resources/ui/notices.tres`) decide, con la regla pu
 Como cargar solo emite señales de estado, cargar no añade avisos ni toasts; `Main` borra los toasts al morir y al
 viajar desde una zona cargada. El sonar (`robot.sonar`) emite `pulsed(battery_cost, origin, contacts)` (hecho; `Robot` cobra
 la batería y el HUD dibuja) y `cooldown_changed(remaining_s, total_s)` (estado). Ninguna va al `EventBus`.
+
+**Audio** (spec 023): ningún evento ni componente existe solo para el audio. `AudioFeedback` escucha los hechos
+locales del robot local (`melee.swing_started`, `melee.hit_dealt`, `hit_received`, `battery.battery_low`,
+`equipment.piece_broken`, `experience.level_up`, `sonar.pulsed`), `ZoneLoader.travel_started` y, del bus,
+`zone_changed`, `player_died`, `item_crafted`, `piece_repaired` y `structure_built`, filtrando el `player_uid` local;
+como son hechos, cargar no suena. La única señal nueva es `Robot.gait_changed(gait)`, **de estado**: la marcha
+(`IDLE`, `WALK`, `RUN`) que el robot ya calcula para la batería, emitida al cambiar; los pasos la siguen. `EnemyVoice`
+escucha `died` de la `HealthComponent` de su enemigo y `UiSounds`, `SceneTree.node_added` bajo su raíz.
 
 Reglas: el bus **no guarda estado**; toda señal está tipada; todo evento que afecte a un jugador lleva su
 `player_uid` (cooperativo); un evento nuevo se añade a esta tabla en el plan del spec que lo crea.
@@ -251,6 +268,10 @@ id no existe.
   nombre (conversión a binario y archivos `.remap`) y el listado de `res://` no es fiable **(verificar)**.
 - **Servidor**: los datos se pueden exportar a JSON (id → campos) con una herramienta del editor cuando un
   servidor no-Godot los necesite (v3.0). El id es el contrato común.
+- **Audio aparte** (spec 023, plan D2): sonidos, pistas y números de audio están en un segundo catálogo,
+  `AudioCatalog` (`resources/audio/audio_catalog.tres`), que carga `AudioManager`, no `DataRegistry`: es
+  presentación y nunca viaja a un servidor. Sigue las mismas reglas de ids. Los datos de juego solo nombran un sonido
+  por id (`EnemyData.death_sound_id` / `idle_sound_id`, `ZoneData.music_track_id`), sin arrastrar recursos de audio.
 - **Verificación**: tests que comprueban que no hay ids repetidos, que todo `.tres` de `resources/` está en el
   catálogo y que toda referencia por id (recetas, drops) existe.
 

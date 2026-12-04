@@ -109,6 +109,9 @@ func stop_world_sounds() -> void
 ## For LoopingSound and EnemyVoice. Unknown id → push_error, null.
 func get_sound(sound_id: StringName) -> SoundData
 func get_config() -> AudioConfigData
+## Loads a catalog and rebuilds the pool from its config: _ready with the real catalog, and
+## tests that need sounds of their own. Stops whatever sounds. Problems → push_error.
+func use_catalog(catalog: AudioCatalog) -> void
 ## A voice is busy from its play until its player's finished or a stop; the pool keeps
 ## its own record and never asks the driver (D14, V7).
 ## For tests: ids of the busy voices in start order, the position of the voice that plays
@@ -118,6 +121,10 @@ func get_playing_sfx() -> Array[StringName]
 func get_sfx_position(sound_id: StringName) -> Vector3
 func get_current_track() -> StringName
 func stop_all() -> void
+## For tests: the player of the latest one-shot of sound_id (null if none), and the incoming
+## and outgoing music players.
+func get_sfx_player(sound_id: StringName) -> Node
+func get_music_players() -> Array[AudioStreamPlayer]
 # _notification: NOTIFICATION_APPLICATION_PAUSED mutes the Master bus and remembers whether
 # it was already muted, only when not already in the background (_backgrounded);
 # NOTIFICATION_APPLICATION_RESUMED restores that state once (R-023-32, D3).
@@ -134,6 +141,9 @@ extends Resource
 @export var volume_db: float = 0.0
 ## Played with play_sfx_at / an AudioStreamPlayer3D (spec §3, column "Posicional").
 @export var positional: bool = false
+## Mix of a positional sound: AudioStreamPlayer3D.unit_size (V5). Not balance: tuned by ear
+## in M1 like volume_db; 3 m leaves about -16 dB at the 20 m edge instead of a cut at -6 dB.
+@export var unit_size_m: float = 3.0
 ## Interface sounds and the sounds of a fact that freezes the world (player_death,
 ## travel): they are never paused nor stopped with the world (D6).
 @export var plays_while_frozen: bool = false
@@ -202,6 +212,7 @@ func _init(fade_s: float) -> void
 func request(track_id: StringName) -> Change
 func advance(delta: float) -> void
 func get_track() -> StringName           # incoming track, &"" in silence
+func get_outgoing_track() -> StringName  # track fading out, &"" if none
 func get_incoming_gain() -> float        # 0..1, linear
 func get_outgoing_gain() -> float        # 0..1, linear
 func is_outgoing_done() -> bool
@@ -216,7 +227,7 @@ func bind(robot: Robot, zone_loader: ZoneLoader) -> void
 ## bind(): Main freezes World in _ready when a newer save blocks the game.
 func set_world_frozen(frozen: bool) -> void
 # Listens: robot.melee.swing_started → attack_swing; robot.melee.hit_dealt(target) →
-# hit_impact at target; robot.hit_received → player_hurt; robot.battery.battery_low,
+# hit_impact at target unless the hit killed it (its death sound plays instead, R-023-14); robot.hit_received → player_hurt; robot.battery.battery_low,
 # robot.equipment.piece_broken, robot.experience.level_up → its id; robot.sonar.pulsed →
 # sonar_pulse; robot.gait_changed → StepCadence in _physics_process; EventBus.item_crafted /
 # piece_repaired (local player_uid) and structure_built → craft_success; EventBus.player_died
@@ -347,12 +358,18 @@ const STREAM_ENEMY_VOICE := &"enemy_voice"
   que comprueba `is_connected` antes de conectar `pressed`. El recorrido inicial de `root` solo conecta botones:
   no suena `ui_open` por las pantallas que ya están montadas al arrancar.
 
+- **D17. Atenuación por sonido** (decisión del usuario en T-023-01, 2026-12-02): con el `unit_size` de 10 m por
+  defecto, un sonido posicional suena a -6 dB a 19,9 m y se corta en seco en `max_distance` (V5).
+  `SoundData.unit_size_m` es mezcla, no balance (como `volume_db`): empieza en 3 m (unos -16 dB en el borde) y se
+  ajusta de oído en M1. `SoundPlayerSetup` lo pone en el `AudioStreamPlayer3D` junto con `max_distance` de
+  `AudioConfigData`.
+
 ## 4. Datos
 
 | Recurso / `.tres` | Campos | Valores desde |
 |---|---|---|
 | `resources/audio/audio_config.tres` (`AudioConfigData`) | `sfx_voices` 8, `music_fade_s` 1.5, `step_interval_walk_s` 0.5, `step_interval_run_s` 0.33, `groan_interval_min_s` 6.0, `groan_interval_max_s` 12.0, `positional_max_distance_m` 20.0 | BALANCE §11 ("Audio") |
-| `resources/audio/sounds/<id>.tres` (`SoundData`) × 18 | `bus = SFX`; `positional` según la tabla de la spec §3 (`hit_impact`, `zombie_death`, `machine_death`, `generator_hum`, `zombie_groan`); `plays_while_frozen` según D6; `volume_db` | Spec §3; el nivel de mezcla no es balance (BALANCE §11): 0 dB y se ajusta de oído en M1 |
+| `resources/audio/sounds/<id>.tres` (`SoundData`) × 18 | `bus = SFX`; `positional` según la tabla de la spec §3 (`hit_impact`, `zombie_death`, `machine_death`, `generator_hum`, `zombie_groan`); `plays_while_frozen` según D6; `volume_db`; `unit_size_m` 3.0 en los posicionales (V5, D17) | Spec §3; el nivel de mezcla no es balance (BALANCE §11): 0 dB y se ajusta de oído en M1 |
 | `resources/audio/music/<id>.tres` (`MusicTrackData`) × 3 | `bus = Music`, `volume_db` | Spec §3; mezcla de oído |
 | `resources/enemies/zombie_slow.tres`, `zombie_fast.tres` | `death_sound_id = zombie_death`, `idle_sound_id = zombie_groan` | Spec §3, pregunta 4 |
 | `resources/enemies/hostile_robot_basic.tres` | `death_sound_id = machine_death`, `idle_sound_id = ""` | Spec §3 |
@@ -379,7 +396,7 @@ Ningún número de juego nuevo fuera de BALANCE §11. El valor 0.33 s es el de B
 | R-023-11 | `integration/test_audio_feedback.gd::test_r_023_11_death_fades_music_respawn_brings_base` |
 | R-023-12 | `integration/test_audio_feedback.gd::test_r_023_12_game_menu_keeps_music` |
 | R-023-13 | `integration/test_audio_feedback.gd::test_r_023_13_swing_sounds_also_on_miss` |
-| R-023-14 | `integration/test_audio_feedback.gd::test_r_023_14_hit_impact_at_each_enemy` |
+| R-023-14 | `integration/test_audio_feedback.gd::test_r_023_14_hit_impact_at_each_enemy`, `::test_r_023_14_killing_hit_has_no_impact` |
 | R-023-15 | `integration/test_audio_feedback.gd::test_r_023_15_hit_received_sounds` |
 | R-023-16 | `integration/test_enemy_voice.gd::test_r_023_16_death_sound_of_enemy_data_at_position`; `unit/test_audio_conventions.gd::test_r_023_16_enemy_death_sounds` |
 | R-023-17 | `integration/test_audio_feedback.gd::test_r_023_17_player_death_once_local_only` |
@@ -394,7 +411,7 @@ Ningún número de juego nuevo fuera de BALANCE §11. El valor 0.33 s es el de B
 | R-023-26 | `integration/test_looping_sound.gd::test_r_023_26_each_zone_has_wind_playing`, `_wind_gone_after_unload` |
 | R-023-27 | `integration/test_looping_sound.gd::test_r_023_27_placed_generator_hums`, `_preview_does_not_hum` |
 | R-023-28 | `unit/test_audio_rules.gd::test_r_023_28_groan_interval_in_range_seeded`; `integration/test_enemy_voice.gd::test_r_023_28_groans_repeat_and_stop_on_death`, `_hostile_robot_never_groans`, `_same_seed_same_intervals` |
-| R-023-29 | `integration/test_camera_rig.gd::test_r_023_29_listener_is_current_at_target`; `integration/test_audio_manager.gd::test_r_023_29_positional_voice_max_distance`; M1 (más fuerte cerca, nada a más de 20 m) |
+| R-023-29 | `unit/test_camera_rig.gd::test_r_023_29_listener_is_current_at_target`; `integration/test_audio_manager.gd::test_r_023_29_positional_voice_max_distance`; M1 (más fuerte cerca, nada a más de 20 m) |
 | R-023-30 | `integration/test_audio_manager.gd::test_r_023_30_world_paused_keeps_interface_and_music`; `integration/test_looping_sound.gd::test_r_023_30_loop_pauses_with_world` (V1) |
 | R-023-31 | `integration/test_audio_feedback.gd::test_r_023_31_travel_stops_world_voices`, `_exit_to_menu_stops_world_voices` |
 | R-023-32 | `integration/test_audio_manager.gd::test_r_023_32_background_mutes_and_restores` (también con `Master` ya silenciado al 0 % y con dos `APPLICATION_PAUSED` seguidos, D3); M2 en Android |
@@ -469,6 +486,38 @@ Ningún número de juego nuevo fuera de BALANCE §11. El valor 0.33 s es el de B
     (§5.2).
   - **V8**: `AudioStreamPlayer(3D).stream_paused` (lo usa `set_world_paused`), que un `BaseButton` desactivado no
     emite `pressed` (D9) y `NOTIFICATION_APPLICATION_RESUMED` (el repo solo usa `PAUSED`).
+- **Resultado de V1-V8 (T-023-01, 2026-12-02)**. Fuentes: referencia de clases de docs.godotengine.org
+  "latest" (4.7) y, donde la documentación calla, una prueba con `--script` sobre el binario 4.7.2 headless.
+  - **V1, parcial**: la documentación solo dice de `AudioStreamPlayer.stream_paused` que cambia solo "when
+    [...] this node is paused". Probado: con una reproducción ya en marcha, poner un antecesor en
+    `PROCESS_MODE_DISABLED` pone `stream_paused = true` en `AudioStreamPlayer` y en `AudioStreamPlayer3D`, y
+    volver a `INHERIT` lo quita; los nodos reciben `NOTIFICATION_PAUSED`/`DISABLED` y `UNPAUSED`/`ENABLED`. Pero
+    `play()` dentro de una rama ya deshabilitada suena sin pausa, y `AudioStreamPlayer3D.play()` no arranca hasta
+    el siguiente fotograma de física, que deja `stream_paused` en `false` aunque se pusiera antes. Esto pasa de
+    verdad: la zona entra bajo un `World` congelado durante el viaje. Por eso **`LoopingSound` atiende la pausa
+    él mismo**: `start()` solo llama a `play()` si `can_process()`, y si no, lo recuerda y suena con
+    `NOTIFICATION_UNPAUSED`; `NOTIFICATION_PAUSED` pone `stream_paused`. `EnemyVoice` no tiene reproductor
+    (gemido y muerte van por el pool, plan §3): su temporizador corre en `_process` bajo `World` y se para con
+    él. Un sonido del mundo que empieza en el mismo fotograma en que se congela el mundo puede sonar entero (un
+    disparo corto); se acepta.
+  - **V2, sí**: `make_current()` "will override the current camera's listener"; sin oyente actual se oye desde
+    la cámara. Probado: un `AudioStreamPlayer3D` bajo un `Node` hijo de `/root` usa el `World3D` del viewport raíz
+    (el juego no usa `SubViewport`).
+  - **V3, sí**: `AudioStreamOggVorbis.loop` / `loop_offset` y la opción `loop` de `ResourceImporterOggVorbis`
+    (`loop_offset` 0 repite el archivo entero). Un audio en bucle nunca emite `finished`.
+  - **V4, no documentado**: la documentación no dice que Android calle el audio en segundo plano. D3 se mantiene;
+    se comprueba en M2.
+  - **V5, sí**: `max_distance` solo actúa si es > 0, y más allá "can no longer be heard at all".
+    `attenuation_model` por defecto es `ATTENUATION_INVERSE_DISTANCE`, y `unit_size` (10 por defecto) es "the
+    factor for the attenuation effect".
+  - **V6, sí**: `node_added` "Emitted when the node enters this tree". Probado: al añadir una escena se emite para
+    la raíz y para cada hijo.
+  - **V7, sí**: `AudioStreamPlayer.finished` "is not emitted when calling stop(), or when exiting the tree".
+    Probado: tampoco con `stop()` en `AudioStreamPlayer3D`, aunque su documentación no lo excluya. El registro
+    propio del pool (D14) cubre los dos.
+  - **V8, sí**: `BaseButton.press()`: "If disabled is true, nothing happens"; un botón desactivado no se puede
+    pulsar. `NOTIFICATION_APPLICATION_RESUMED` y `PAUSED` existen y son "Specific to the Android and iOS
+    platforms".
 - **Bloqueante de la revisión, resuelto (2026-12-02)**: `Robot.gait_changed` (D5) contradecía la letra de
   R-023-33 ("existing signals"). El usuario eligió enmendar R-023-33 para admitir una señal local de estado de
   una entidad con un valor que ya calcula. Descartado: quitar la señal y leer la marcha por fotograma con un

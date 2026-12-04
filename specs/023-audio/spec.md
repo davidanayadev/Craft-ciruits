@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Planificado (2026-12-02; aprobado el mismo día, preguntas cerradas como se proponían; R-023-33 enmendado el mismo día al revisar el plan: admite la señal local de estado `Robot.gait_changed`, plan D5) |
+| **Estado** | Hecho (2026-12-04; pruebas manuales M1 en PC y M2 en Android del plan §5.3 dadas por buenas por el usuario, con dos pendientes anotados en `tasks.md`: `zombie_death` casi inaudible en altavoces pequeños y `level_up` mudo desde el botón de depuración). Planificado el 2026-12-02 (aprobado el mismo día, preguntas cerradas como se proponían; R-023-33 enmendado el mismo día al revisar el plan: admite la señal local de estado `Robot.gait_changed`, plan D5). R-023-14 enmendado el 2026-12-03 tras M1: el golpe que mata no suena como impacto, porque tapaba el sonido de muerte |
 | **Tarea(s) ACTION_PLAN** | 4.3 (y los puntos de audio que otras tareas le pasaron: SFX de golpe y de daño de 1.4, SFX de nivel de 2.7, música del menú principal de 4.2) |
 | **Fuentes** | ACTION_PLAN.md Tareas 1.4, 2.7, 4.2, 4.3 · PMV.md §4.2, §7.1, §10 ("Audio", "SFX de combate"), §11 ("Audio") · BALANCE.md §3, §11 ("Audio", "Opciones") · architecture.md §5, §6, §7 · Constitución P2, P3, P6, P8, P10, P12, P13 · specs 007 (feedback de combate), 008 (muerte), 009 (viaje), 014 (`level_up`), 015 (`piece_broken`), 018 (sonar), 020 (buses, Opciones, pausa, menú) |
 | **Depende de** | 003, 006, 007, 008, 009, 011, 012, 014, 015, 016, 018, 020 |
@@ -32,7 +32,7 @@ Catálogo de sonidos que propone esta spec (pregunta 4); los ids son contrato, l
 | Grupo | Id | Disparador | Posicional |
 |---|---|---|---|
 | Combate | `attack_swing` | El robot lanza un golpe (`swing_started`) | No |
-| Combate | `hit_impact` | El golpe del robot alcanza a un enemigo (`hit_dealt`) | Sí, en el enemigo |
+| Combate | `hit_impact` | El golpe del robot alcanza a un enemigo que sobrevive (`hit_dealt`); el golpe que mata suena solo como muerte | Sí, en el enemigo |
 | Combate | `player_hurt` | El robot recibe un golpe (`hit_received`) | No |
 | Combate | `zombie_death` | Muere un zombie | Sí |
 | Combate | `machine_death` | Muere un robot hostil | Sí |
@@ -79,7 +79,7 @@ Pistas de música: `menu`, `base`, `farm` (ACTION_PLAN 4.3, tres pistas).
 | ID | Requisito | Fuente |
 |---|---|---|
 | R-023-13 | WHEN the local robot starts a swing, THE `attack_swing` sound SHALL play, also when the swing hits nothing. | ACTION_PLAN 1.4, 4.3, BALANCE §1.1 (golpe lanzado) |
-| R-023-14 | WHEN a swing of the local robot hits an enemy, THE `hit_impact` sound SHALL play at that enemy's position, once per enemy hit. | ACTION_PLAN 1.4, 4.3, PMV §10 ("SFX de combate") |
+| R-023-14 | WHEN a swing of the local robot hits an enemy that survives the hit, THE `hit_impact` sound SHALL play at that enemy's position, once per enemy hit; IF the hit kills the enemy, THEN `hit_impact` SHALL NOT play and only its death sound (R-023-16) is heard. | ACTION_PLAN 1.4, 4.3, PMV §10 ("SFX de combate") |
 | R-023-15 | WHEN the local robot receives a hit, THE `player_hurt` sound SHALL play. | ACTION_PLAN 1.4, 4.3 |
 | R-023-16 | WHEN an enemy dies, THE death sound of its `EnemyData` (`zombie_death` for both zombies, `machine_death` for the hostile robot) SHALL play at its position. | ACTION_PLAN 4.3, BALANCE §3 |
 | R-023-17 | WHEN `EventBus.player_died` arrives for the local player, THE `player_death` sound SHALL play once. | ACTION_PLAN 4.3, spec 008 |
